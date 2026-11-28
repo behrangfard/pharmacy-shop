@@ -7,7 +7,7 @@
 
 | مسیر | چیست |
 |---|---|
-| `backend/` | Laravel 13 + Sanctum (PHP نسخهٔ `^8.3`) — سرویس API |
+| `backend/` | Laravel 13 + Sanctum (PHP نسخهٔ `^8.4`) — سرویس API |
 | `backend/routes/api.php` | تنها نقطهٔ ثبت مسیرهای API، با پیشوند `/api/v1` |
 | `frontend/` | React 19 + TypeScript + Vite + Tailwind 4 (SPA، بدون Next.js) |
 | `TECHNICAL_GUIDE.md` | سند فنی مرجع: معماری، مدل داده، API، قواعد دامنه، بدهی فنی |

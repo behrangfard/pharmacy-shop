@@ -94,7 +94,7 @@
 |---|---|
 | نوع پروژه | مونوریپو: `backend` (Laravel API) + `frontend` (React SPA) |
 | فریم‌ورک بک‌اند | Laravel Framework **13.31.0** (`composer.json`: `^13.17`) |
-| نسخهٔ PHP | ۸.۴.۲۵ در محیط فعلی؛ نیازمندی پروژه `^8.3` |
+| نسخهٔ PHP | ۸.۴.۲۵ در محیط فعلی؛ نیازمندی پروژه `^8.4` (از استقرار Railway؛ قبلاً `^8.3` بود) |
 | بسته‌های اصلی بک‌اند | `laravel/sanctum ^4.0`، `laravel/tinker ^3.0` |
 | بسته‌های dev بک‌اند | PHPUnit `^12.5`، Pint، Pail، Collision، Faker، Mockery، `laravel/pao` |
 | فریم‌ورک فرانت | React **19.3**، React DOM 19.3 |
