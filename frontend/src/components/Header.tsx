@@ -1,5 +1,5 @@
 import { Link, useNavigate } from "react-router-dom";
-import { ShoppingCart, User, LogOut, Heart } from "lucide-react";
+import { ShoppingCart, User, Heart } from "lucide-react";
 import ColorModeToggle from "./ColorModeToggle";
 
 import HeaderSearch from "./HeaderSearch";
@@ -64,33 +64,8 @@ function Header() {
               )}
             </div>
 
-            {/* Mobile actions */}
+            {/* Mobile actions؛ منوی حساب کاربری آخرین آیتم و در لبهٔ چپ است. */}
             <div className="flex shrink-0 items-center gap-2.5 sm:hidden">
-              {user ? (
-                <>
-                  {/* نام/آیکن حساب، منوی «سفارش‌های من» و «حساب کاربری من» را باز می‌کند. */}
-                  <AccountNameMenu name={user.name} variant="icon" />
-
-                  <button
-                    type="button"
-                    onClick={handleLogout}
-                    aria-label="خروج"
-                    className="flex shrink-0 items-center justify-center text-muted transition-colors hover:text-discount"
-                  >
-                    <LogOut size={19} />
-                  </button>
-                </>
-              ) : (
-                <button
-                  type="button"
-                  onClick={handleLogin}
-                  aria-label="ورود"
-                  className="flex shrink-0 items-center justify-center text-ink-soft transition-colors hover:text-plum-500"
-                >
-                  <User size={22} />
-                </button>
-              )}
-
               <ColorModeToggle />
 
               <Link
@@ -120,6 +95,24 @@ function Header() {
                   </span>
                 )}
               </Link>
+
+              {/* منوی حساب بعد از سبد خرید؛ «خروج از حساب کاربری» داخل خودش است. */}
+              {user ? (
+                <AccountNameMenu
+                  name={user.name}
+                  variant="icon"
+                  onLogout={handleLogout}
+                />
+              ) : (
+                <button
+                  type="button"
+                  onClick={handleLogin}
+                  aria-label="ورود"
+                  className="flex shrink-0 items-center justify-center text-ink-soft transition-colors hover:text-plum-500"
+                >
+                  <User size={22} />
+                </button>
+              )}
             </div>
           </div>
 
@@ -158,42 +151,6 @@ function Header() {
                 </a>
               )
             )}
-            {user ? (
-              <div className="flex items-center gap-3">
-                {/* نام حساب در هدر، منوی «سفارش‌های من» و «حساب کاربری من» را باز می‌کند. */}
-                <AccountNameMenu name={user.name} variant="header" />
-
-                <button
-                  type="button"
-                  onClick={handleLogout}
-                  className="
-                    flex items-center gap-1.5
-                    text-sm text-muted
-                    transition-colors hover:text-discount
-                  "
-                >
-                  <LogOut size={18} />
-                  <span>خروج</span>
-                </button>
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={handleLogin}
-                className="
-                  flex items-center gap-2 whitespace-nowrap
-                  rounded-xl border border-line-soft
-                  bg-surface px-4 py-2.5
-                  font-bold text-ink-soft
-                  transition-all hover:border-brand-300
-                  hover:bg-brand-50
-                "
-              >
-                <User size={21} />
-                <span>ورود</span>
-              </button>
-            )}
-
             <ColorModeToggle variant="boxed" />
 
             <Link
@@ -233,6 +190,31 @@ function Header() {
                 </span>
               )}
             </Link>
+
+            {/* منوی حساب بعد از سبد خرید (لبهٔ چپ هدر)؛ «خروج» داخل خود منو است. */}
+            {user ? (
+              <AccountNameMenu
+                name={user.name}
+                variant="header"
+                onLogout={handleLogout}
+              />
+            ) : (
+              <button
+                type="button"
+                onClick={handleLogin}
+                className="
+                  flex items-center gap-2 whitespace-nowrap
+                  rounded-xl border border-line-soft
+                  bg-surface px-4 py-2.5
+                  font-bold text-ink-soft
+                  transition-all hover:border-brand-300
+                  hover:bg-brand-50
+                "
+              >
+                <User size={21} />
+                <span>ورود</span>
+              </button>
+            )}
           </div>
         </div>
       </div>

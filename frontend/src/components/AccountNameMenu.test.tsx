@@ -1,5 +1,5 @@
-import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
 import { MemoryRouter } from "react-router-dom";
 
 import AccountNameMenu from "./AccountNameMenu";
@@ -106,5 +106,44 @@ describe("AccountNameMenu", () => {
 
     expect(screen.getByRole("menu")).toBeInTheDocument();
     expect(screen.getAllByRole("menuitem")).toHaveLength(2);
+  });
+
+  it("shows the logout item only when the header passes onLogout", () => {
+    renderMenu();
+
+    fireEvent.click(screen.getByRole("button", { name: "منوی حساب کاربری" }));
+
+    // صفحهٔ `/account` دکمهٔ خروج مخصوص خودش را دارد، پس منوی آن آیتم خروج ندارد.
+    expect(screen.getAllByRole("menuitem")).toHaveLength(2);
+    expect(
+      screen.queryByRole("menuitem", { name: /خروج از حساب کاربری/ }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("logs out from the menu item and then closes the menu", async () => {
+    const onLogout = vi.fn();
+
+    render(
+      <MemoryRouter initialEntries={["/"]}>
+        <AccountNameMenu
+          name="سارا محمدی"
+          variant="header"
+          onLogout={onLogout}
+        />
+      </MemoryRouter>,
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "منوی حساب کاربری" }));
+
+    expect(screen.getAllByRole("menuitem")).toHaveLength(3);
+
+    fireEvent.click(
+      screen.getByRole("menuitem", { name: /خروج از حساب کاربری/ }),
+    );
+
+    await waitFor(() => expect(onLogout).toHaveBeenCalledTimes(1));
+    await waitFor(() =>
+      expect(screen.queryByRole("menu")).not.toBeInTheDocument(),
+    );
   });
 });

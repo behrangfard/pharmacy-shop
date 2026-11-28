@@ -3,6 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import {
   ChevronDown,
   ChevronLeft,
+  LogOut,
   Package,
   User,
   UserCircle2,
@@ -20,19 +21,33 @@ type AccountNameMenuProps = {
    * - `icon`: فقط آیکن کاربر در هدر سایت (موبایل).
    */
   variant?: AccountNameMenuVariant;
+  /**
+   * اگر داده شود، آیتم «خروج از حساب کاربری» ته منو اضافه می‌شود. هدر سایت از
+   * همین راه خروج می‌دهد تا دکمهٔ جداگانه‌اش حذف و هدر خلوت شود؛ در صفحهٔ
+   * `/account` که دکمهٔ خروج مخصوص خودش را دارد این prop داده نمی‌شود.
+   */
+  onLogout?: () => void | Promise<void>;
 };
 
 /**
  * نام صاحب حساب به‌صورت منوی بازشو.
  *
  * با کلیک روی نام، دو میان‌بر نشان داده می‌شود: «سفارش‌های من»
- * (`/account/orders`) و «حساب کاربری من» (`/account`). منو با کلیک بیرون،
- * کلید Escape یا تغییر مسیر بسته می‌شود (همان الگوی `HeaderSearch.tsx`).
+ * (`/account/orders`) و «حساب کاربری من» (`/account`)؛ اگر `onLogout` داده شود،
+ * «خروج از حساب کاربری» هم ته منو می‌آید. منو با کلیک بیرون، کلید Escape یا
+ * تغییر مسیر بسته می‌شود (همان الگوی `HeaderSearch.tsx`).
  * این کامپوننت هم در هدر سایت (دسکتاپ با نام، موبایل با آیکن) و هم در سربرگ
  * کارت پروفایل صفحهٔ `/account` استفاده می‌شود.
  */
-function AccountNameMenu({ name, variant = "page" }: AccountNameMenuProps) {
+function AccountNameMenu({
+  name,
+  variant = "page",
+  onLogout,
+}: AccountNameMenuProps) {
   const [open, setOpen] = useState(false);
+
+  // هنگام خروج، آیتم منو غیرفعال می‌شود تا درخواست دوباره فرستاده نشود.
+  const [loggingOut, setLoggingOut] = useState(false);
 
   const wrapperRef = useRef<HTMLDivElement>(null);
 
@@ -75,12 +90,33 @@ function AccountNameMenu({ name, variant = "page" }: AccountNameMenuProps) {
 
   const isIcon = variant === "icon";
 
-  // در هدر موبایل، دکمهٔ آیکن در لبهٔ چپ هدر است؛ منو باید به سمت راست (داخل
-  // صفحه) باز شود، پس لبهٔ چپ منو به دکمه می‌چسبد (inset-inline-end: 0).
-  // دکمه‌های نام‌دار (هدر دسکتاپ و سربرگ کارت حساب) در سمت راست‌اند و منو باید
-  // به سمت چپ باز شود، پس لبهٔ راست منو به دکمه می‌چسبد (inset-inline-start: 0).
-  // اگر این دو جابه‌جا شوند، منو در حالت راست‌به‌چپ از کادر/صفحه بیرون می‌زند.
-  const menuAlignClass = isIcon ? "end-0" : "start-0";
+  // خروج از حساب از داخل همین منو انجام می‌شود (هدر دیگر دکمهٔ جداگانه ندارد).
+  const handleLogout = async () => {
+    if (!onLogout || loggingOut) {
+      return;
+    }
+
+    setLoggingOut(true);
+
+    try {
+      await onLogout();
+    } finally {
+      setLoggingOut(false);
+      setOpen(false);
+    }
+  };
+
+  // جای دکمه سمتِ باز شدن منو را تعیین می‌کند و منو همیشه **به سمت داخل صفحه**
+  // باز می‌شود. منوی حساب در هدر بعد از سبد خرید و در لبهٔ چپ است، پس لبهٔ چپ
+  // منو به دکمه می‌چسبد (`inset-inline-end: 0`) و به راست رشد می‌کند؛ دکمهٔ
+  // نام‌دار سربرگ کارت `/account` در لبهٔ راست است، پس لبهٔ راست منو به دکمه
+  // می‌چسبد (`inset-inline-start: 0`) و به چپ باز می‌شود. جابه‌جا شدن این دو
+  // باعث می‌شود منو در حالت راست‌به‌چپ از کادر/صفحه بیرون بزند.
+  const menuAlignClass = variant === "page" ? "start-0" : "end-0";
+
+  // منوی آیکنی موبایل تقریباً تمام عرض صفحهٔ کوچک را می‌گیرد تا زیر هدر
+  // وسط‌چین دیده شود و از لبهٔ راست بیرون نزند؛ منوهای نام‌دار عرض ثابت دارند.
+  const menuWidthClass = isIcon ? "w-[calc(100vw-2.5rem)]" : "w-72";
 
   const triggerClass = [
     "group flex max-w-full items-center rounded-xl text-right transition-colors",
@@ -151,7 +187,7 @@ function AccountNameMenu({ name, variant = "page" }: AccountNameMenuProps) {
         <div
           id={menuId}
           role="menu"
-          className={`absolute ${menuAlignClass} top-full z-40 mt-2 w-72 max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-2xl border border-line bg-surface text-right shadow-lg`}
+          className={`absolute ${menuAlignClass} top-full z-40 mt-2 ${menuWidthClass} max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-2xl border border-line bg-surface text-right shadow-lg`}
         >
           <Link
             to="/account/orders"
@@ -204,6 +240,31 @@ function AccountNameMenu({ name, variant = "page" }: AccountNameMenuProps) {
               className="shrink-0 text-muted-soft"
             />
           </Link>
+
+          {/* خروج از حساب؛ فقط وقتی هدر این منو را با onLogout استفاده کند. */}
+          {onLogout && (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => void handleLogout()}
+              disabled={loggingOut}
+              className="flex w-full items-center gap-3 border-t border-line px-4 py-3 text-right transition-colors hover:bg-blush-50 focus-visible:bg-blush-50 focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blush-50 text-discount">
+                <LogOut size={18} aria-hidden="true" />
+              </span>
+
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-black text-discount">
+                  {loggingOut ? "در حال خروج…" : "خروج از حساب کاربری"}
+                </span>
+
+                <span className="mt-0.5 block text-xs leading-5 text-muted-soft">
+                  پایان دادن به نشست این دستگاه
+                </span>
+              </span>
+            </button>
+          )}
         </div>
       )}
     </div>
