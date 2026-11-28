@@ -253,7 +253,7 @@ function AccountOrders() {
 
         {/* دو ستون از تبلت به بالا تا فهرست سفارش‌ها اسکرول زیادی نسازد. */}
         {!ordersLoading && !ordersError && orders.length > 0 && (
-          <div className="grid gap-4 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             {orders.map((order) => (
               <OrderCard
                 key={order.id}

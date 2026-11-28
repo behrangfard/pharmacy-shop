@@ -75,13 +75,15 @@ function AccountNameMenu({ name, variant = "page" }: AccountNameMenuProps) {
 
   const isIcon = variant === "icon";
 
-  // در هدر سایت دکمهٔ آیکن سمت چپ هدر می‌نشیند؛ منو باید به سمت راست (داخل
-  // صفحه) باز شود، پس لبهٔ چپ منو به دکمه می‌چسبد. در حالت‌های نام‌دار، دکمه
-  // سمت راست است و منو به سمت چپ باز می‌شود.
-  const menuAlignClass = isIcon ? "start-0" : "end-0";
+  // در هدر موبایل، دکمهٔ آیکن در لبهٔ چپ هدر است؛ منو باید به سمت راست (داخل
+  // صفحه) باز شود، پس لبهٔ چپ منو به دکمه می‌چسبد (inset-inline-end: 0).
+  // دکمه‌های نام‌دار (هدر دسکتاپ و سربرگ کارت حساب) در سمت راست‌اند و منو باید
+  // به سمت چپ باز شود، پس لبهٔ راست منو به دکمه می‌چسبد (inset-inline-start: 0).
+  // اگر این دو جابه‌جا شوند، منو در حالت راست‌به‌چپ از کادر/صفحه بیرون می‌زند.
+  const menuAlignClass = isIcon ? "end-0" : "start-0";
 
   const triggerClass = [
-    "group flex items-center rounded-xl text-right transition-colors",
+    "group flex max-w-full items-center rounded-xl text-right transition-colors",
     "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300",
     variant === "page" ? "gap-2" : "",
     variant === "header" ? "gap-2 text-ink-soft hover:text-plum-500" : "",
@@ -91,7 +93,7 @@ function AccountNameMenu({ name, variant = "page" }: AccountNameMenuProps) {
     .join(" ");
 
   return (
-    <div ref={wrapperRef} className="relative">
+    <div ref={wrapperRef} className="relative min-w-0">
       <button
         type="button"
         onClick={() => setOpen((current) => !current)}
@@ -104,7 +106,7 @@ function AccountNameMenu({ name, variant = "page" }: AccountNameMenuProps) {
       >
         {variant === "page" && (
           <>
-            <span className="text-xl font-black text-ink transition-colors group-hover:text-brand-600">
+            <span className="min-w-0 break-words text-start text-xl font-black leading-7 text-ink transition-colors group-hover:text-brand-600">
               {name}
             </span>
 
@@ -149,7 +151,7 @@ function AccountNameMenu({ name, variant = "page" }: AccountNameMenuProps) {
         <div
           id={menuId}
           role="menu"
-          className={`absolute ${menuAlignClass} top-full z-40 mt-2 w-64 max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-2xl border border-line bg-surface text-right shadow-lg`}
+          className={`absolute ${menuAlignClass} top-full z-40 mt-2 w-72 max-w-[calc(100vw-1.5rem)] overflow-hidden rounded-2xl border border-line bg-surface text-right shadow-lg`}
         >
           <Link
             to="/account/orders"
@@ -165,7 +167,7 @@ function AccountNameMenu({ name, variant = "page" }: AccountNameMenuProps) {
                 سفارش‌های من
               </span>
 
-              <span className="mt-0.5 block truncate text-xs text-muted-soft">
+              <span className="mt-0.5 block text-xs leading-5 text-muted-soft">
                 پیگیری، فاکتور و جزئیات سفارش‌ها
               </span>
             </span>
@@ -191,7 +193,7 @@ function AccountNameMenu({ name, variant = "page" }: AccountNameMenuProps) {
                 حساب کاربری من
               </span>
 
-              <span className="mt-0.5 block truncate text-xs text-muted-soft">
+              <span className="mt-0.5 block text-xs leading-5 text-muted-soft">
                 اطلاعات حساب، آدرس‌ها و رمز عبور
               </span>
             </span>

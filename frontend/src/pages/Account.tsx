@@ -248,16 +248,18 @@ function Account() {
           </p>
         </div>
 
-        <div className="grid gap-6 md:grid-cols-3">
+        {/* ستون موبایل صریحاً minmax(0,1fr) است تا متن‌های بلند (ایمیل/نام) ستون
+            خودکارِ grid را پهن نکنند و کارت‌ها از عرض صفحه بیرون نزنند. */}
+        <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
           <div className="space-y-6 md:col-span-2 md:row-start-1">
             <div className="bg-surface rounded-3xl border border-line shadow-sm p-5 sm:p-7">
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 pb-6 border-b border-line">
-                <div className="flex items-center gap-4">
-                  <div className="w-16 h-16 rounded-2xl bg-brand-50 text-brand-600 flex items-center justify-center">
+                <div className="flex min-w-0 items-center gap-4">
+                  <div className="w-16 h-16 shrink-0 rounded-2xl bg-brand-50 text-brand-600 flex items-center justify-center">
                     <User size={30} />
                   </div>
 
-                  <div>
+                  <div className="min-w-0">
                     {/* نام حساب، منوی میان‌بر «سفارش‌های من» و «حساب کاربری من» را باز می‌کند. */}
                     <AccountNameMenu name={user.name} />
 
@@ -297,42 +299,42 @@ function Account() {
 
               {!editingProfile ? (
                 <div className="mt-7 space-y-5">
-                  <div className="flex items-center gap-4">
-                    <div className="w-11 h-11 rounded-xl bg-cream flex items-center justify-center">
+                  <div className="flex min-w-0 items-center gap-4">
+                    <div className="w-11 h-11 shrink-0 rounded-xl bg-cream flex items-center justify-center">
                       <User size={20} />
                     </div>
 
-                    <div>
+                    <div className="min-w-0">
                       <p className="text-xs text-muted-soft">
                         نام و نام خانوادگی
                       </p>
 
-                      <p className="font-bold mt-1">{user.name}</p>
+                      <p className="font-bold mt-1 break-words">{user.name}</p>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-4">
-                    <div className="w-11 h-11 rounded-xl bg-cream flex items-center justify-center">
+                  <div className="flex min-w-0 items-center gap-4">
+                    <div className="w-11 h-11 shrink-0 rounded-xl bg-cream flex items-center justify-center">
                       <Mail size={20} />
                     </div>
 
-                    <div>
+                    <div className="min-w-0">
                       <p className="text-xs text-muted-soft">ایمیل</p>
 
-                      <p className="font-bold mt-1">{user.email}</p>
+                      <p className="font-bold mt-1 break-all">{user.email}</p>
                     </div>
                   </div>
 
                   {user.phone && (
-                    <div className="flex items-center gap-4">
-                      <div className="w-11 h-11 rounded-xl bg-cream flex items-center justify-center">
+                    <div className="flex min-w-0 items-center gap-4">
+                      <div className="w-11 h-11 shrink-0 rounded-xl bg-cream flex items-center justify-center">
                         <Phone size={20} />
                       </div>
 
-                      <div>
+                      <div className="min-w-0">
                         <p className="text-xs text-muted-soft">شمارهٔ موبایل</p>
 
-                        <p className="font-bold mt-1" dir="ltr">
+                        <p className="font-bold mt-1 break-all text-start" dir="ltr">
                           {user.phone}
                         </p>
                       </div>
@@ -340,12 +342,12 @@ function Account() {
                   )}
 
                   {user.birth_date && (
-                    <div className="flex items-center gap-4">
-                      <div className="w-11 h-11 rounded-xl bg-cream flex items-center justify-center">
+                    <div className="flex min-w-0 items-center gap-4">
+                      <div className="w-11 h-11 shrink-0 rounded-xl bg-cream flex items-center justify-center">
                         <Cake size={20} />
                       </div>
 
-                      <div>
+                      <div className="min-w-0">
                         <p className="text-xs text-muted-soft">تاریخ تولد</p>
 
                         <p className="font-bold mt-1">
@@ -640,7 +642,7 @@ function Account() {
             <div className="bg-ink text-white rounded-3xl p-6">
               <p className="text-sm text-line-strong">خوش آمدید</p>
 
-              <h3 className="font-black text-lg mt-2">{user.name}</h3>
+              <h3 className="font-black text-lg mt-2 break-words">{user.name}</h3>
 
               <p className="text-sm text-muted-soft mt-3 leading-6">
                 از حساب کاربری خود برای مدیریت خریدها و سفارش‌های آینده استفاده

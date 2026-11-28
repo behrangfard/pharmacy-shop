@@ -126,7 +126,9 @@ function Register() {
   return (
     <Layout>
       <main dir="rtl" className="mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-14">
-        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        {/* در موبایل ستون باید minmax(0,1fr) باشد؛ ستون خودکارِ grid با متن
+            nowrap (truncate) کارت‌های هم‌راه ما باشید را از عرض صفحه بیرون می‌زد. */}
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
           <div className="mx-auto w-full max-w-2xl rounded-3xl border border-line bg-surface p-6 shadow-sm sm:p-8 lg:max-w-none">
             <div className="mb-6 flex items-center gap-3 border-b border-line pb-5">
               <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-brand-50 text-brand-600">
@@ -168,7 +170,7 @@ function Register() {
           )}
 
           <form onSubmit={handleSubmit} className="space-y-5">
-            <div className="grid gap-5 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             <div>
               <label
                 htmlFor="register-name"
@@ -286,7 +288,7 @@ function Register() {
             </div>
             </div>
 
-            <div className="grid gap-5 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             <div>
               <label
                 htmlFor="register-password"
