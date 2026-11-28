@@ -67,13 +67,13 @@ export default defineConfig({
   plugins: [react(), tailwindcss(), serviceWorkerVersion()],
   server: {
     port: 5173,
-    // listening روی همهٔ اینترفیس‌ها: هم روی همین کامپیوتر (localhost) و هم با
-    // IP شبکهٔ محلی از گوشی/تبلتِ وصل به همان مودم باز می‌شود.
     host: true,
   },
   preview: {
     port: 4173,
     host: true,
+    allowedHosts: [
+      "robust-abundance-production-389fe445.up.railway.app",
+    ],
   },
-
 })
