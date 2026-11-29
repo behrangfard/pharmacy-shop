@@ -35,6 +35,7 @@ return [
             'product-size-guides',
             'announcement-bar',
             'mobile-nav',
+            'category-cards',
         ],
     ],
 
@@ -54,6 +55,11 @@ return [
      * پوشهٔ `mobile-nav` (لوگوی دکمهٔ شناور نوار پایین) هم این‌جا نیست، چون
      * مسیرش داخل مقدارِ جدول `store_settings` ذخیره می‌شود نه ستون یک جدول؛
      * هنگام تغییر لوگو خودِ `HeaderFooterController` فایل قبلی را پاک می‌کند.
+     *
+     * پوشهٔ `category-cards` (تصویر پشت کارت‌های دستهٔ صفحهٔ اول) هم همین
+     * وضع را دارد: مسیرها در مقدار کلید `home_category_cards` جدول
+     * `store_settings` می‌نشینند و `AdminHomeCategoryCardController` فایل قبلی
+     * هر کارت را هنگام جایگزینی یا حذف پاک می‌کند.
      */
     'prune' => [
         'directories' => [

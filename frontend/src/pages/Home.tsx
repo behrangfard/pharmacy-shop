@@ -42,6 +42,7 @@ import {
 import { usePageMeta } from "../hooks/usePageMeta";
 import { DESKTOP_MEDIA_QUERY, useMediaQuery } from "../hooks/useMediaQuery";
 import { useRecentlyViewed } from "../hooks/useRecentlyViewed";
+import { useStoreSettings } from "../hooks/useStoreSettings";
 import {
   BANNER_GRID_IMAGE_CLASS,
   BANNER_SECTION_SURFACE_CLASS,
@@ -65,6 +66,7 @@ import {
   type BannerSectionConfig,
   type BannerSectionLayout,
 } from "../utils/bannerGrid";
+import { getStorageUrl } from "../utils/images";
 import { DEFAULT_DESCRIPTION, SITE_NAME, SITE_TAGLINE } from "../utils/seo";
 import {
   organizationJsonLd,
@@ -440,6 +442,11 @@ interface CategoryCardProps {
   iconClassName: string;
   /** کلاس رنگ حاشیه در حالت هاور */
   hoverClassName?: string;
+  /**
+   * آدرس تصویر پشت متن کارت (از تب «کارت‌های دسته‌بندی» مدیریت محتوا).
+   * نبودن آن یعنی همان کارت سادهٔ قبلی بدون عکس.
+   */
+  backgroundImage?: string;
 }
 
 /**
@@ -456,32 +463,62 @@ function CategoryCard({
   icon,
   iconClassName,
   hoverClassName = "",
+  backgroundImage,
 }: CategoryCardProps) {
+  const hasImage = Boolean(backgroundImage);
+
   return (
     <Link
       to={to}
       className={`
-        group flex h-full min-w-0 flex-col items-start gap-4
+        group relative flex h-full min-w-0 flex-col items-start gap-4
         overflow-hidden rounded-2xl border border-line bg-surface p-5 text-right
         transition-all duration-200 hover:shadow-lg active:scale-[0.98]
         focus-visible:outline-none focus-visible:ring-2
         focus-visible:ring-brand-400 focus-visible:ring-offset-2
+        ${hasImage ? "min-h-[176px] justify-between" : ""}
         ${hoverClassName}
       `}
     >
+      {backgroundImage && (
+        <>
+          <img
+            src={backgroundImage}
+            alt=""
+            aria-hidden="true"
+            loading="lazy"
+            className="absolute inset-0 h-full w-full object-cover transition duration-300 group-hover:scale-105"
+          />
+
+          {/* لایهٔ تیرهٔ گرادیانی؛ متن و آیکن روی عکس خوانا می‌مانند. */}
+          <span
+            aria-hidden="true"
+            className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/45 to-black/10"
+          />
+        </>
+      )}
+
       <span
         aria-hidden="true"
-        className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition ${iconClassName}`}
+        className={`relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition ${iconClassName}`}
       >
         {icon}
       </span>
 
-      <span className="block w-full min-w-0">
-        <span className="block break-words font-black leading-7 text-ink">
+      <span className="relative block w-full min-w-0">
+        <span
+          className={`block break-words font-black leading-7 ${
+            hasImage ? "text-white" : "text-ink"
+          }`}
+        >
           {title}
         </span>
 
-        <span className="mt-2 block break-words text-sm font-normal leading-6 text-muted">
+        <span
+          className={`mt-2 block break-words text-sm font-normal leading-6 ${
+            hasImage ? "text-white/85" : "text-muted"
+          }`}
+        >
           {description}
         </span>
       </span>
@@ -817,6 +854,13 @@ let homeSnapshot: Partial<HomeSnapshot> = {};
 
 function Home() {
   const recentlyViewed = useRecentlyViewed();
+
+  /**
+   * تصویر پشت کارت‌های «دسته‌بندی محصولات» صفحهٔ اول (slug → مسیر فایل).
+   * مدیر از بخش مدیریت محتوا، تب «کارت‌های دسته‌بندی» بارگذاری می‌کند؛
+   * اسلاگ بدون تصویر همان کارت سادهٔ قبلی را نشان می‌دهد.
+   */
+  const { home_category_cards: categoryCardImages } = useStoreSettings();
 
   /**
    * نمای فعلی: فقط بخش مربوط به همان نما رندر می‌شود. پیش‌تر هر دو نسخهٔ
@@ -1211,27 +1255,32 @@ function Home() {
       {/* Categories */}
       <section className="bg-cream py-12 sm:py-14">
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
-          <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
-            <div className="min-w-0">
-              <div className="mb-2 flex items-center gap-2 text-sm font-bold text-plum-500">
-                <Sparkles size={16} />
-                استایل زنانه
-              </div>
-
-              <h2 className="break-words text-2xl font-black text-brand-900 sm:text-3xl">
-                دسته‌بندی محصولات
-              </h2>
+          <div className="mb-8">
+            <div className="mb-2 flex items-center gap-2 text-sm font-bold text-plum-500">
+              <Sparkles size={16} />
+              استایل زنانه
             </div>
 
-            <ButtonLink
-              to="/products"
-              variant="ghost"
-              size="sm"
-              className="hidden shrink-0 text-brand-500 transition hover:text-brand-700 active:scale-95 sm:inline-flex"
-            >
-              همه محصولات
-              <ArrowLeft size={18} />
-            </ButtonLink>
+            {/*
+              عنوان و لینک «همه محصولات» در یک ردیف هم‌تراز می‌نشینند؛ پیش از
+              این لینک نسبت به کل بلوک (شامل خط «استایل زنانه») وسط‌چین می‌شد و
+              با تیتر در یک راستا نبود.
+            */}
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <h2 className="min-w-0 break-words text-2xl font-black text-brand-900 sm:text-3xl">
+                دسته‌بندی محصولات
+              </h2>
+
+              <ButtonLink
+                to="/products"
+                variant="ghost"
+                size="sm"
+                className="hidden shrink-0 text-brand-500 transition hover:text-brand-700 active:scale-95 sm:inline-flex"
+              >
+                همه محصولات
+                <ArrowLeft size={18} />
+              </ButtonLink>
+            </div>
           </div>
 
           {/* در موبایل این لینک از سرصفحه بیرون می‌آید و به شکل یک ردیف
@@ -1254,6 +1303,9 @@ function Home() {
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
             <CategoryCard
               to="/products?category=bra"
+              backgroundImage={
+                getStorageUrl(categoryCardImages.bra) ?? undefined
+              }
               title="سوتین"
               description="سوتین‌های سیم‌دار، بدون سیم و ورزشی"
               icon={<Heart size={21} />}
@@ -1263,6 +1315,9 @@ function Home() {
 
             <CategoryCard
               to="/products?category=panties"
+              backgroundImage={
+                getStorageUrl(categoryCardImages.panties) ?? undefined
+              }
               title="شورت"
               description="شورت‌های نخی و بدون درز"
               icon={<Layers size={21} />}
@@ -1272,6 +1327,9 @@ function Home() {
 
             <CategoryCard
               to="/products?category=lingerie-sets"
+              backgroundImage={
+                getStorageUrl(categoryCardImages["lingerie-sets"]) ?? undefined
+              }
               title="ست لباس زیر"
               description="ست‌های هماهنگ سوتین و شورت"
               icon={<Shirt size={21} />}
@@ -1281,6 +1339,9 @@ function Home() {
 
             <CategoryCard
               to="/products?category=sleepwear"
+              backgroundImage={
+                getStorageUrl(categoryCardImages.sleepwear) ?? undefined
+              }
               title="لباس خواب"
               description="پیراهن خواب و ست‌های خواب"
               icon={<Moon size={21} />}
@@ -1290,6 +1351,9 @@ function Home() {
 
             <CategoryCard
               to="/products?category=shapewear"
+              backgroundImage={
+                getStorageUrl(categoryCardImages.shapewear) ?? undefined
+              }
               title="گن و فرم‌دهنده"
               description="گن، بادی و فرم‌دهنده"
               icon={<Sparkles size={21} />}

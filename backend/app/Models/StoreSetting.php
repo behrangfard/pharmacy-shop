@@ -19,6 +19,21 @@ class StoreSetting extends Model
     public const BANNER_RADIUS_MIN = 0;
     public const BANNER_RADIUS_MAX = 48;
 
+    /** کلید تصویرهای پشت کارت‌های دستهٔ صفحهٔ اول (JSON: slug → مسیر فایل). */
+    public const HOME_CATEGORY_CARDS_KEY = 'home_category_cards';
+
+    /**
+     * اسلاگ کارت‌های دستهٔ صفحهٔ اول که تصویر پشت متنشان از بخش «مدیریت محتوا»
+     * تنظیم می‌شود (همان کارت‌های ثابت `pages/Home.tsx`).
+     */
+    public const HOME_CATEGORY_CARD_SLUGS = [
+        'bra',
+        'panties',
+        'lingerie-sets',
+        'sleepwear',
+        'shapewear',
+    ];
+
     /** بیشینهٔ تعداد نکته‌های «اطلاعات ارسال» صفحهٔ روش‌های ارسال. */
     public const SHIPPING_PAGE_NOTES_MAX = 10;
 
@@ -108,6 +123,15 @@ class StoreSetting extends Model
         'banner_radius' => '16',
 
         /*
+         * تصویر پشت متن کارت‌های «دسته‌بندی محصولات» صفحهٔ اول.
+         *
+         * JSON به شکل {slug: مسیر فایل روی دیسک public}؛ اسلاگ‌های مجاز در
+         * HOME_CATEGORY_CARD_SLUGS آمده‌اند. خالی‌بودن یک اسلاگ یعنی همان کارت
+         * سادهٔ قبلی (بدون عکس) نمایش داده شود.
+         */
+        'home_category_cards' => '{}',
+
+        /*
          * نوار اطلاع‌رسانی بالای هدر (تبلیغات و تخفیف‌های روزانه).
          * ارتفاع‌ها به پیکسل، رنگ‌ها به شکل #rrggbb و «فاصله» به ثانیه است.
          * مقدار «انیمیشن» یکی از fade | slide | none است.
@@ -173,6 +197,78 @@ class StoreSetting extends Model
         );
 
         return min(max($value, self::BANNER_RADIUS_MIN), self::BANNER_RADIUS_MAX);
+    }
+
+    /**
+     * نقشهٔ تصویرهای پشت کارت‌های دستهٔ صفحهٔ اول (slug → مسیر فایل).
+     *
+     * فقط اسلاگ‌های شناخته‌شده و مسیرهای غیرخالی برمی‌گردند تا مقدار خراب یا
+     * کلید ناشناخته در تنظیمات روی سایت اثر نگذارد.
+     *
+     * @return array<string, string>
+     */
+    public static function homeCategoryCardImages(): array
+    {
+        $settings = static::publicSettings();
+
+        return static::decodeHomeCategoryCards(
+            (string) ($settings[self::HOME_CATEGORY_CARDS_KEY] ?? '{}')
+        );
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public static function decodeHomeCategoryCards(string $raw): array
+    {
+        try {
+            $decoded = json_decode($raw, true, 4, JSON_THROW_ON_ERROR);
+        } catch (\JsonException) {
+            return [];
+        }
+
+        if (! is_array($decoded)) {
+            return [];
+        }
+
+        $images = [];
+
+        foreach (self::HOME_CATEGORY_CARD_SLUGS as $slug) {
+            $path = trim((string) ($decoded[$slug] ?? ''));
+
+            if ($path !== '') {
+                $images[$slug] = $path;
+            }
+        }
+
+        return $images;
+    }
+
+    /**
+     * ذخیرهٔ نقشهٔ تصویرهای کارت‌های دسته (فقط اسلاگ‌های شناخته‌شده) و پاک‌کردن
+     * کش تنظیمات عمومی تا سایت بلافاصله تصویر تازه را ببیند.
+     *
+     * @param array<string, string> $images
+     */
+    public static function saveHomeCategoryCardImages(array $images): void
+    {
+        $clean = [];
+
+        foreach (self::HOME_CATEGORY_CARD_SLUGS as $slug) {
+            $path = trim((string) ($images[$slug] ?? ''));
+
+            if ($path !== '') {
+                $clean[$slug] = $path;
+            }
+        }
+
+        static::setValue(
+            self::HOME_CATEGORY_CARDS_KEY,
+            json_encode($clean, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)
+                ?: '{}'
+        );
+
+        static::forgetCache();
     }
 
     /**

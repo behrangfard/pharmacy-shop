@@ -36,6 +36,12 @@ export interface StorefrontSettings {
    * «پرداخت در محل» را پیش‌فرض می‌کند.
    */
   payment_online_enabled: boolean;
+  /**
+   * تصویر پشت کارت‌های «دسته‌بندی محصولات» صفحهٔ اول (slug → مسیر فایل روی
+   * دیسک بک‌اند). اسلاگی که در نقشه نباشد یعنی کارت همان شکل سادهٔ قبلی
+   * (بدون عکس) نمایش داده شود.
+   */
+  home_category_cards: Record<string, string>;
 }
 
 export const DEFAULT_STOREFRONT_SETTINGS: StorefrontSettings = {
@@ -61,6 +67,7 @@ export const DEFAULT_STOREFRONT_SETTINGS: StorefrontSettings = {
   cod_fee: 0,
   // تا پیش از رسیدن پاسخ سرور، رفتار قبلی (فعال بودن آنلاین) حفظ می‌شود.
   payment_online_enabled: true,
+  home_category_cards: {},
 };
 
 interface SettingsCache {
@@ -86,6 +93,34 @@ function normalize(raw: unknown): StorefrontSettings {
     const parsed = Number(value);
     return Number.isFinite(parsed) && parsed >= 0 ? parsed : fallback;
   };
+
+  const cardImages: Record<string, string> = {};
+
+  /*
+   * تصویر کارت‌های دستهٔ صفحهٔ اول: سرور نقشه را به‌شکل شیء می‌فرستد، اما کش
+   * قدیمیِ localStorage ممکن است همان JSON خام (رشته) را داشته باشد؛ هر دو
+   * حالت پذیرفته می‌شود و کلید نامعتبر نادیده گرفته می‌شود.
+   */
+  const rawCards: unknown = source.home_category_cards;
+  let decodedCards: unknown = rawCards;
+
+  if (typeof rawCards === "string") {
+    try {
+      decodedCards = JSON.parse(rawCards) as unknown;
+    } catch {
+      decodedCards = null;
+    }
+  }
+
+  if (decodedCards && typeof decodedCards === "object") {
+    for (const [slug, value] of Object.entries(
+      decodedCards as Record<string, unknown>,
+    )) {
+      if (typeof value === "string" && value.trim() !== "") {
+        cardImages[slug] = value.trim();
+      }
+    }
+  }
 
   return {
     store_name: text(source.store_name, DEFAULT_STOREFRONT_SETTINGS.store_name),
@@ -116,6 +151,7 @@ function normalize(raw: unknown): StorefrontSettings {
     cod_fee: number(source.cod_fee),
     // فقط `false` صریح یعنی خاموش؛ کش قدیمی بدون این کلید رفتار قبلی را دارد.
     payment_online_enabled: source.payment_online_enabled !== false,
+    home_category_cards: cardImages,
   };
 }
 

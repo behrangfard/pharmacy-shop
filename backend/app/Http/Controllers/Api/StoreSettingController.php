@@ -54,6 +54,13 @@ class StoreSettingController extends Controller
                 'cod_fee' => max(0, (int) config('payment.cod_fee', 0)),
 
                 /*
+                 * تصویر پشت کارت‌های «دسته‌بندی محصولات» صفحهٔ اول
+                 * (slug → مسیر فایل روی دیسک public). خالی‌بودن یک اسلاگ یعنی
+                 * کارت همان شکل سادهٔ قبلی (بدون عکس) نمایش داده شود.
+                 */
+                'home_category_cards' => StoreSetting::homeCategoryCardImages(),
+
+                /*
                  * آیا پرداخت آنلاین در این نصب فعال است؟ (`PAYMENT_MODE` در
                  * محیط production به‌صورت سخت‌گیرانه `disabled` می‌شود.) چک‌اوت
                  * با این فلگ گزینهٔ «پرداخت آنلاین» را غیرفعال و «پرداخت در

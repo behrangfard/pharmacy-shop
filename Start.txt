@@ -4028,3 +4028,46 @@ false) + cast/fillable در `Product`؛ `ProductController@listingQuery` کوئ�
 - **باقی‌مانده:** بازبینی چشمی هدر بعد از ورود واقعی (۳۲۰/۳۷۵/۴۱۴px + دارک‌مود)؛
   بلاکر تست فرانت؛ استقرار Railway (پرسش «دو فایل» باز است).
 
+
+## تسک ۱.۶۰ — تصویر پشت کارت‌های «دسته‌بندی محصولات» + مدیریت در محتوا + هم‌ترازی سرصفحه (2026-11-29)
+
+- **گزارش کاربر:** در بخش کارت‌های دسته‌بندی صفحهٔ اول بشود برای هر کارت عکسی
+  پشت نوشته‌ها گذاشت؛ مدیریتش در «مدیریت محتوا» باشد؛ و تیتر «دسته‌بندی محصولات»
+  با لینک «همه محصولات» در یک راستا نیست.
+- **بک‌اند:** کلید `home_category_cards` در `store_settings` (JSON: slug → مسیر
+  فایل) + `HOME_CATEGORY_CARD_SLUGS` و متدهای `homeCategoryCardImages`/
+  `saveHomeCategoryCardImages`/`decodeHomeCategoryCards` در `Models/StoreSetting.php`
+  (تنظیم خراب یا کلید ناشناخته نادیده گرفته می‌شود و کش تنظیمات پاک می‌شود).
+  کنترلر جدید `AdminHomeCategoryCardController`:
+  `GET /admin/content/category-cards` (فهرست پنج کارت + نام دستهٔ هم‌اسلاگ)،
+  `POST /admin/content/category-cards/image` (پوشهٔ `category-cards`، WebP مثل
+  بقیهٔ آپلودها، جایگزینی فایل قبلی) و `DELETE /admin/content/category-cards/{slug}`؛
+  همه با مجوز `banners.manage`. `GET /store-settings` نقشه را با کلید
+  `home_category_cards` برمی‌گرداند. پوشهٔ `category-cards` به
+  `config/media.php :: webp.directories` اضافه شد (در `prune` نیست چون مسیر
+  داخل مقدار `store_settings` است — بدهی ۱۸ سند فنی).
+- **فرانت:** `StorefrontSettings.home_category_cards` در `services/storeSettings.ts`
+  (شیء یا JSON رشتهٔ کش قدیمی نرمال می‌شود)؛ سرویس `services/homeCategoryCards.ts`؛
+  تب «کارت‌های دسته‌بندی» در `pages/AdminContent.tsx` +
+  `components/AdminHomeCategoryCardsPanel.tsx` (پیش‌نمایش با همان لایهٔ تیره،
+  افزودن/تغییر/حذف، حالت busy و پیام موفقیت/خطا)؛ `pages/Home.tsx` کارت
+  `CategoryCard` را با prop `backgroundImage` و لایهٔ گرادیان + متن سفید رندر
+  می‌کند (بدون تصویر = همان کارت سادهٔ قبلی) و تصویرها با `getStorageUrl` از
+  `useStoreSettings()` می‌آیند.
+- **هم‌ترازی:** تیتر «دسته‌بندی محصولات» و لینک «همه محصولات» در یک ردیف `flex`
+  قرار گرفتند؛ قبلاً لینک نسبت به کل بلوک (شامل خط «استایل زنانه») `items-center`
+  می‌شد و با تیتر هم‌راستا دیده نمی‌شد.
+- **تأیید:** `php artisan test --filter=AdminHomeCategoryCardTest` ۱۰ تست PASS؛
+  کل تست بک‌اند ۵۹۸ تست/۳۰۲۱ assertion سبز · `npx tsc --noEmit` سبز ·
+  `npm run lint` ۰ خطا/۲۲۴ فایل · `npm run build` سبز (1.73s).
+- **فایل‌ها:** `Models/StoreSetting.php` · `Api/StoreSettingController.php` ·
+  `Api/AdminHomeCategoryCardController.php` · `routes/api.php` · `config/media.php` ·
+  `tests/Feature/AdminHomeCategoryCardTest.php` · `services/storeSettings.ts` ·
+  `services/homeCategoryCards.ts` · `components/AdminHomeCategoryCardsPanel.tsx` ·
+  `pages/AdminContent.tsx` · `pages/Home.tsx` · `TECHNICAL_GUIDE.md` (ردیف ۱.۶۰،
+  §۸، §۱۲، §۱۴، نسخهٔ سند) · `SITE_GUIDE.md` §۲/§۴ · `Start.txt`.
+- **باقی‌مانده:** بازبینی چشمی کارت‌ها با تصویر واقعی (موبایل/دسکتاپ + دارک‌مود)؛
+  بلاکر Vitest/Vite (بدهی ۱۶)؛ روی سرور باید `php artisan migrate --force` (برای
+  `products.is_adult`) و `storage:link` انجام شود تا تصاویر جدید `/storage/...`
+  سرو شوند؛ پرسش «دو فایل Railway» هنوز باز است.
+

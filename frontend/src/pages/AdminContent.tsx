@@ -1,15 +1,22 @@
 import { useCallback } from "react";
 import { useSearchParams } from "react-router-dom";
-import { FileText, Images, LayoutTemplate, PanelsTopLeft } from "lucide-react";
+import {
+  FileText,
+  Images,
+  LayoutGrid,
+  LayoutTemplate,
+  PanelsTopLeft,
+} from "lucide-react";
 
 import AdminBanners from "./AdminBanners";
+import AdminHomeCategoryCardsPanel from "../components/AdminHomeCategoryCardsPanel";
 import AdminPagesPanel from "../components/AdminPagesPanel";
 import AdminSliderPanel from "../components/AdminSliderPanel";
 import { useAdminAuth } from "../context/AdminAuthContext";
 import { ADMIN_PERMISSIONS } from "../utils/adminPermissions";
 
 /** تب‌های بخش مدیریت محتوا. */
-type ContentTab = "banners" | "slider" | "pages";
+type ContentTab = "banners" | "slider" | "cards" | "pages";
 
 const TABS: {
   key: ContentTab;
@@ -34,6 +41,14 @@ const TABS: {
     permissions: [ADMIN_PERMISSIONS.banners],
   },
   {
+    key: "cards",
+    label: "کارت‌های دسته‌بندی",
+    description:
+      "تصویر پشت متن کارت‌های بخش «دسته‌بندی محصولات» صفحهٔ اول",
+    icon: LayoutGrid,
+    permissions: [ADMIN_PERMISSIONS.banners],
+  },
+  {
     key: "pages",
     label: "صفحات سایت",
     description: "درباره ما، تماس با ما، قوانین و صفحات دلخواه",
@@ -41,9 +56,10 @@ const TABS: {
     permissions: [ADMIN_PERMISSIONS.pages],
   },
 ];
-
 function resolveTab(value: string | null): ContentTab {
-  return value === "slider" || value === "pages" ? value : "banners";
+  return value === "slider" || value === "cards" || value === "pages"
+    ? value
+    : "banners";
 }
 
 /**
@@ -99,11 +115,12 @@ function AdminContent() {
           <span className="admin-page-eyebrow">مدیریت محتوا</span>
           <h1 className="admin-page-title">مدیریت محتوای سایت</h1>
           <p className="admin-page-subtitle">
-            بنرها، اسلایدر و صفحات سایت از همین‌جا مدیریت می‌شوند. هر بخش یک تب
-            جدا دارد: در «بنرها» تصویر و متن بنرها را می‌سازید، در «اسلایدر»
-            ترتیب و تنظیمات اسلایدهای بالای صفحهٔ اول را کنترل می‌کنید و در
-            «صفحات سایت» صفحه‌هایی مانند درباره ما یا قوانین را می‌نویسید و
-            منتشر می‌کنید.
+            بنرها، اسلایدر، کارت‌های دسته‌بندی و صفحات سایت از همین‌جا مدیریت
+            می‌شوند. هر بخش یک تب جدا دارد: در «بنرها» تصویر و متن بنرها را
+            می‌سازید، در «اسلایدر» ترتیب و تنظیمات اسلایدهای بالای صفحهٔ اول را
+            کنترل می‌کنید، در «کارت‌های دسته‌بندی» تصویر پشت کارت‌های بخش
+            دسته‌بندی صفحهٔ اول را می‌گذارید و در «صفحات سایت» صفحه‌هایی مانند
+            درباره ما یا قوانین را می‌نویسید و منتشر می‌کنید.
           </p>
         </div>
 
@@ -158,6 +175,8 @@ function AdminContent() {
             }
           />
         )}
+
+        {activeTab === "cards" && <AdminHomeCategoryCardsPanel />}
 
         {activeTab === "pages" && <AdminPagesPanel />}
       </div>

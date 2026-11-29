@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\AdminAnnouncementBarController;
 use App\Http\Controllers\Api\AdminArticleController;
 use App\Http\Controllers\Api\AdminBannerController;
 use App\Http\Controllers\Api\AdminBannerFontController;
+use App\Http\Controllers\Api\AdminHomeCategoryCardController;
 use App\Http\Controllers\Api\AdminBrandController;
 use App\Http\Controllers\Api\AdminCategoryController;
 use App\Http\Controllers\Api\AdminChequeController;
@@ -678,7 +679,6 @@ Route::prefix('v1')->group(function () {
                         '/banner-fonts',
                         [AdminBannerFontController::class, 'index']
                     );
-
                     Route::post(
                         '/banner-fonts',
                         [AdminBannerFontController::class, 'store']
@@ -692,6 +692,22 @@ Route::prefix('v1')->group(function () {
                     Route::delete(
                         '/banner-fonts/{bannerFont}',
                         [AdminBannerFontController::class, 'destroy']
+                    );
+
+                    // کارت‌های دسته‌بندی صفحهٔ اول (تب «کارت‌های دسته‌بندی» مدیریت محتوا)
+                    Route::get(
+                        '/content/category-cards',
+                        [AdminHomeCategoryCardController::class, 'index']
+                    );
+
+                    Route::post(
+                        '/content/category-cards/image',
+                        [AdminHomeCategoryCardController::class, 'uploadImage']
+                    );
+
+                    Route::delete(
+                        '/content/category-cards/{slug}',
+                        [AdminHomeCategoryCardController::class, 'destroy']
                     );
 
                     // Stories (استوری‌های صفحهٔ اول؛ دایره‌های بالای دسته‌بندی‌ها)
