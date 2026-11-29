@@ -19,6 +19,7 @@ use App\Observers\StorefrontCacheObserver;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
@@ -37,8 +38,31 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        $this->enforceSafeProductionDefaults();
         $this->configureRateLimiters();
         $this->registerStorefrontCacheObservers();
+    }
+
+    /**
+     * گارد امنیتی: در production هرگز debug روشن نماند.
+     *
+     * اگر `APP_DEBUG=true` روی سرور واقعی جا بماند، صفحهٔ خطا متغیرهای env،
+     * کوئری‌ها و مسیر فایل‌ها را به کاربر نشان می‌دهد. به‌جای اعتماد به env،
+     * در کد خاموش می‌شود و هشدار در لاگ می‌ماند تا env اصلاح شود.
+     */
+    private function enforceSafeProductionDefaults(): void
+    {
+        if (! app()->isProduction()) {
+            return;
+        }
+
+        if (config('app.debug')) {
+            config(['app.debug' => false]);
+
+            Log::warning(
+                'APP_DEBUG در production روشن بود و به‌صورت خودکار خاموش شد؛ مقدار APP_DEBUG را در env برابر false بگذارید.'
+            );
+        }
     }
 
     /**

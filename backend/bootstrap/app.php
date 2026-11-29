@@ -2,6 +2,8 @@
 
 use App\Http\Middleware\AdminMiddleware;
 use App\Http\Middleware\EnsureAdminPermission;
+use App\Http\Middleware\SecurityHeaders;
+use App\Services\Support\AdminAlertService;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -30,6 +32,9 @@ return Application::configure(basePath: dirname(__DIR__))
     */
     $middleware->trustProxies(at: '*');
 
+    // هدرهای امنیتی روی همهٔ پاسخ‌ها (web + api)
+    $middleware->append(SecurityHeaders::class);
+
     $middleware->alias([
         'admin' => AdminMiddleware::class,
         'admin.permission' => EnsureAdminPermission::class,
@@ -45,4 +50,20 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+
+        /*
+        |--------------------------------------------------------------------------
+        | هشدار فوری خطاهای سرور (مستقل از سرویس لاگ پلتفرم)
+        |--------------------------------------------------------------------------
+        |
+        | روی هاست اختصاصی، لاگ‌درِین ابری وجود ندارد؛ بنابراین خطاهای
+        | غیرمنتظره (۵xx، خطای دیتابیس، خطای زمان‌بندی) مستقیم به تلگرام مدیر
+        | می‌روند تا بدون داشبورد پلتفرم هم دیده شوند. خطاهای عادی کاربر و
+        | تکرارهای پشت‌سرهم در `AdminAlertService` فیلتر/مهار می‌شوند و این
+        | فراخوانی هیچ‌گاه جلوی لاگ‌شدن پیش‌فرض لاراول را نمی‌گیرد.
+        |
+        */
+        $exceptions->report(function (Throwable $exception): void {
+            app(AdminAlertService::class)->reportException($exception);
+        });
     })->create();

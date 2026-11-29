@@ -1,4 +1,4 @@
-﻿# راهنمای فنی جامع پروژه «بهرنگ شاپ»
+# راهنمای فنی جامع پروژه «بهرنگ شاپ»
 
 > **نسخهٔ سند:** 1.61
 > **تاریخ:** ۸ آذر ۱۴۰۵ / 2026-11-29
@@ -281,6 +281,8 @@ npm run dev                   # http://localhost:5173
 | واتساپ | `WHATSAPP_ENABLED`, `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_TEMPLATE_NAME`, `WHATSAPP_TEMPLATE_LANGUAGE`, `WHATSAPP_DEFAULT_RECIPIENT`, `WHATSAPP_SUPPORT_NUMBER`, `WHATSAPP_SUPPORT_LINK` |
 | بله | `BALE_ENABLED`, `BALE_BOT_TOKEN`, `BALE_CHAT_ID`, `BALE_BOT_USERNAME`, `BALE_SUPPORT_LINK` |
 | چت پشتیبانی | `SUPPORT_CHAT_ENABLED`, `SUPPORT_POLL_SECONDS` (پیش‌فرض ۵), `SUPPORT_WEBHOOK_SECRET` |
+| بکاپ | `BACKUP_ENABLED` (زمان‌بندی روزانه روشن/خاموش), `BACKUP_DISK` (نام دیسک مقصد؛ پیش‌فرض `local`), `BACKUP_PATH` (پیشوند مسیر؛ پیش‌فرض `backups`), `BACKUP_KEEP_DB` (۱۴), `BACKUP_KEEP_FILES` (۱۴), `BACKUP_ENCRYPTION_KEY` (base64 ۳۲ بایتی از `backup:key`), `BACKUP_WORK_PATH`, `BACKUP_MYSQLDUMP`, `BACKUP_TAR_BINARY`, `BACKUP_DUMP_TIMEOUT`, `BACKUP_TAR_TIMEOUT`, `BACKUP_MYSQL_CLIENT` (کلاینت `mysql` برای `backup:verify`), `BACKUP_VERIFY_ENABLED` (آزمون بازیابی ماهانه؛ پیش‌فرض خاموش), `AWS_*` (برای باکت S3-compatible) |
+| هشدار مدیر | `ALERTS_ENABLED`, `ALERTS_CHANNEL` (`telegram`/`bale`), `ALERTS_THROTTLE_MINUTES` (۱۰), `ALERTS_TIMEOUT` — از همان توکن/چت‌آی‌دی کانال پیام‌رسانی استفاده می‌کند |
 | فرانت | `VITE_API_URL` (پیش‌فرض کد: `http://127.0.0.1:8000/api/v1`)، `VITE_SITE_URL` (دامنهٔ نهایی سایت برای canonical/og/sitemap)، `VITE_GA4_ID` (Measurement ID گوگل آنالیتیکس ۴) و `VITE_GTM_ID` (شناسهٔ کانتینر GTM) — **فقط یکی از دو شناسهٔ آخر**؛ اگر GTM تنظیم شود GA4 از همان کانتینر مدیریت می‌شود تا رویدادها دوبار شمرده نشوند |
 
 > **آدرس API در فرانت:** `frontend/src/utils/apiOrigin.ts` مقدار `VITE_API_URL` را
@@ -316,6 +318,11 @@ npm run dev                   # http://localhost:5173
 | `php artisan images:webp [--apply] [--path=...]` | `backend` | گزارش/تبدیل تصاویر JPG/PNG به WebP و به‌روزرسانی مسیرهای دیتابیس (نیازمند `ext-gd`/`ext-imagick`؛ پیش‌فرض فقط گزارش) |
 | `php artisan images:migrate-legacy [--apply]` | `backend` | گزارش/انتقال مسیرهای قدیمی `products/` به `product-images/{id}/` و شمارش باقی‌مانده‌های `public/storage-old` (پیش‌فرض فقط گزارش؛ هیچ فایلی حذف نمی‌شود) |
 | `php artisan media:prune [--apply] [--days=1] [--dir=banners]` | `backend` | گزارش/حذف فایل‌های یتیم (بدون ارجاع در دیتابیس) با نقشهٔ `config/media.php`؛ پیش‌فرض فقط گزارش، فایل‌های تازه‌تر از `--days` دست‌نخورده (برای آپلودهای ذخیره‌نشده) |
+| `php artisan backup:run [--only=all\|db\|files] [--keep=N] [--no-upload] [--no-encrypt] [--dry-run]` | `backend` | بکاپ دیتابیس (دامپ `mysqldump`) و فایل‌های آپلودی (`tar.gz`) با رمزنگاری AES-256-GCM، آپلود به دیسک مقصد و چرخش نسخه‌ها؛ اول با `--dry-run` |
+| `php artisan backup:decrypt <file> [--output=...]` | `backend` | رمزگشایی فایل بکاپ (`.enc`) برای بازیابی روی همین یا سرور دیگر |
+| `php artisan backup:key` | `backend` | ساخت کلید تازه برای `BACKUP_ENCRYPTION_KEY` (فقط در env سرور) |
+| `php artisan backup:verify [--file=...] [--keep] [--database=...]` | `backend` | آزمون بازیابی واقعی: رمزگشایی، import در دیتابیس دورریز `{db}_restore_*`، مقایسهٔ جدول‌ها/رکوردها با تولید و پاک‌کردن موقت؛ خروجی `1` = این بکاپ قابل بازیابی نیست |
+| `php artisan security:check [--strict] [--json]` | `backend` | خودآزمایی امنیتی (debug، کوکی امن، CORS، کلید بکاپ، کانال هشدار، انقضای توکن)؛ خروجی `1` = دست‌کم یک خطای امنیتی و در production هشدار تلگرام |
 | `php artisan route:list` | `backend` | فهرست کامل ۲۵۰ مسیر |
 
 ### پیشنهاد تنظیمات production
@@ -1220,6 +1227,67 @@ php artisan view:cache
   نوار و هم `.mobile-nav-spacer` را حذف می‌کند.
 
 ---
+
+### ۹.۱۳ بکاپ، بازیابی و هشدار خطا
+
+- **دامنهٔ دادهٔ بکاپ:** فقط دیتابیس + `storage/app/public` (تصاویر محصول/بنر/
+  دسته، فونت بنر و بقیهٔ آپلودها). پوشه‌های `framework`/`logs` و `public/storage`
+  (symlink) عمداً بکاپ نمی‌شوند چون بازسازی‌شدنی‌اند. مسیرهای تصویر در دیتابیس
+  **نسبی** هستند؛ به همین دلیل دامپ + آرشیو فایل، روی هر سروری کامل بازیابی می‌شود.
+- **کامند `backup:run`:** `mysqldump --single-transaction --quick` (اطلاعات اتصال
+  در فایل موقت `--defaults-extra-file` با مجوز ۰۶۰۰، نه در خط فرمان) + `tar -czf`
+  از پوشهٔ آپلود؛ سپس gzip، رمزنگاری AES-256-GCM **جریانی** (تکه‌های ۱ مگابایتی
+  با nonce/AAD مستقل) و آپلود به دیسک مقصد. متن خام روی سرور نمی‌ماند و نسخهٔ
+  موقت هم پاک می‌شود. در هر اجرا `manifest-*.json` با `sha256` هر فایل نوشته می‌شود.
+- **چرخش نسخه‌ها:** پیش‌فرض ۱۴ نسخه برای DB و ۱۴ برای فایل‌ها؛ حذف فقط بعد از
+  آپلود موفق نسخهٔ تازه انجام می‌شود. زمان‌بندی روزانه `00:30` UTC در
+  `routes/console.php` با `withoutOverlapping` است و با `BACKUP_ENABLED=false`
+  خاموش می‌شود (اجرای دستی همیشه کار می‌کند).
+- **رمزنگاری اختیاری است ولی توصیه‌شده:** اگر `BACKUP_ENCRYPTION_KEY` خالی باشد
+  بکاپ بدون رمز ساخته می‌شود (با هشدار در خروجی). با کلید، فقط `backup:decrypt`
+  (با همان کلید) می‌تواند فایل را باز کند؛ از دست رفتن کلید = از دست رفتن بکاپ،
+  پس نسخهٔ امن کلید باید جدا از سرور نگه داشته شود.
+- **هشدار شکست بکاپ:** کامند در صورت خطا (نبود `mysqldump`/`tar`، خطای دامپ،
+  خطای آپلود) هشدار تلگرام/بله می‌فرستد (`config/alerts.php`) و کد خروج `1`
+  برمی‌گرداند تا Cron هم شکست را ثبت کند.
+- **هشدار خطای سرور:** در `bootstrap/app.php` هر استثنای گزارش‌شده به
+  `App\Services\Support\AdminAlertService` می‌رود؛ خطاهای عادی کاربر (اعتبارسنجی،
+  احراز هویت، ۴۰۴/۴۰۵/۴۲۹) و زیر ۵۰۰ فیلتر می‌شوند و هر هشدار یکتا در بازهٔ
+  `ALERTS_THROTTLE_MINUTES` فقط یک‌بار می‌رود. این سرویس مستقیم با Bot API کار
+  می‌کند (بدون نوشتن در دیتابیس) تا حتی وقتی دیتابیس خراب است هم هشدار برسد.
+- **بازیابی:** `backup:decrypt` → `gunzip` → `mysql < dump.sql` → استخراج
+  `tar.gz` در `storage/app/public` → `storage:link` → `migrate --force` →
+  `optimize`؛ مراحل کامل و اسموک تست در `DEPLOY.md` §۸.
+- **آزمون بازیابی `backup:verify`:** نسخهٔ مقصد را رمزگشایی و در دیتابیس دورریز
+  `{db}_restore_*` import می‌کند، فهرست جدول‌ها و تعداد رکورد جدول‌های
+  `backup.verify.tables` را با تولید مقایسه و در پایان دیتابیس موقت را حذف
+  می‌کند (`--keep` نگه می‌دارد). اگر sha256 فایل با `manifest` نخواند (انتقال
+  ناقص باکت) هم شکست می‌خورد. خروجی `1` + هشدار تلگرام دارد. روی SQLite فقط
+  فایل بازشده مقایسه می‌شود. زمان‌بندی ماهانهٔ اختیاری:
+  `BACKUP_VERIFY_ENABLED=true` (اول هر ماه ۰۳:۳۰ UTC، پیش‌فرض خاموش چون دیتابیس
+  موقت روی همان سرور ساخته می‌شود).
+- **مقصد باکت:** هر دیسکی از `config/filesystems.php` قابل استفاده است
+  (`BACKUP_DISK`). برای S3/R2/B2/MinIO پکیج `league/flysystem-aws-s3-v3` باید
+  نصب باشد؛ اگر `BACKUP_DISK` روی دیسکی با درایور `s3` باشد و پکیج نصب نباشد،
+  `backup:run` پیام روشن با دستور نصب می‌دهد (به‌جای خطای مبهم Class not found).
+  آپلود و چرخش فقط از API لاراول (`put`/`readStream`/`files`/`delete`) استفاده
+  می‌کند، پس با هر درایور سازگار است.
+- **امنیت پیش‌فرض‌ها:** میدل‌ور `SecurityHeaders` روی همهٔ پاسخ‌ها
+  (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`,
+  `Permissions-Policy`, `Cross-Origin-Opener-Policy` و `Strict-Transport-Security`
+  فقط روی https) اعمال می‌شود. در `AppServiceProvider` اگر
+  `APP_ENV=production` و `APP_DEBUG=true` باشد، debug در کد خاموش و هشدار لاگ
+  می‌شود تا صفحهٔ خطا متغیرهای env را لو ندهد. CORS به `CORS_ALLOWED_ORIGINS`
+  به‌علاوهٔ دامنهٔ `FRONTEND_URL` محدود است (بدون `*`).
+- **خودآزمایی امنیتی `security:check`:** همین چکلیست دستی را می‌سنجد —
+  `APP_DEBUG`/`APP_KEY`/https، نشست (`secure`/`http_only`/`same_site`/`encrypt`
+  و درایور)، `SANCTUM_EXPIRATION`، CORS (`*` یا localhost یا خالی = خطا)،
+  باقی‌ماندن `ADMIN_PASSWORD` در env، ایمیل دموی ادمین، کلید/دیسک/وضعیت بکاپ،
+  درایور S3 و اعتبارنامهٔ باکت، `ALERTS_ENABLED` و قابل‌استفاده‌بودن کانال هشدار،
+  `PAYMENT_MODE` و سقف COD. مقدار محرمانه هرگز چاپ نمی‌شود (فقط
+  «تنظیم‌شده/خالی»). `--strict` هشدارها را هم شکست حساب می‌کند و `--json` خروجی
+  ماشین‌خوان برای CI می‌دهد؛ در production با وجود خطا، هشدار تلگرام هم می‌رود.
+
 
 ## ۱۰) فرانت‌اند
 

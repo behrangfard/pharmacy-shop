@@ -94,7 +94,8 @@ php -m | grep -iE 'gd|imagick'      # برای تبدیل WebP لازم است
 ## ۳) زمان‌بندی (Cron) — اجباری
 
 سه تسک در `routes/console.php` ثبت است: تبریک تولد (هر ۱۵ دقیقه)، آزادسازی
-سفارش‌های پرداخت‌نشده (هر ۱۰ دقیقه) و هشدار موجودی کم (روزانه ۰۸:۳۰).
+سفارش‌های پرداخت‌نشده (هر ۱۰ دقیقه)، هشدار موجودی کم (روزانه ۰۸:۳۰) و بکاپ
+خودکار (روزانه ۰۰:۳۰ UTC — بخش ۸).
 
 - در Railway یک سرویس از نوع **Cron** با همان ریشهٔ `backend` بسازید،
   زمان‌بندی `* * * * *` و دستور `php artisan schedule:run`.
@@ -118,6 +119,9 @@ Worker با `php artisan queue:work --tries=3` اضافه کنید.
    متغیرها حذف کنید.
 ۶. پرداخت آنلاین در production به‌صورت کد بسته است (`config/payment.php`)؛
    تا اتصال درگاه واقعی فقط «پرداخت در محل» کار می‌کند.
+۷. پیش از اولین انتشار عمومی و بعد از هر تغییر env:
+   `php artisan security:check --strict` — خروجی `0` یعنی چکلیست امنیتی
+   (debug، کوکی امن، CORS، کلید بکاپ، کانال هشدار و ...) کامل است.
 
 ## ۶) چک‌لیست تأیید بعد از هر دیپلوی
 
@@ -133,6 +137,7 @@ Worker با `php artisan queue:work --tries=3` اضافه کنید.
 | ۸ | ثبت سفارش COD از موبایل | موفق + موجودی کم می‌شود |
 | ۹ | رفرش مستقیم روی `/products` و `/account` | بدون ۴۰۴ |
 | ۱۰ | `https://<site>/robots.txt` و (با `VITE_SITE_URL`) `sitemap.xml` | موجود |
+| ۱۱ | `php artisan security:check` | بدون خطا (۰ خطا) |
 
 ## ۷) عیب‌یابی سریع
 
@@ -146,3 +151,59 @@ Worker با `php artisan queue:work --tries=3` اضافه کنید.
 | آپلود تصویر خطا/بدون WebP | `gd`/`imagick` نصب نیست | افزونه را فعال کنید یا موقتاً `MEDIA_WEBP=false` |
 | ایمیل بازیابی رمز نمی‌آید | SMTP تنظیم نشده (`MAIL_MAILER=log`) | `MAIL_*` را تنظیم کنید |
 | رمز مدیر برگشت به قبلی | `db:seed` دوباره اجرا شده | رمز را از پنل عوض کنید؛ سید را تکرار نکنید |
+
+## ۸) بکاپ و بازیابی (مستقل از هاست)
+
+بکاپ‌ها با کامند `backup:run` ساخته می‌شوند و به دیسک مقصد (`config/backup.php`)
+می‌روند؛ همین مکانیزم روی Railway و روی هاست لینوکسی بدون تغییر اجرا می‌شود و
+خروجی‌ها فایل‌های استاندارد (دامپ SQL + `tar.gz` + `manifest` JSON) هستند.
+
+### راه‌اندازی یک‌باره
+
+۱. `php artisan backup:key` → مقدار را در `BACKUP_ENCRYPTION_KEY` بگذارید (فقط
+   env؛ نسخهٔ امن کلید را جدا از سرور نگه دارید — بدون کلید بکاپ رمزگذاری‌شده
+   بازیابی نمی‌شود).
+۲. مقصد:
+   - `BACKUP_DISK=local` (پیش‌فرض): `storage/app/private/backups` — فقط برای
+     آزمون؛ همان سروری است که باید از آن محافظت شود.
+   - باکت بیرونی: `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`,
+     `AWS_DEFAULT_REGION`, `AWS_BUCKET`, `AWS_ENDPOINT` (برای R2/B2/MinIO) و
+     `BACKUP_DISK=s3`. درایور S3 لاراول به
+     `composer require league/flysystem-aws-s3-v3` در `backend/` نیاز دارد.
+۳. `ALERTS_ENABLED=true` + `TELEGRAM_ENABLED`, `TELEGRAM_BOT_TOKEN`,
+   `TELEGRAM_CHAT_ID` تا شکست بکاپ و خطاهای ۵xx هشدار بدهند.
+۴. پیش‌نیاز باینری‌ها روی سرور: `mysqldump` و `tar` (هر دو در Ubuntu موجودند).
+
+### اجرا و بررسی
+
+- `php artisan backup:run --dry-run` → فقط نمایش فایل‌هایی که ساخته می‌شوند.
+- `php artisan backup:run --only=db` یا `--only=files`.
+- `php artisan schedule:list` → دیدن تسک روزانهٔ ۰۰:۳۰ UTC.
+- خروجی‌ها: `db-*.sql.gz[.enc]`, `files-public-*.tar.gz[.enc]`,
+  `manifest-*.json` (شامل `sha256` و اندازهٔ هر فایل).
+
+### بازیابی (روی همین یا سرور جدید)
+
+۱. `php artisan backup:decrypt backups/db-....sql.gz.enc --output=storage/app/restore/db.sql.gz`
+۲. `gunzip -c storage/app/restore/db.sql.gz | mysql -u USER -p DBNAME`
+۳. `tar -xzf files-public-....tar.gz -C storage/app` (ساختار `public/...` حفظ می‌شود)
+۴. `php artisan storage:link` و `php artisan optimize`
+۵. اسموک تست: ورود مدیر، یک تصویر محصول، یک سفارش COD و
+   `products:sync-sales-count --dry-run`.
+
+### آزمون بازیابی (ماهی یک‌بار یا بعد از هر تغییر مهم)
+
+```
+php artisan backup:verify                                        # آخرین db-* روی دیسک مقصد
+php artisan backup:verify --file=backups/db-20261129-144311.sql.gz.enc
+```
+
+کامند نسخه را رمزگشایی می‌کند، در دیتابیس دورریز `{db}_restore_*` import می‌کند،
+فهرست جدول‌ها و تعداد رکورد جدول‌های کلیدی (`orders`, `order_items`, `products`,
+`users`, `coupons`) را با تولید مقایسه و دیتابیس موقت را پاک می‌کند. خروجی `0`
+یعنی «این بکاپ واقعاً بازیابی می‌شود». با `BACKUP_VERIFY_ENABLED=true` همین آزمون
+ماهی یک‌بار (اول هر ماه، ۰۳:۳۰ UTC) اجرا می‌شود و شکستش هشدار تلگرام می‌دهد.
+
+> **آزمون بازیابی ماهانه:** بکاپ آزمایش‌نشده بکاپ نیست. حداقل ماهی یک‌بار دامپ را
+> در یک دیتابیس دورریز import کنید و تعداد جدول‌ها/سفارش‌ها را با تولید مقایسه کنید.
+

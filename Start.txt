@@ -4111,3 +4111,92 @@ false) + cast/fillable در `Product`؛ `ProductController@listingQuery` کوئ�
   و P1 (درگاه واقعی، پیامک، SMTP، وبهوک پیام‌رسان‌ها). بلاکر تست فرانت
   (بدهی ۱۶) و تصمیم‌های باز: درگاه پرداخت، Volume یا S3، سرویس پیامک.
 
+
+## ۱.۶۲ — بکاپ خودکار مستقل از هاست + هشدار خطای سرور (دستهٔ A)
+
+- **هدف:** بستن دو شکاف اصلی «آماده‌سازی پیش از فروش واقعی»: نداشتن بکاپ بیرونی
+  از داده‌ها و نداشتن هشدار خطای سرور بدون داشبورد/لاگ‌درین ابری.
+- **انجام‌شده (A1/A3):**
+  - `backup:run`: دامپ MySQL با `mysqldump` (اطلاعات اتصال در فایل موقت ۰۶۰۰)
+    + آرشیو `tar -czf` از `storage/app/public`، gzip، رمزنگاری **جریانی**
+    AES-256-GCM، آپلود به دیسک مقصد، `manifest-*.json` با sha256، چرخش ۱۴ نسخه
+    و هشدار تلگرام در شکست (کد خروج ۱). همراه `backup:decrypt` و `backup:key`.
+  - زمان‌بندی روزانه `00:30` UTC با `withoutOverlapping` و کلید `BACKUP_ENABLED`.
+  - `AdminAlertService` + هوک `$exceptions->report(...)` در `bootstrap/app.php`:
+    خطاهای ۵xx و کنسول به تلگرام/بله، با مهار تکرار و فیلتر خطاهای عادی کاربر،
+    بدون نوشتن در دیتابیس (هشدار حتی وقتی DB خراب است).
+  - `config/backup.php` + `config/alerts.php`؛ نام متغیرهای تازه در
+    `backend/.env.example`؛ `frontend/.env.example` از تکرار `VITE_API_URL` پاک
+    و `VITE_GA4_ID`/`VITE_GTM_ID` به آن اضافه شد.
+  - مستند: `DEPLOY.md` §۸ (راه‌اندازی، بازیابی، آزمون ماهانه) و سند §۹.۱۳ + §۵.
+- **فایل‌های مهم:** `app/Services/Backups/{BackupService,DatabaseDumper,FileArchiver,BackupCipher}.php`,
+  `app/Services/Support/AdminAlertService.php`,
+  `app/Console/Commands/{RunBackup,DecryptBackup,BackupKey}.php`, `routes/console.php`,
+  `bootstrap/app.php`, `tests/Unit/BackupCipherTest.php`, `tests/Feature/BackupCommandTest.php`.
+- **تأیید:** `php artisan test --filter='BackupCipherTest|BackupCommandTest'` → ۹ تست /
+  ۳۹ assertion سبز. اجرای واقعی روی DB محلی: ۵۵ جدول + `Dump completed`؛ آرشیو
+  ۴۸.۷MB از `storage/app/public` و `tar -tzf` سالم. (PharData به‌خاطر مصرف حافظه
+  کنار گذاشته شد و آرشیو با `tar` استاندارد انجام می‌شود.)
+- **باقی‌ماندهٔ دستهٔ A:** انتخاب باکت + نصب `league/flysystem-aws-s3-v3` و
+  `BACKUP_DISK=s3` (A1-آپلود بیرونی)؛ A2 آزمون بازیابی روی دیتابیس دورریز؛
+  A4 env امنیتی (`APP_DEBUG=false`, `SESSION_SECURE_COOKIE=true`, CORS دقیق، حذف
+  `ADMIN_PASSWORD`)؛ A5 SMTP؛ A6 درگاه پرداخت؛ A7 اجرای
+  `products:sync-sales-count` با هماهنگی (dry-run: ۳ محصول اختلاف دارد — ID ۱، ۱۴، ۱۶)؛
+  A8 تنظیم `VITE_SITE_URL` در بیلد تولید و بررسی `sitemap.xml`/`robots.txt`.
+
+
+## ۱.۶۳ — آزمون بازیابی واقعی (A2) + آپلود باکت + شروع A4 (امنیت)
+
+- **هدف:** بستن ریسک داده: بکاپ باید «آزمون‌شده» باشد و مقصدش بیرون از سرور؛
+  سپس نخستین لایه‌های امنیتی production.
+- **انجام‌شده:**
+  - `backup:verify`: رمزگشایی → gunzip → import در `{db}_restore_YYYYmmddHHMMSS`
+    → مقایسهٔ فهرست جدول‌ها + رکورد `backup.verify.tables` (`orders`,
+    `order_items`, `products`, `users`, `coupons`) → حذف دیتابیس موقت (`--keep`
+    نگه می‌دارد). تطبیق `sha256` با `manifest` هم بررسی می‌شود؛ شکست = خروجی ۱ +
+    هشدار تلگرام. زمان‌بندی ماهانهٔ اختیاری `BACKUP_VERIFY_ENABLED` (۰۳:۳۰ UTC،
+    اول هر ماه).
+  - `MysqlCredentialsFile` (فایل موقت ۰۶۰۰) از `DatabaseDumper` استخراج شد و
+    `RestoreVerifier`/`importMysql` هم از همان مسیر استفاده می‌کند (رمز در خط
+    فرمان نمی‌آید).
+  - گارد `ensureDiskAvailable` در `BackupService`: اگر `BACKUP_DISK` روی درایور
+    `s3` باشد و پکیج نصب نباشد، پیام روشن با دستور `composer require` می‌دهد.
+  - A4: میدل‌ور `SecurityHeaders` روی همهٔ پاسخ‌ها + HSTS فقط روی https؛ گارد
+    `APP_DEBUG` در production (خاموش‌سازی خودکار + هشدار لاگ)؛ CORS علاوه بر
+    `CORS_ALLOWED_ORIGINS` دامنهٔ `FRONTEND_URL` را هم مجاز می‌کند (بدون `*`).
+- **تأیید:** `php artisan test` → **۶۱۸ تست / ۳۰۹۲ assertion سبز** (۹ تست تازه:
+  ۶ تا `BackupVerifyTest` + ۲ تا `SecurityHeadersTest` + گارد S3). اجرای واقعی
+  `backup:verify` روی DB لوکال: ۵۵ جدول، `orders 9/9`, `order_items 10/10`,
+  `products 15/15`, `users 2/2`, `coupons 1/1` و دیتابیس دورریز پاک شد.
+- **بلاکر محیطی:** این ماشین به اینترنت دسترسی ندارد، پس
+  `composer require league/flysystem-aws-s3-v3` انجام نشد. روی ماشین/CI متصل
+  یک‌بار اجرا شود، بعد `BACKUP_DISK=s3` + `AWS_*` ست و `backup:run` دستی زده شود.
+- **باقی‌ماندهٔ دستهٔ A:** A4 ادامه (بازبینی `SESSION_ENCRYPT`/`SESSION_SECURE_COOKIE`
+  در env واقعی، حذف/چرخش `ADMIN_PASSWORD` بعد از ساخت مدیر، بررسی CSP)، A5 SMTP،
+  A6 درگاه، A7 `products:sync-sales-count` (dry-run: اختلاف در ID ۱، ۱۴، ۱۶)،
+  A8 `VITE_SITE_URL` در بیلد.
+
+۱.۶۴ — ۱۴۰۵/۰۹/۰۸ — A4 فاز ۲: کامند خودآزمایی امنیتی
+- هدف: چکلیست امنیتی دستی (debug، کوکی امن، CORS، کلید بکاپ و ...) به کامند
+  قابل‌اجرا تبدیل شود تا پیش از استقرار و در Cron سنجیده باشد.
+- انجام‌شد: `backend/app/Console/Commands/SecurityCheck.php`
+  (`php artisan security:check`) با ~۲۰ بررسی: APP_DEBUG/APP_KEY/https، نشست
+  (secure/http_only/same_site/encrypt/driver)، SANCTUM_EXPIRATION، CORS
+  (`*`/localhost/خالی = خطا)، باقی‌ماندن ADMIN_PASSWORD، ایمیل دموی ادمین،
+  BACKUP_ENCRYPTION_KEY/DISK/ENABLED، درایور S3 و اعتبارنامهٔ باکت،
+  ALERTS_ENABLED + قابل‌استفاده‌بودن کانال، PAYMENT_MODE و سقف COD. هیچ مقدار
+  محرمانه چاپ نمی‌شود (فقط «تنظیم‌شده/خالی»). `--strict` هشدار را هم شکست
+  حساب می‌کند، `--json` برای CI؛ در production با خطا، هشدار تلگرام (کلید
+  security-check) می‌رود.
+- تست: `backend/tests/Feature/SecurityCheckCommandTest.php` — ۸ تست سبز
+  (محیط محلی بدون خطا، production کامل با --strict می‌گذرد، debug/CORS/انقضا/کلید
+  بکاپ هرکدام جداگانه شکست، strict هشدار، خروجی JSON). اجرای واقعی روی محلی:
+  ۱۸ سالم / ۲ هشدار / ۰ خطا.
+- دستورهای تأیید: `php artisan test --filter=SecurityCheckCommandTest`؛
+  `php artisan security:check`
+- مستندات: TECHNICAL_GUIDE §۵ (ردیف کامند) + §۹.۱۳ (بولت خودآزمایی)،
+  DEPLOY §۵ (گام ۷) و §۶ (ردیف ۱۱).
+- باقی‌مانده: نصب پکیج S3 روی ماشین متصل، چرخش ADMIN_PASSWORD،
+  SESSION_SECURE_COOKIE/ENCRYPT در env واقعی (با همین کامند قابل بررسی است)،
+  CSP، A5/A6/A7/A8.
+
