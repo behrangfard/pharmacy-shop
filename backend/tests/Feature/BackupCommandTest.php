@@ -156,26 +156,27 @@ class BackupCommandTest extends TestCase
         return null;
     }
 
-    public function test_s3_destination_without_package_reports_clear_error(): void
+    public function test_s3_disk_wires_r2_options_into_aws_adapter(): void
     {
-        if (class_exists(\League\Flysystem\AwsS3V3\AwsS3V3Adapter::class)) {
-            $this->markTestSkipped('پکیج S3 نصب است؛ این آزمون فقط حالت نصب‌نبودن را می‌سنجد.');
-        }
-
         config([
-            'backup.disk' => 'fake-s3',
-            'filesystems.disks.fake-s3' => [
+            'filesystems.disks.r2-wiring' => [
                 'driver' => 's3',
-                'key' => 'test',
-                'secret' => 'test',
-                'region' => 'test',
-                'bucket' => 'test',
+                'key' => 'test-key',
+                'secret' => 'test-secret',
+                'region' => 'auto',
+                'bucket' => 'test-bucket',
+                'endpoint' => 'https://example.r2.cloudflarestorage.com',
+                'use_path_style_endpoint' => true,
             ],
         ]);
 
-        $this->artisan('backup:run', ['--only' => 'files', '--dry-run' => true])
-            ->expectsOutputToContain('league/flysystem-aws-s3-v3')
-            ->assertExitCode(1);
+        $adapter = Storage::disk('r2-wiring')->getAdapter();
+
+        $this->assertInstanceOf(
+            \League\Flysystem\AwsS3V3\AwsS3V3Adapter::class,
+            $adapter,
+            'درایور s3 باید با پکیج league/flysystem-aws-s3-v3 به AwsS3V3Adapter متصل شود.'
+        );
     }
 
     public function test_it_refuses_to_create_unencrypted_backup_without_key(): void
