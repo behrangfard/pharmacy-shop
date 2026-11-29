@@ -21,6 +21,20 @@
 |
 */
 
+/*
+| گزینه‌های اتصال مشترک `mysqldump` و `mysql` (دامپ و آزمون بازیابی).
+| از کلاینت MariaDB نسخهٔ ۱۱.۴ به بعد اعتبارسنجی گواهی سرور پیش‌فرض روشن است؛
+| روی MySQL ابری با گواهی self-signed (Railway و مشابه) دامپ با خطای
+| «2026: self-signed certificate in certificate chain» شکست می‌خورد. در آن
+| محیط‌ها این متغیر را با مقدار `--ssl-verify-server-cert=OFF` بگذارید
+| (اتصال رمزنگاری‌شده می‌ماند، فقط تأیید گواهی خاموش می‌شود). خالی = هیچ
+| گزینهٔ اضافه‌ای (رفتار پیش‌فرض و سازگار با MySQL/MariaDB محلی).
+*/
+$connectionOptions = array_values(array_filter(
+    preg_split('/\s+/', trim((string) env('BACKUP_MYSQL_CONNECTION_OPTIONS', ''))) ?: [],
+    static fn (string $option): bool => $option !== ''
+));
+
 return [
 
     // خاموش‌کردن موقت زمان‌بندی (اجرای دستی کامند همچنان کار می‌کند)
@@ -45,6 +59,7 @@ return [
         // باینری کلاینت برای آزمون بازیابی (backup:verify)
         'client_binary' => env('BACKUP_MYSQL_CLIENT') ?: 'mysql',
         'timeout' => max(60, (int) env('BACKUP_DUMP_TIMEOUT', 1800)),
+        // گزینه‌های مخصوص دامپ
         'extra_options' => [
             '--single-transaction',
             '--quick',
@@ -52,6 +67,8 @@ return [
             '--events',
             '--no-tablespaces',
         ],
+        // گزینه‌های اتصال که هم به `mysqldump` و هم به `mysql` داده می‌شوند
+        'connection_options' => $connectionOptions,
     ],
 
     // باینری استاندارد آرشیو (روی Ubuntu نصب است؛ ویندوز ۱۰+ هم tar دارد)

@@ -268,8 +268,18 @@ class RestoreVerifier
             throw new RuntimeException('باز کردن دامپ برای بازیابی ناموفق بود.');
         }
 
+        // گزینه‌های اتصال (مثلاً `--ssl-verify-server-cert=OFF` برای MySQL ابری)
+        // باید به کلاینت بازیابی هم داده شوند؛ وگرنه verify همان خطای TLS را می‌دهد.
+        $command = [$binary, '--defaults-extra-file=' . $credentials];
+
+        foreach ((array) config('backup.mysql.connection_options', []) as $option) {
+            $command[] = (string) $option;
+        }
+
+        $command[] = $database;
+
         try {
-            $process = new Process([$binary, '--defaults-extra-file=' . $credentials, $database]);
+            $process = new Process($command);
             $process->setTimeout(max(60, (int) config('backup.mysql.timeout', 1800)));
             $process->setInput($input);
             $process->run();

@@ -189,6 +189,12 @@ Worker با `php artisan queue:work --tries=3` اضافه کنید.
    است، پس این پکیج‌ها در زمان build نصب می‌شوند و داخل ایمیج نهایی هم
    هستند (نصب دائمی و داخل فرایند build، نه دستی روی کانتینر اجرایی).
    `tar` در پایهٔ Trixie موجود است.
+   نکتهٔ TLS (خطای `2026: self-signed certificate in certificate chain`): از
+   کلاینت MariaDB 11.4 به بعد اعتبارسنجی گواهی سرور پیش‌فرض روشن است و MySQL
+   داخلی Railway گواهی self-signed دارد. روی **هر دو** سرویس API و Cron مقدار
+   `BACKUP_MYSQL_CONNECTION_OPTIONS=--ssl-verify-server-cert=OFF` را بگذارید
+   (اتصال رمزنگاری‌شده می‌ماند، فقط تأیید گواهی خاموش می‌شود). خالی‌بودن این
+   متغیر رفتار قبلی (MySQL محلی با گواهی معتبر) را حفظ می‌کند.
 
 ### اجرا و بررسی
 

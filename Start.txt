@@ -4249,4 +4249,24 @@ false) + cast/fillable در `Product`؛ `ProductController@listingQuery` کوئ�
 - باقی‌مانده (بعد از تأیید کاربر): کامیت → push → Redeploy سرویس API → در
   Railway Shell `mysqldump --version` و `mysql --version` →
   `backup:run --only=db` → `backup:verify`.
+- ادامه (۱۴۰۵/۰۹/۰۸) — اجرای «گام ۱» روی Railway با CLI:
+  - ریشهٔ «not found» کانفیگ نبود: بیلدِ کامیت `47288e5` پکیج‌ها را نصب
+    می‌کرد، اما ~۴۰ ثانیه بعد یک `redeploy` از دیپلوی قدیمی `7f1cb92` رویش
+    اجرا شد و سرویس روی ایمیج بدون ابزار برگشت. `railway redeploy
+    --commit 47288e5` مشکل را بست (mysqldump/mysql از 11.8.9-MariaDB داخل
+    کانتینر تأیید شد). ⇒ Dockerfile فعلاً لازم نیست.
+  - `backup:run --dry-run` موفق بود (دیسک s3). اما اجرای واقعی خطای تازه داد:
+    `2026: TLS/SSL error: self-signed certificate in certificate chain`؛
+    کلاینت MariaDB 11.8 مقدار `ssl-verify-server-cert TRUE` را پیش‌فرض دارد.
+  - رفع در کد: `mysql.connection_options` در `config/backup.php` از env
+    `BACKUP_MYSQL_CONNECTION_OPTIONS` (خالی = رفتار قبلی)؛ اعمال روی
+    `mysqldump` (`DatabaseDumper`) و `mysql` بازیابی (`RestoreVerifier`).
+    تست: `tests/Unit/BackupConfigTest.php`.
+  - سرویس Cron (`zucchini-magic`) هیچ‌کدام از `BACKUP_*`/`AWS_*` را نداشت ⇒
+    بکاپ ۰۰:۳۰ UTC بی‌صدا شکست می‌خورد. با ارجاع `${{backend.*}}` ست شد
+    (بدون افشای مقدار) و دیپلوی مجدد گرفت.
+  - ⚠️ حادثهٔ امنیتی: یک فرمان `railway ssh` به‌جای اجرای اسکریپت، خروجی `env`
+    کانتینر را چاپ کرد و مقادیر `APP_KEY`, `DB_PASSWORD`,
+    `AWS_SECRET_ACCESS_KEY`, `BACKUP_ENCRYPTION_KEY` در تاریخچهٔ نشست ثبت شد
+    ⇒ چرخش این چهار مقدار لازم است.
 

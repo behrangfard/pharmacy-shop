@@ -69,6 +69,10 @@ class DatabaseDumper
 
         $command = [$binary, '--defaults-extra-file=' . $credentials];
 
+        foreach ((array) config('backup.mysql.connection_options', []) as $option) {
+            $command[] = (string) $option;
+        }
+
         foreach ((array) config('backup.mysql.extra_options', []) as $option) {
             $command[] = (string) $option;
         }

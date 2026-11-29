@@ -281,7 +281,7 @@ npm run dev                   # http://localhost:5173
 | واتساپ | `WHATSAPP_ENABLED`, `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_TEMPLATE_NAME`, `WHATSAPP_TEMPLATE_LANGUAGE`, `WHATSAPP_DEFAULT_RECIPIENT`, `WHATSAPP_SUPPORT_NUMBER`, `WHATSAPP_SUPPORT_LINK` |
 | بله | `BALE_ENABLED`, `BALE_BOT_TOKEN`, `BALE_CHAT_ID`, `BALE_BOT_USERNAME`, `BALE_SUPPORT_LINK` |
 | چت پشتیبانی | `SUPPORT_CHAT_ENABLED`, `SUPPORT_POLL_SECONDS` (پیش‌فرض ۵), `SUPPORT_WEBHOOK_SECRET` |
-| بکاپ | `BACKUP_ENABLED` (زمان‌بندی روزانه روشن/خاموش), `BACKUP_DISK` (نام دیسک مقصد؛ پیش‌فرض `local`), `BACKUP_PATH` (پیشوند مسیر؛ پیش‌فرض `backups`), `BACKUP_KEEP_DB` (۱۴), `BACKUP_KEEP_FILES` (۱۴), `BACKUP_ENCRYPTION_KEY` (base64 ۳۲ بایتی از `backup:key`), `BACKUP_WORK_PATH`, `BACKUP_MYSQLDUMP`, `BACKUP_TAR_BINARY`, `BACKUP_DUMP_TIMEOUT`, `BACKUP_TAR_TIMEOUT`, `BACKUP_MYSQL_CLIENT` (کلاینت `mysql` برای `backup:verify`), `BACKUP_VERIFY_ENABLED` (آزمون بازیابی ماهانه؛ پیش‌فرض خاموش), `AWS_*` (برای باکت S3-compatible) |
+| بکاپ | `BACKUP_ENABLED` (زمان‌بندی روزانه روشن/خاموش), `BACKUP_DISK` (نام دیسک مقصد؛ پیش‌فرض `local`), `BACKUP_PATH` (پیشوند مسیر؛ پیش‌فرض `backups`), `BACKUP_KEEP_DB` (۱۴), `BACKUP_KEEP_FILES` (۱۴), `BACKUP_ENCRYPTION_KEY` (base64 ۳۲ بایتی از `backup:key`), `BACKUP_WORK_PATH`, `BACKUP_MYSQLDUMP`, `BACKUP_TAR_BINARY`, `BACKUP_DUMP_TIMEOUT`, `BACKUP_TAR_TIMEOUT`, `BACKUP_MYSQL_CLIENT` (کلاینت `mysql` برای `backup:verify`), `BACKUP_MYSQL_CONNECTION_OPTIONS` (گزینه‌های اتصال مشترک دامپ/بازیابی؛ روی Railway: `--ssl-verify-server-cert=OFF`), `BACKUP_VERIFY_ENABLED` (آزمون بازیابی ماهانه؛ پیش‌فرض خاموش), `AWS_*` (برای باکت S3-compatible) |
 | هشدار مدیر | `ALERTS_ENABLED`, `ALERTS_CHANNEL` (`telegram`/`bale`), `ALERTS_THROTTLE_MINUTES` (۱۰), `ALERTS_TIMEOUT` — از همان توکن/چت‌آی‌دی کانال پیام‌رسانی استفاده می‌کند |
 | فرانت | `VITE_API_URL` (پیش‌فرض کد: `http://127.0.0.1:8000/api/v1`)، `VITE_SITE_URL` (دامنهٔ نهایی سایت برای canonical/og/sitemap)، `VITE_GA4_ID` (Measurement ID گوگل آنالیتیکس ۴) و `VITE_GTM_ID` (شناسهٔ کانتینر GTM) — **فقط یکی از دو شناسهٔ آخر**؛ اگر GTM تنظیم شود GA4 از همان کانتینر مدیریت می‌شود تا رویدادها دوبار شمرده نشوند |
 
@@ -1239,6 +1239,12 @@ php artisan view:cache
   از پوشهٔ آپلود؛ سپس gzip، رمزنگاری AES-256-GCM **جریانی** (تکه‌های ۱ مگابایتی
   با nonce/AAD مستقل) و آپلود به دیسک مقصد. متن خام روی سرور نمی‌ماند و نسخهٔ
   موقت هم پاک می‌شود. در هر اجرا `manifest-*.json` با `sha256` هر فایل نوشته می‌شود.
+- **TLS کلاینت MySQL:** از MariaDB 11.4 به بعد `--ssl-verify-server-cert` پیش‌فرض
+  **روشن** است؛ روی MySQL ابری با گواهی self-signed (Railway) دامپ با خطای
+  `2026: TLS/SSL error: self-signed certificate in certificate chain` شکست
+  می‌خورد. رفع بدون تغییر کد: `BACKUP_MYSQL_CONNECTION_OPTIONS=--ssl-verify-server-cert=OFF`
+  (گزینه به `mysqldump` و `mysql` بازیابی هر دو داده می‌شود و اتصال رمزنگاری‌شده
+  می‌ماند). خالی‌بودن آن = رفتار قبلی برای MySQL/MariaDB محلی.
 - **چرخش نسخه‌ها:** پیش‌فرض ۱۴ نسخه برای DB و ۱۴ برای فایل‌ها؛ حذف فقط بعد از
   آپلود موفق نسخهٔ تازه انجام می‌شود. زمان‌بندی روزانه `00:30` UTC در
   `routes/console.php` با `withoutOverlapping` است و با `BACKUP_ENABLED=false`
