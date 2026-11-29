@@ -7,8 +7,10 @@
  * می‌خواهد).
  *
  * ورودی‌ها (متغیر محیطی):
- * - VITE_SITE_URL   نشانی نهایی سایت؛ اگر تنظیم نشده باشد sitemap ساخته
- *                   نمی‌شود (تا آدرس‌های example.com به گوگل نرود).
+ * - VITE_SITE_URL   نشانی نهایی سایت؛ اگر تنظیم نشده باشد sitemap.xml ساخته
+ *                   نمی‌شود (تا آدرس‌های example.com به گوگل نرود) ولی
+ *                   robots.txt و `_redirects` (با fallback اسپا) همیشه نوشته
+ *                   می‌شوند.
  * - VITE_API_URL    نشانی API برای گرفتن محصولات/دسته‌ها/مقاله‌ها/صفحات سایت.
  *                   اگر در زمان build در دسترس نباشد، فقط صفحه‌های ثابت نوشته
  *                   می‌شوند و build شکست نمی‌خورد.
@@ -226,7 +228,7 @@ async function buildSitemap() {
 }
 
 function buildRobots() {
-  return [
+  const lines = [
     "User-agent: *",
     "Allow: /",
     "Disallow: /admin",
@@ -239,10 +241,20 @@ function buildRobots() {
     "Disallow: /order/",
     // بخش ویژهٔ بزرگسالان نباید در نتایج موتورهای جست‌وجو بیاید.
     "Disallow: /adult",
-    "",
-    `Sitemap: ${SITE_URL}/sitemap.xml`,
-    "",
-  ].join("\n");
+  ];
+
+  /*
+   * آدرس sitemap فقط وقتی نوشته می‌شود که دامنهٔ نهایی معلوم باشد (VITE_SITE_URL)؛
+   * ولی خود فایل robots.txt همیشه ساخته می‌شود تا وقتی دامنه تنظیم نشده هم
+   * موتور جست‌وجو صفحه‌های خصوصی را ایندکس نکند.
+   */
+  if (SITE_URL) {
+    lines.push("", `Sitemap: ${SITE_URL}/sitemap.xml`);
+  }
+
+  lines.push("");
+
+  return lines.join("\n");
 }
 
 /**
@@ -271,6 +283,8 @@ function buildHostRedirects(rules) {
   return [
     "# ریدایرکت‌های ۳۰۱ — ساخته‌شده با npm run build (بخش «سلامت سئو» پنل)",
     ...rules.map((rule) => `${rule.from}  ${rule.to}  301`),
+    "# SPA: هر مسیر بدون فایل واقعی باید index.html را سرو کند (رفرش صفحه‌های عمیق)",
+    "/*  /index.html  200",
     "",
   ].join("\n");
 }
@@ -291,14 +305,26 @@ function buildNginxRedirects(rules) {
 
 
 async function main() {
+  await mkdir(OUT_DIR, { recursive: true });
+
+  /*
+   * robots.txt و fallback اسپا (فایل _redirects) به دامنه وابسته نیستند و
+   * همیشه نوشته می‌شوند؛ فقط sitemap.xml نیاز به دامنهٔ نهایی دارد.
+   */
   if (!SITE_URL) {
     console.warn(
-      "[sitemap] VITE_SITE_URL تنظیم نشده است؛ sitemap.xml و robots.txt ساخته نشدند.",
+      "[sitemap] VITE_SITE_URL تنظیم نشده است؛ sitemap.xml ساخته نشد (robots.txt و _redirects نوشته شدند).",
     );
+
+    await writeFile(path.join(OUT_DIR, "robots.txt"), buildRobots(), "utf8");
+    await writeFile(
+      path.join(OUT_DIR, "_redirects"),
+      buildHostRedirects([]),
+      "utf8",
+    );
+
     return;
   }
-
-  await mkdir(OUT_DIR, { recursive: true });
 
   const [sitemap, redirectRules] = await Promise.all([
     buildSitemap(),

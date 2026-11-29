@@ -1,6 +1,6 @@
 ﻿# راهنمای فنی جامع پروژه «بهرنگ شاپ»
 
-> **نسخهٔ سند:** 1.60
+> **نسخهٔ سند:** 1.61
 > **تاریخ:** ۸ آذر ۱۴۰۵ / 2026-11-29
 > **مخاطب:** توسعه‌دهندهٔ جدید، بازبین خارجی، دستیار هوش مصنوعی
 > **دامنه:** کل مونوریپو (`backend/` + `frontend/`)
@@ -224,6 +224,7 @@
 | `.vscode/settings.json` | تنظیمات **محلی** VS Code (پوشه در `.gitignore` است): `files.watcherExclude` و `search.exclude` برای `node_modules`، `vendor`، `dist`، `backend/storage`، به‌همراه `search.followSymlinks: false` و خاموش‌کردن دریافت خودکار تایپ‌ها |
 | `.vscode/extensions.json` | فهرست افزونه‌های پیشنهادی این مخزن (Tailwind، Cline، Cline RTL) و افزونه‌های بی‌ربط (`unwantedRecommendations`: ESLint در حالی که لینتر پروژه oxlint است، HTMLHint، Code Runner، Blazor/Dotnet، IntelliCode، Bracket Pair Colorizer 2) — فقط پیشنهاد غیرفعال‌سازی، بدون حذف خودکار |
 | `SITE_GUIDE.md` | راهنمای فارسی رفتار سایت و پنل (برای مدیر فروشگاه) |
+| `DEPLOY.md` | چک‌لیست استقرار واقعی (Railway): دو سرویس API/سایت، Volume، Pre-Deploy، Cron، Healthcheck `/up`، نام متغیرها، اسموک تست و عیب‌یابی |
 | `Start.txt` | تاریخچهٔ تغییرات و تصمیم‌های اجرایی |
 | `TECHNICAL_GUIDE.md` | همین سند (فنی، مخصوص تحویل/بازبینی) |
 
@@ -343,6 +344,18 @@ php artisan view:cache
   `GET /store-settings` می‌خواند.
 - `CORS_ALLOWED_ORIGINS` باید دامنهٔ واقعی فرانت را داشته باشد.
 - `APP_DEBUG=false` و `APP_ENV=production` الزامی است.
+- **چک‌لیست کامل استقرار در `DEPLOY.md` است.** خلاصهٔ نکات production:
+
+| مورد | چرا |
+|---|---|
+| **Volume روی `backend/storage/app/public`** | دیسک Railway موقتی است؛ بدون آن با هر دیپلوی همهٔ تصاویر آپلودی می‌پرند (یا باید S3 استفاده شود) |
+| **Pre-Deploy:** `php artisan migrate --force && (php artisan storage:link \|\| true) && php artisan optimize` | مایگریشن + symlink (روی دیسک موقتی هر دیپلوی لازم است) + کش کانفیگ/روت/ویو |
+| **Healthcheck: `/up`** | مسیر سلامت پیش‌فرض لاراول در `bootstrap/app.php` (`health: '/up'`) |
+| **Cron سرویس: `php artisan schedule:run` هر دقیقه** | سه تسک `routes/console.php`؛ بدون آن موجودی سفارش‌های رهاشده قفل می‌ماند |
+| **`trustProxies(at: '*')`** | پشت پروکسی Railway اسکیم `https` و IP واقعی کلاینت باید تشخیص داده شود (قفل‌شده با `TrustedProxyTest`) |
+| **fallback اسپا روی سرویس سایت** | رفرش مسیرهای عمیق `/products/...` و `/account` بدون آن ۴۰۴ می‌دهد (`serve -s dist` یا rewrite به `index.html`؛ `dist/_redirects` هم این fallback را دارد) |
+| **`VITE_API_URL` و `VITE_SITE_URL` در زمان build** | Vite مقدارها را inline می‌کند؛ بدون `VITE_SITE_URL` فایل `sitemap.xml` ساخته نمی‌شود |
+| **صف** | در کد فعلی هیچ Job صفی وجود ندارد؛ `queue:work` لازم نیست |
 
 ---
 
@@ -1352,7 +1365,9 @@ php artisan view:cache
 - `offline.html` برای حالت آفلاین.
 - سئو: `usePageMeta` (عنوان/توضیح/canonical)، `utils/seo.ts`،
   `utils/structuredData.ts` (JSON-LD محصول/مقاله) و تولید sitemap در
-  `npm run build`.
+  `npm run build`؛ `robots.txt` و `dist/_redirects` (شامل fallback اسپا
+  `/* → /index.html 200`) همیشه ساخته می‌شوند و `sitemap.xml` فقط وقتی
+  `VITE_SITE_URL` تنظیم باشد.
 - **ریدایرکت ۳۰۱ و فایل‌های هاست:** `components/RedirectGate.tsx` (داخل
   `BrowserRouter`، مسیرهای `/admin` مستثنا) نقشهٔ `services/redirects.ts` را با
   کش ۵ دقیقه‌ای می‌گیرد و مسیر قدیمی را با `Navigate replace` (یا
@@ -1390,7 +1405,8 @@ php artisan view:cache
 | نقشه | Leaflet + کاشی‌های OSM | فقط در `AddressMapPicker` |
 | ایمیل | `MAIL_MAILER` (پیش‌فرض `log`) + `FRONTEND_URL` | فقط ایمیل بازیابی رمز عبور ارسال می‌شود؛ برای تحویل واقعی در production باید SMTP تنظیم شود |
 
-- **صف:** `QUEUE_CONNECTION=database`. اگر ارسال پیام‌ها به صف سپرده شود،
+- **صف:** `QUEUE_CONNECTION=database`. در کد فعلی هیچ Job صفی ثبت نشده و
+  پیام‌ها همگام ارسال می‌شوند؛ اگر ارسال پیام‌ها به صف سپرده شود،
   `php artisan queue:work` باید روی سرور اجرا شود؛ در غیر این صورت پیام‌ها
   در جدول `jobs` می‌مانند.
 - **زمان‌بندی:** دو تسک ثبت‌شده است: `birthday:greetings` (هر ۱۵ دقیقه) و
@@ -1645,6 +1661,7 @@ node -p "require('./package.json').dependencies.react"
 | 1.43 | 2026-11-23 | **تأیید نهایی موقعیت بعد از نوشتن:** لاگ دوم (`saved: 2147`, `savedHeight: 5686`, پایان `y: 2792`) نشان داد نوشتن دیگر زودهنگام نیست، ولی **بعد از** نوشتن چیدمان بالای ناحیهٔ دید عوض شده (بنر بالا بعد از اندازه‌گیری ارتفاع واقعی گرفته) و anchor مرورگر موقعیت را ۶۴۵px جلو برده است. حالا: (۱) نوشتن فقط وقتی انجام می‌شود که چیدمان ۳۰۰ms آرام مانده باشد (در فریم اول اگر صفحه از قبل کامل است، بی‌درنگ)، و بعد از هر نوشتن «آرام‌شدن» از نو شمرده می‌شود؛ (۲) در لحظهٔ پایان، اگر `y` از `min(saved, maxScroll)` بیش از ۴px فاصله داشته باشد یک **اصلاح آگاهانه** انجام می‌شود و حداکثر ۳ بار تکرار می‌شود (`MAX_CORRECTIONS`) تا به پرش بالا-پایین تبدیل نشود؛ لاگ `[scroll] stop` هم تعداد اصلاح‌ها را نشان می‌دهد |
 | 1.44 | 2026-11-23 | **حذف فلشِ «هدر» در برگشت با Back:** بعد از اصلاح ۱.۴۳ موقعیت درست بود ولی کاربر «کسری از ثانیه» بالای صفحه را می‌دید، چون `Home` همهٔ داده را در `useEffect` می‌گرفت و رندر اول تقریباً خالی بود (ارتفاع ۴۰۵۳ در برابر ۵۶۸۶). حالا آخرین دادهٔ صفحهٔ اصلی در `homeSnapshot` (سطح ماژول، فقط حافظهٔ همین نشست) کش می‌شود و `useState`ها از آن مقدار اولیه می‌گیرند؛ برگشت با Back همان محتوا را فوراً رندر می‌کند، ارتفاع از رندر اول درست است و بازگردانیِ `ScrollToTop` پیش از اولین paint انجام می‌شود (بدون فلش و بدون نیاز به اصلاح). درخواست‌ها مثل قبل اجرا و کش را تازه می‌کنند |
 | 1.45 | 2026-11-23 | **پایهٔ آنالیتیکس (GA4/GTM):** `utils/analytics.ts` تنها درگاه رویداد شد (`initAnalytics`, `trackEvent`, `trackPageView`) و `components/AnalyticsTracker.tsx` داخل `BrowserRouter` با هر تغییر مسیر `page_view` می‌فرستد؛ در `initAnalytics` مقدار `send_page_view:false` است تا بازدید اولیه دوبار شمرده نشود و مسیرهای `/admin` ثبت نمی‌شوند. شناسه‌ها از `VITE_GA4_ID`/`VITE_GTM_ID` می‌آیند: بدون شناسه هیچ اسکریپتی دانلود و هیچ درخواستی ارسال نمی‌شود؛ اگر GTM تنظیم شده باشد GA4 مستقیم بارگذاری نمی‌شود (رویدادها به `dataLayer`) تا شمارش دوباره رخ ندهد. نقشهٔ راه سئو/آنالیتیکس/ادز/انبار در `SEO_ANALYTICS_PLAN.md` ثبت شد |
+| 1.61 | 2026-11-29 | **آماده‌سازی استقرار واقعی (Railway) — بخش کد:** `trustProxies(at: '*')` به `backend/bootstrap/app.php` اضافه شد تا پشت پروکسی ابری، اسکیم `https` و IP واقعی کلاینت درست تشخیص داده شود (بدون آن آدرس‌های مطلق http ساخته می‌شد و rate limit همهٔ کاربران را یک IP می‌دید)؛ قفل‌شده با دو تست جدید در `TrustedProxyTest`. اسکریپت `frontend/scripts/generate-sitemap.mjs` اصلاح شد: `robots.txt` و `dist/_redirects` حالا **همیشه** ساخته می‌شوند (قبلاً بدون `VITE_SITE_URL` هیچ‌کدام نوشته نمی‌شد و سایت زنده robots نداشت) و `_redirects` علاوه بر ریدایرکت‌های ۳۰۱ خط fallback اسپا `/*  /index.html  200` را دارد تا رفرش مسیرهای عمیق ۴۰۴ ندهد؛ `sitemap.xml` مثل قبل فقط با `VITE_SITE_URL` ساخته می‌شود و ارجاع `Sitemap:` در robots هم شرطی شد. سند جدید `DEPLOY.md` (دو سرویس API/سایت با Root Directory درست، Volume روی `backend/storage/app/public`، Pre-Deploy شامل `migrate --force` + `storage:link` + `optimize`، Healthcheck `/up`، سرویس Cron برای `schedule:run`، نام متغیرهای هر سرویس، هشدار «`db:seed` فقط یک‌بار»، اسموک تست ۱۰ موردی و جدول عیب‌یابی) + ردیف آن در نقشهٔ `AGENTS.md` و §۴ سند. تولید اسکریپت: `_redirects`=۱ فایل، `robots.txt`=۱ فایل؛ کل تست بک‌اند ۶۰۰ تست/۳۰۲۷ assertion سبز، `npm run build` سبز (2.16s) و `oxlint` ۰ خطا/۲۲۴ فایل |
 | 1.60 | 2026-11-29 | **تصویر پشت متن کارت‌های «دسته‌بندی محصولات» + مدیریتش در محتوا + هم‌ترازی سرصفحهٔ بخش:** پنج کارت ثابت صفحهٔ اول حالا می‌توانند تصویر پس‌زمینه داشته باشند؛ کلید `home_category_cards` در `store_settings` (JSON: slug → مسیر فایل، اسلاگ‌های مجاز `HOME_CATEGORY_CARD_SLUGS`: bra/panties/lingerie-sets/sleepwear/shapewear) با متدهای `StoreSetting::homeCategoryCardImages`/`saveHomeCategoryCardImages` و کنترلر جدید `AdminHomeCategoryCardController` (`GET/POST /admin/content/category-cards[/image]` + `DELETE /admin/content/category-cards/{slug}`، مجوز همان `banners.manage`) — آپلود در پوشهٔ `category-cards` (WebP مثل بقیه)، فایل قبلی هنگام تعویض/حذف پاک می‌شود و کش تنظیمات عمومی تازه؛ `GET /store-settings` همان نقشه را برمی‌گرداند و `services/storeSettings.ts` آن را در `StorefrontSettings.home_category_cards` نرمال می‌کند (شیء یا JSON رشته از کش قدیمی). تب جدید «کارت‌های دسته‌بندی» در `pages/AdminContent.tsx` + `components/AdminHomeCategoryCardsPanel.tsx` (پیش‌نمایش، افزودن/تغییر/حذف، نام کارت از دستهٔ هم‌اسلاگ) و در `Home.tsx` کارت `CategoryCard` با `backgroundImage` تصویر + لایهٔ گرادیان و متن سفید رندر می‌شود (بدون تصویر، همان کارت سادهٔ قبلی). هم‌ترازی: تیتر «دسته‌بندی محصولات» و لینک «همه محصولات» در یک ردیف `flex` قرار گرفتند (قبلاً لینک نسبت به کل بلوک شامل خط «استایل زنانه» وسط‌چین بود و هم‌راستا دیده نمی‌شد). ۱۰ تست بک‌اند جدید در `AdminHomeCategoryCardTest` (شامل بررسی نقشه در `GET /store-settings`؛ کل ۵۹۸ تست/۳۰۲۱ assertion سبز)؛ `tsc` سبز، `oxlint` ۰ خطا/۲۲۴ فایل و `build` سبز (1.73s) |
 | 1.59 | 2026-11-28 | **خروج داخل منوی حساب + انتقال منو به لبهٔ چپ هدر + رفع بیرون‌زدن منوی موبایل:** «خروج از حساب کاربری» از هدر حذف و به **تهٔ منوی حساب** منتقل شد (prop اختیاری `onLogout` در `components/AccountNameMenu.tsx`، آیتم `role="menuitem"` با آیکن `LogOut`، حالت `disabled`/«در حال خروج…» تا پایان درخواست و بسته‌شدن منو بعد از خروج؛ صفحهٔ `/account` که دکمهٔ خروج خودش را دارد این prop را نمی‌گیرد) تا هدر خلوت‌تر شود؛ ترتیب نوارهای هدر هم عوض شد: منوی حساب **آخرین آیتم و بعد از سبد خرید** است (موبایل و دسکتاپ) و دکمهٔ «ورود» نیز همان‌جا برای مهمان می‌نشیند. چون دکمه از لبهٔ راست به لبهٔ چپ رفت، قاعدهٔ لنگر منو یک‌دست شد: `start-0` فقط برای دکمهٔ نام‌دار سربرگ کارت `/account` (باز شدن به چپ) و `end-0` برای دکمه‌های هدر (باز شدن به راست، داخل صفحه) — همان جابه‌جایی که باعث می‌شد منو در موبایل از لبهٔ راست بیرون بزند؛ عرض منوی آیکنی موبایل `calc(100vw-2.5rem)` شد تا تقریباً تمام عرض صفحه را بگیرد و وسط‌چین زیر هدر دیده شود (منوهای نام‌دار همان `w-72`). ۲ تست جدید در `AccountNameMenu.test.tsx` (آیتم خروج فقط با `onLogout` و فراخوانی/بسته‌شدن)؛ `tsc` سبز و `oxlint` ۰ خطا/۲۲۰ فایل؛ کل تست فرانت همچنان به بلاکر Vitest/Vite (§۱۴ بند ۱۶) نمی‌رسد |
 | 1.58 | 2026-11-28 | **رفع سرریز افقی کارت‌ها در موبایل (ثبت‌نام/حساب) + جای‌گیری منوی حساب:** ریشه با اندازه‌گیری headless پیدا شد: شبکهٔ بیرونی `Register.tsx` ستون صریح نداشت، پس در موبایل ستون «خودکار» می‌ساخت و عرض آن از **min-content** محتوا می‌آمد؛ کارت `StoreChannelsSection` متن `truncate` (یعنی `white-space: nowrap`) دارد و ستون را در ویوپورت ۳۹۰px به ۴۲۳px می‌رساند (سند: `scrollWidth=404`، `body.scrollWidth=439`) — هر دو کارت ۳۳px از صفحه بیرون می‌زدند و `min-w-0` روی فرزندان کافی نبود چون سهم min-content کاهش نمی‌یابد. اصلاح: `grid-cols-1` (یعنی `repeat(1, minmax(0,1fr))`) در به‌علاوهٔ `grid-cols-1` روی شبکه‌های داخلی فرم‌ها و شبکهٔ کارت‌های سفارش (`AccountOrders`)، و در `Account.tsx` `grid-cols-1` + `min-w-0`/`shrink-0` روی ردیف‌های آیکن‌دار + `break-words` نام و `break-all` ایمیل/موبایل؛ منوی نام حساب هم در حالت راست‌به‌چپ برعکس لنگر می‌شد (`end-0` برای دکمهٔ نام‌دار = رشد به راست و بیرون‌زدن از کارت/صفحه): حالا `start-0` برای حالت‌های نام‌دار و `end-0` برای آیکن هدر موبایل، عرض `w-72` (۲۸۸px، داخل کارت ۳۰۳px در ۳۷۵px) و توضیح‌های میان‌بر از `truncate` به `leading-5` تغییر کرد تا کامل دیده شوند؛ نام هم در صورت بلندبودن می‌شکند؛ `tsc` سبز، `oxlint` ۰ خطا/۲۲۲ فایل و `build` سبز (1.99s)؛ اندازه‌گیری دوباره در ۳۲۰/۳۷۵/۳۹۰px: `scrollWidth == clientWidth` (بدون سرریز) | 

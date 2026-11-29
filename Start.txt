@@ -4069,5 +4069,45 @@ false) + cast/fillable در `Product`؛ `ProductController@listingQuery` کوئ�
 - **باقی‌مانده:** بازبینی چشمی کارت‌ها با تصویر واقعی (موبایل/دسکتاپ + دارک‌مود)؛
   بلاکر Vitest/Vite (بدهی ۱۶)؛ روی سرور باید `php artisan migrate --force` (برای
   `products.is_adult`) و `storage:link` انجام شود تا تصاویر جدید `/storage/...`
-  سرو شوند؛ پرسش «دو فایل Railway» هنوز باز است.
+  سرو شوند؛ پرسش «دو فایل Railway» هنوز باز است — با سند `DEPLOY.md` در تسک ۱.۶۱ پاسخ داده شد.
+
+## تسک ۱.۶۱ — آماده‌سازی استقرار واقعی (P0) + سند `DEPLOY.md` (2026-11-29)
+
+- **زمینه:** سایت روی Railway آنلاین شد؛ فهرست کارهای «هاست واقعی» به سه دسته
+  P0 (زیرساخت)، P1 (درگاه/پیامک/ایمیل) و P2 (بکاپ/مانیتورینگ و دستورهای
+  یک‌بارهٔ داده) تقسیم شد. این تسک فقط **بخش کد P0** و مستندسازی است؛ بقیه
+  از داشبورد Railway یا تسک‌های بعدی است.
+- **کد ۱ — پروکسی:** `trustProxies(at: '*')` در `backend/bootstrap/app.php`
+  (بدون آن پشت پروکسی Railway اسکیم `https` و IP واقعی کلاینت تشخیص داده
+  نمی‌شد: آدرس مطلق http، کوکی secure نامعتبر و rate limit همه روی یک IP).
+  دو تست در `backend/tests/Feature/TrustedProxyTest.php` این رفتار را قفل
+  می‌کند (`secure=true` با `X-Forwarded-Proto` و `ip` واقعی از
+  `X-Forwarded-For`).
+- **کد ۲ — sitemap/robots:** `frontend/scripts/generate-sitemap.mjs` حالا
+  `robots.txt` و `dist/_redirects` را **همیشه** می‌نویسد (قبلاً بدون
+  `VITE_SITE_URL` هر دو ساخته نمی‌شدند و سایت زنده robots نداشت)؛ ارجاع
+  `Sitemap:` در robots شرطی شد و `_redirects` پس از ریدایرکت‌های ۳۰۱ خط
+  fallback اسپا `/*  /index.html  200` را دارد. `sitemap.xml` مثل قبل فقط با
+  `VITE_SITE_URL`.
+- **سند `DEPLOY.md`:** دو سرویس (API با Root Directory `backend` و سایت با
+  `frontend`)، Volume روی `backend/storage/app/public` (بدون آن با هر دیپلوی
+  تصاویر آپلودی می‌پرند)، Pre-Deploy شامل `migrate --force` + `storage:link`
+  + `optimize`، Healthcheck `/up`، سرویس Cron برای `schedule:run` (وگرنه
+  موجودی سفارش‌های رهاشده قفل می‌ماند)، نام متغیرهای هر سرویس (بدون مقدار)،
+  هشدار «`db:seed` فقط یک‌بار» (چون `StoreSeeder` با `updateOrCreate` داده‌ها
+  را بازنویسی و `AdminUserSeeder` رمز مدیر را برمی‌گرداند)، اسموک تست ۱۰
+  موردی و جدول عیب‌یابی.
+- **همگام‌سازی:** ردیف `DEPLOY.md` در نقشهٔ `AGENTS.md` و §۴ سند؛ §۵ (جدول
+  نکات production)، §۱۰.۴ (رفتار robots/_redirects)، §۱۱ (نبود Job صفی در
+  کد فعلی)، ردیف تاریخچهٔ ۱.۶۱ و نسخهٔ سند ۱.۶۱.
+- **تأیید:** `php artisan test` ۶۰۰ تست/۳۰۲۷ assertion سبز · `npm run build`
+  سبز (2.16s؛ `dist/robots.txt` و `dist/_redirects` با fallback اسپا ساخته
+  شدند) · `npm run lint` ۰ خطا/۲۲۴ فایل.
+- **باقی‌مانده (از داشبورد Railway یا تسک بعد):** سرویس API (Root=`backend`،
+  Pre-Deploy، Volume، Healthcheck `/up`)، سرویس سایت (Root=`frontend`،
+  `serve -s dist`، `VITE_API_URL`/`VITE_SITE_URL`)، سرویس Cron،
+  `CORS_ALLOWED_ORIGINS`/`FRONTEND_URL`/`APP_URL`، یک‌بار `db:seed`، بررسی
+  `gd`/`imagick` برای WebP؛ سپس P2 (بکاپ + مانیتورینگ + `products:sync-sales-count`)
+  و P1 (درگاه واقعی، پیامک، SMTP، وبهوک پیام‌رسان‌ها). بلاکر تست فرانت
+  (بدهی ۱۶) و تصمیم‌های باز: درگاه پرداخت، Volume یا S3، سرویس پیامک.
 

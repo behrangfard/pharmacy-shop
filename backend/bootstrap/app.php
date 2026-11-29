@@ -15,6 +15,21 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
    ->withMiddleware(function (Middleware $middleware): void {
+    /*
+    |--------------------------------------------------------------------------
+    | پروکسی معکوس (استقرار ابری)
+    |--------------------------------------------------------------------------
+    |
+    | روی Railway/Heroku/Docker پشت پروکسی، درخواست با اسکیم `http` به اپ
+    | می‌رسد و IP همهٔ کلاینت‌ها آدرس پروکسی دیده می‌شود. بدون اعتماد به
+    | هدرهای `X-Forwarded-*`، آدرس‌های مطلق با http ساخته می‌شوند، کوکی
+    | secure تشخیص داده نمی‌شود و محدودیت نرخ ورود (rate limit) همهٔ کاربران
+    | را یک IP حساب می‌کند. این پلتفرم‌ها IP پروکسی ثابت ندارند و اپ هرگز
+    | مستقیم روی اینترنت نیست؛ پس همهٔ پروکسی‌های داخلی مورد اعتمادند.
+    |
+    */
+    $middleware->trustProxies(at: '*');
+
     $middleware->alias([
         'admin' => AdminMiddleware::class,
         'admin.permission' => EnsureAdminPermission::class,
