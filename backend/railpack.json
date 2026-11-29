@@ -1,4 +1,8 @@
 {
   "$schema": "https://schema.railpack.com",
-  "provider": "php"
+  "provider": "php",
+  "buildAptPackages": ["...", "mariadb-client", "mariadb-client-compat"],
+  "deploy": {
+    "aptPackages": ["...", "mariadb-client", "mariadb-client-compat"]
+  }
 }

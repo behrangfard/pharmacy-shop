@@ -1258,6 +1258,15 @@ php artisan view:cache
   `AWS_DEFAULT_REGION`، `AWS_USE_PATH_STYLE_ENDPOINT=true` برای R2، مجوز
   `s3:PutObject` و درست‌بودن ساعت سرور). خالی‌بودن اعتبارنامه‌های باکت هم پیش از
   دامپ سنگین با پیام روشن گرفته می‌شود.
+- **باینری‌های بکاپ در Production:** ایمج Railpack (FrankenPHP روی Debian 13
+  Trixie) به‌طور پیش‌فرض `mysqldump` ندارد؛ در `railpack.json` سرویس API،
+  پکیج‌های `mariadb-client` (شامل `mysqldump`/`mariadb-dump`) و
+  `mariadb-client-compat` (لینک سازگاری `mysql` که `backup:verify` لازم دارد)
+  در هر دو فهرست `buildAptPackages` و `deploy.aptPackages` ثبت شده‌اند. نصب
+  **داخل فرایند build** انجام می‌شود و چون Railpack برای PHP ایمیج build و
+  deploy را یکی می‌گیرد، باینری‌ها در ایمیج نهایی هم هستند. خطای
+  `exec: mysqldump: not found` یعنی ایمیج پیش از این تغییر ساخته شده و باید
+  Redeploy شود.
 - **هشدار شکست بکاپ:** کامند در صورت خطا (نبود `mysqldump`/`tar`، خطای دامپ،
   خطای آپلود) هشدار تلگرام/بله می‌فرستد (`config/alerts.php`) و کد خروج `1`
   برمی‌گرداند تا Cron هم شکست را ثبت کند.

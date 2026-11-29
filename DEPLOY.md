@@ -11,10 +11,12 @@
 | API | `backend` | PHP (Railpack) | `https://<api-domain>` با پیشوند `/api/v1` |
 | سایت | `frontend` | Static / Node | `dist/` با fallback اسپا |
 
-> `railpack.json` در ریشهٔ ریپو فقط `provider: php` را اعلام می‌کند؛ چون اپ
-> PHP داخل `backend/` است، **Root Directory هر سرویس باید درست تنظیم شود**
-> وگرنه بیلد از ریشه شکست می‌خورد. یک سرویس با ریشهٔ `backend` و یکی با
-> ریشهٔ `frontend` بسازید (این همان «دو فایل/دو سرویس» باز در `Start.txt`).
+> `railpack.json` (در ریشهٔ ریپو و در `backend/`) علاوه بر `provider: php`،
+> پکیج‌های apt لازم برای بکاپ (`mariadb-client` و `mariadb-client-compat`) را
+> هم اعلام می‌کند (جزئیات در §۸). چون اپ PHP داخل `backend/` است،
+> **Root Directory هر سرویس باید درست تنظیم شود** وگرنه بیلد از ریشه شکست
+> می‌خورد. یک سرویس با ریشهٔ `backend` و یکی با ریشهٔ `frontend` بسازید
+> (این همان «دو فایل/دو سرویس» باز در `Start.txt`).
 
 پایگاه داده: پلاگین **MySQL** Railway. متغیرهای پلاگین (`MYSQLHOST`,
 `MYSQLPORT`, `MYSQLDATABASE`, `MYSQLUSER`, `MYSQLPASSWORD`) را در سرویس API
@@ -178,10 +180,22 @@ Worker با `php artisan queue:work --tries=3` اضافه کنید.
      عمداً متوقف می‌شود و هیچ نسخهٔ خامی روی مقصد نمی‌نشیند.
 ۳. `ALERTS_ENABLED=true` + `TELEGRAM_ENABLED`, `TELEGRAM_BOT_TOKEN`,
    `TELEGRAM_CHAT_ID` تا شکست بکاپ و خطاهای ۵xx هشدار بدهند.
-۴. پیش‌نیاز باینری‌ها روی سرور: `mysqldump` و `tar` (هر دو در Ubuntu موجودند).
+۴. پیش‌نیاز باینری‌های بکاپ روی سرور: `mysqldump`، `mysql` و `tar`. در
+   Debian 13 (Trixie) این باینری‌ها در ایمیج پیش‌فرض نیستند؛ در
+   `railpack.json` سرویس API پکیج‌های `mariadb-client` (شامل
+   `mysqldump`/`mariadb-dump`) و `mariadb-client-compat` (لینک سازگاری
+   `mysql`) به `buildAptPackages` و `deploy.aptPackages` اضافه شده‌اند. در
+   Railpack برای PHP، ایمیج FrankenPHP هم برای build و هم برای deploy یکی
+   است، پس این پکیج‌ها در زمان build نصب می‌شوند و داخل ایمیج نهایی هم
+   هستند (نصب دائمی و داخل فرایند build، نه دستی روی کانتینر اجرایی).
+   `tar` در پایهٔ Trixie موجود است.
 
 ### اجرا و بررسی
 
+- راستی‌آزمایی ابزارها پس از دیپلوی (Railway Shell):
+  `mysqldump --version` و `mysql --version` — هر دو باید از `/usr/bin` اجرا
+  شوند. اگر «not found» دیدید، یعنی دیپلوی با `railpack.json` جدید انجام
+  نشده است (کش بیلد را پاک کنید یا Redeploy بزنید).
 - `php artisan backup:run --dry-run` → فقط نمایش فایل‌هایی که ساخته می‌شوند.
 - `php artisan backup:run --only=db` یا `--only=files`.
 - `php artisan schedule:list` → دیدن تسک روزانهٔ ۰۰:۳۰ UTC.

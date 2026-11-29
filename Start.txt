@@ -4225,3 +4225,28 @@ false) + cast/fillable در `Product`؛ `ProductController@listingQuery` کوئ�
   کامیت lock → env باکت → `backup:run` و `backup:verify` واقعی →
   `BACKUP_VERIFY_ENABLED=true`.
 
+۱.۶۶ — ۱۴۰۵/۰۹/۰۸ — رفع «mysqldump: not found» در بکاپ Production (Railway)
+- هدف: نصب دائمی کلاینت MySQL/MariaDB در ایمیج Railway برای `backup:run`؛
+  خطای تولید: `sh: 1: exec: mysqldump: not found`.
+- ریشهٔ مشکل: Railpack اپ PHP را روی ایمج `dunglas/frankenphp` (PHP 8.4،
+  Debian 13 Trixie) بیلد و اجرا می‌کند و این ایمج `mysqldump` ندارد. مشکل
+  از کد نبود؛ از ایمیج بود.
+- راه‌حل: `railpack.json` (ریشهٔ ریپو + `backend/`) علاوه بر `provider: php`
+  اکنون `buildAptPackages` و `deploy.aptPackages` با پکیج‌های
+  `mariadb-client` (شامل `mysqldump`/`mariadb-dump`) و
+  `mariadb-client-compat` را دارد. نکتهٔ Trixie: لینک سازگاری `mysql` به
+  پکیج جدا `mariadb-client-compat` منتقل شده و `backup:verify` به آن نیاز
+  دارد. علامت `"..."` پکیج‌های پیش‌فرض Railpack (git/zip/unzip/
+  ca-certificates برای Composer) را نگه می‌دارد. Railpack برای PHP ایمیج
+  build و deploy را یکی می‌گیرد → نصب در build انجام می‌شود و باینری‌ها در
+  ایمیج نهایی هم هستند.
+- هیچ تغییری در PHP/Laravel/env/S3/BACKUP_ENCRYPTION_KEY انجام نشد؛ کد و
+  `composer.lock` دست‌نخورده‌اند و هیچ بکاپ واقعی اجرا نشد.
+- تست: `php artisan test --filter=Backup` (۲۳ pass / ۰ skip)؛ اعتبار JSON
+  هر دو `railpack.json` با ConvertFrom-Json. بیلد واقعی فقط روی Railway
+  قابل آزمون است (Docker محلی نصب نیست).
+- مستندات: DEPLOY §۰ و §۸، TECHNICAL_GUIDE §۹.۱۳.
+- باقی‌مانده (بعد از تأیید کاربر): کامیت → push → Redeploy سرویس API → در
+  Railway Shell `mysqldump --version` و `mysql --version` →
+  `backup:run --only=db` → `backup:verify`.
+
