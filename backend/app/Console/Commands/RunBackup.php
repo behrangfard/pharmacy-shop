@@ -25,7 +25,7 @@ class RunBackup extends Command
                             {--only=all : db | files | all}
                             {--keep= : سقف نگه‌داری نسخه‌ها در این اجرا (پیش‌فرض از config)}
                             {--no-upload : ساخت بکاپ بدون آپلود به مقصد}
-                            {--no-encrypt : بدون رمزنگاری (فقط برای آزمون)}
+                            {--no-encrypt : بدون رمزنگاری (فقط آزمون محلی؛ پیش‌فرض همیشه رمزنگاری است)}
                             {--dry-run : نمایش فایل‌هایی که ساخته می‌شوند، بدون ساخت}';
 
     protected $description = 'ساخت و آپلود بکاپ رمزنگاری‌شدهٔ دیتابیس و فایل‌های فروشگاه';
@@ -80,6 +80,14 @@ class RunBackup extends Command
                 $this->humanBytes((int) ($item['bytes'] ?? 0)),
                 ($item['encrypted'] ?? false) ? 'رمزنگاری‌شده' : 'بدون رمز'
             ));
+
+            if (! empty($item['local'])) {
+                $this->line('   مسیر محلی (آپلود نشد): ' . $item['local']);
+            }
+        }
+
+        if (! $dryRun && (bool) $this->option('no-encrypt')) {
+            $this->warn('این بکاپ رمزنگاری نشده است (--no-encrypt)؛ فقط برای آزمون محلی مناسب است.');
         }
 
         if ($result['pruned'] !== []) {

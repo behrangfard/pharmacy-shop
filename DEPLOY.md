@@ -164,12 +164,18 @@ Worker با `php artisan queue:work --tries=3` اضافه کنید.
    env؛ نسخهٔ امن کلید را جدا از سرور نگه دارید — بدون کلید بکاپ رمزگذاری‌شده
    بازیابی نمی‌شود).
 ۲. مقصد:
-   - `BACKUP_DISK=local` (پیش‌فرض): `storage/app/private/backups` — فقط برای
-     آزمون؛ همان سروری است که باید از آن محافظت شود.
-   - باکت بیرونی: `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`,
-     `AWS_DEFAULT_REGION`, `AWS_BUCKET`, `AWS_ENDPOINT` (برای R2/B2/MinIO) و
-     `BACKUP_DISK=s3`. درایور S3 لاراول به
-     `composer require league/flysystem-aws-s3-v3` در `backend/` نیاز دارد.
+   - `BACKUP_DISK=local` (پیش‌فرض): `storage/app/private/backups` — روی دیسک
+     موقت کانتینر و **خارج از Volume** است؛ با هر Redeploy پاک می‌شود و فقط
+     برای آزمون مناسب است.
+   - باکت بیرونی (Cloudflare R2 / B2 / MinIO / AWS S3): `BACKUP_DISK=s3` و
+     `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_DEFAULT_REGION`
+     (برای R2: `auto`), `AWS_BUCKET`, `AWS_ENDPOINT`
+     (`https://<account-id>.r2.cloudflarestorage.com`) و
+     `AWS_USE_PATH_STYLE_ENDPOINT=true`. درایور S3 لاراول به
+     `composer require league/flysystem-aws-s3-v3` در `backend/` نیاز دارد؛
+     بعد از نصب `composer.json` و `composer.lock` را کامیت و دیپلوی کنید.
+   - رمزنگاری اجباری است: بدون `BACKUP_ENCRYPTION_KEY` کامند `backup:run`
+     عمداً متوقف می‌شود و هیچ نسخهٔ خامی روی مقصد نمی‌نشیند.
 ۳. `ALERTS_ENABLED=true` + `TELEGRAM_ENABLED`, `TELEGRAM_BOT_TOKEN`,
    `TELEGRAM_CHAT_ID` تا شکست بکاپ و خطاهای ۵xx هشدار بدهند.
 ۴. پیش‌نیاز باینری‌ها روی سرور: `mysqldump` و `tar` (هر دو در Ubuntu موجودند).
@@ -181,6 +187,11 @@ Worker با `php artisan queue:work --tries=3` اضافه کنید.
 - `php artisan schedule:list` → دیدن تسک روزانهٔ ۰۰:۳۰ UTC.
 - خروجی‌ها: `db-*.sql.gz[.enc]`, `files-public-*.tar.gz[.enc]`,
   `manifest-*.json` (شامل `sha256` و اندازهٔ هر فایل).
+- اگر آپلود شکست بخورد، فایل رمزنگاری‌شده در `BACKUP_WORK_PATH` می‌ماند و
+  نسخه‌های قبلی مقصد چرخش نمی‌شوند؛ پیام خطا مسیر محلی و راهنمای اصلاح
+  (متغیرها، مجوز `s3:PutObject`، ساعت سرور، path-style برای R2) را چاپ می‌کند.
+- با `--no-upload` نسخه‌های مقصد دست‌نخورده می‌مانند و فایل ساخته‌شده برای
+  آپلود دستی باقی می‌ماند.
 
 ### بازیابی (روی همین یا سرور جدید)
 

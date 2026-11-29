@@ -27,6 +27,13 @@ class BackupService
     ) {}
 
     /**
+     * فایل‌هایی که در پاک‌سازی پوشهٔ موقت نباید حذف شوند (شکست آپلود یا --no-upload).
+     *
+     * @var array<int, string>
+     */
+    private array $preserved = [];
+
+    /**
      * @param  array{only?: string, upload?: bool, encrypt?: bool|null, keep?: int|null, dry_run?: bool}  $options
      * @return array{items: array<int, array<string, mixed>>, pruned: array<int, string>, directory: string, disk: string, dry_run: bool}
      */
@@ -41,19 +48,25 @@ class BackupService
         $upload = (bool) ($options['upload'] ?? true);
         $dryRun = (bool) ($options['dry_run'] ?? false);
 
+        // اول مقصد سنجیده می‌شود تا خطای پیکربندی پیش از یک دامپ سنگین دیده شود.
+        $diskName = (string) config('backup.disk', 'local');
+        $this->ensureDiskAvailable($diskName);
+        $this->assertDiskConfigured($diskName);
+
         $key = trim((string) config('backup.encryption_key'));
+
+        // پیش‌فرض همیشه رمزنگاری است: بدون کلید، نسخهٔ خام داده روی مقصد نمی‌نشیند.
         $encrypt = array_key_exists('encrypt', $options) && $options['encrypt'] !== null
             ? (bool) $options['encrypt']
-            : $key !== '';
+            : true;
 
         if ($encrypt && $key === '') {
             throw new RuntimeException(
-                'رمزنگاری بکاپ خواسته شده ولی BACKUP_ENCRYPTION_KEY تنظیم نشده است؛ با «php artisan backup:key» کلید بسازید.'
+                'بدون BACKUP_ENCRYPTION_KEY بکاپ ساخته نمی‌شود؛ نسخهٔ خام داده روی دیسک مقصد می‌ماند. '
+                . 'با «php artisan backup:key» کلید بسازید و در env بگذارید '
+                . '(فقط برای آزمون محلی می‌توانید --no-encrypt بدهید).'
             );
         }
-
-        $diskName = (string) config('backup.disk', 'local');
-        $this->ensureDiskAvailable($diskName);
 
         $directory = trim((string) config('backup.path', 'backups'), '/');
         $directory = $directory === '' ? 'backups' : $directory;
@@ -64,6 +77,8 @@ class BackupService
         $items = [];
         $planned = [];
         $work = null;
+
+        $this->preserved = [];
 
         if (! $dryRun) {
             $work = $this->prepareWorkDirectory((string) config('backup.work_path'));
@@ -95,10 +110,11 @@ class BackupService
                 $items[] = $this->writeManifest($disk, $directory, $stamp, $items, $upload, $encrypt);
             }
 
-            $pruned = $this->prune($disk, $directory, $options['keep'] ?? null, $dryRun);
+            // چرخش فقط بعد از آپلود موفق معنا دارد؛ با --no-upload نسخه‌های مقصد لمس نمی‌شوند.
+            $pruned = $upload ? $this->prune($disk, $directory, $options['keep'] ?? null, $dryRun) : [];
         } finally {
             if ($work !== null) {
-                $this->cleanup($work);
+                $this->cleanup($work, $this->preserved);
             }
         }
 
@@ -179,36 +195,26 @@ class BackupService
         $remote = $directory . '/' . basename($path);
 
         if ($upload) {
-            $disk->makeDirectory($directory);
-
-            $stream = fopen($path, 'rb');
-
-            if ($stream === false) {
-                throw new RuntimeException('باز کردن فایل بکاپ برای آپلود ناموفق بود.');
-            }
-
-            try {
-                if (! $disk->put($remote, $stream)) {
-                    throw new RuntimeException(
-                        'آپلود بکاپ به دیسک «' . config('backup.disk') . '» ناموفق بود.'
-                    );
-                }
-            } finally {
-                @fclose($stream);
-            }
+            $this->uploadOrFail($disk, $directory, $remote, $path);
         }
 
         $item = array_merge([
             'type' => $type,
             'file' => basename($path),
             'remote' => $upload ? $remote : null,
+            'local' => $upload ? null : $path,
             'bytes' => $size,
             'sha256' => $hash,
             'encrypted' => str_ends_with($path, '.enc'),
         ], $extra);
 
-        // نسخهٔ موقت (و نسخهٔ رمزنگاری‌نشده) روی دیسک سرور نمی‌ماند.
-        @unlink($path);
+        if ($upload) {
+            // نسخهٔ موقت (و نسخهٔ رمزنگاری‌نشده) روی دیسک سرور نمی‌ماند.
+            @unlink($path);
+        } else {
+            // با --no-upload تنها خروجی همین فایل است؛ پاک نمی‌شود.
+            $this->preserved[] = $path;
+        }
 
         return $item;
     }
@@ -384,6 +390,102 @@ class BackupService
         );
     }
 
+    /**
+     * پیش از دامپ سنگین، خالی‌بودن تنظیمات باکت را بگیر و پیام روشن بده.
+     * برای S3 واقعی، نیازی به AWS_ENDPOINT نیست (AWS خودش endpoint پیش‌فرض دارد).
+     */
+    private function assertDiskConfigured(string $diskName): void
+    {
+        if ((string) config("filesystems.disks.{$diskName}.driver") !== 's3') {
+            return;
+        }
+
+        $missing = [];
+
+        foreach ([
+            'key' => 'AWS_ACCESS_KEY_ID',
+            'secret' => 'AWS_SECRET_ACCESS_KEY',
+            'bucket' => 'AWS_BUCKET',
+            'region' => 'AWS_DEFAULT_REGION',
+        ] as $field => $env) {
+            if (trim((string) config("filesystems.disks.{$diskName}.{$field}")) === '') {
+                $missing[] = $env;
+            }
+        }
+
+        if ($missing !== []) {
+            throw new RuntimeException(
+                'دیسک «' . $diskName . '» برای بکاپ کامل تنظیم نشده است؛ این متغیرها خالی‌اند: '
+                . implode(', ', $missing)
+            );
+        }
+    }
+
+    /**
+     * آپلود فایل بکاپ به مقصد با خطای قابل پیگیری.
+     *
+     * در صورت شکست، فایل محلی (رمزنگاری‌شده) از پوشهٔ موقت حذف نمی‌شود تا بتوان
+     * آن را دستی آپلود/بررسی کرد؛ چون استثنا پیش از prune پرتاب می‌شود، نسخه‌های
+     * قبلی مقصد هم دست‌نخورده می‌مانند.
+     */
+    private function uploadOrFail(Filesystem $disk, string $directory, string $remote, string $path): void
+    {
+        $size = (int) (filesize($path) ?: 0);
+
+        try {
+            $disk->makeDirectory($directory);
+
+            $stream = fopen($path, 'rb');
+
+            if ($stream === false) {
+                throw new RuntimeException('باز کردن فایل بکاپ برای آپلود ناموفق بود.');
+            }
+
+            try {
+                $uploaded = (bool) $disk->put($remote, $stream);
+            } finally {
+                @fclose($stream);
+            }
+        } catch (Throwable $exception) {
+            $this->preserved[] = $path;
+
+            throw new RuntimeException(
+                $this->uploadErrorMessage($remote, $path, $size, $exception),
+                0,
+                $exception
+            );
+        }
+
+        if (! $uploaded) {
+            $this->preserved[] = $path;
+
+            throw new RuntimeException($this->uploadErrorMessage($remote, $path, $size, null));
+        }
+    }
+
+    private function uploadErrorMessage(string $remote, string $localPath, int $size, ?Throwable $previous): string
+    {
+        $diskName = (string) config('backup.disk', 'local');
+        $driver = (string) config("filesystems.disks.{$diskName}.driver", '');
+
+        $lines = [
+            'آپلود بکاپ (' . basename($remote) . ') به دیسک «' . $diskName . '» ناموفق بود.',
+            'مسیر مقصد: ' . $remote . ' | اندازه: ' . number_format($size) . ' بایت',
+            'فایل محلی برای آپلود دستی نگه داشته شد: ' . $localPath,
+        ];
+
+        if ($previous !== null && trim($previous->getMessage()) !== '') {
+            $lines[] = 'خطای دیسک: ' . mb_substr($previous->getMessage(), 0, 500);
+        }
+
+        $lines[] = $driver === 's3'
+            ? 'بررسی کنید: AWS_ENDPOINT، AWS_BUCKET، AWS_ACCESS_KEY_ID، AWS_SECRET_ACCESS_KEY، AWS_DEFAULT_REGION '
+                . '(برای R2: auto)، AWS_USE_PATH_STYLE_ENDPOINT=true، مجوز s3:PutObject روی باکت و درست‌بودن ساعت سرور.'
+            : 'بررسی کنید: فضای آزاد دیسک، مجوز نوشتن در مسیر مقصد و درست‌بودن نام دیسک در config/filesystems.php.';
+
+        return implode("\n", $lines);
+    }
+
     private function prepareWorkDirectory(string $path): string
     {
         if (! is_dir($path) && ! @mkdir($path, 0775, true) && ! is_dir($path)) {
@@ -393,8 +495,19 @@ class BackupService
         return $path;
     }
 
-    private function cleanup(string $work): void
+    /**
+     * @param  array<int, string>  $preserve  فایل‌هایی که آپلودشان شکست خورده یا با --no-upload ساخته شده‌اند
+     */
+    private function cleanup(string $work, array $preserve = []): void
     {
-        @array_map('unlink', glob($work . DIRECTORY_SEPARATOR . '*') ?: []);
+        $keep = array_map('basename', $preserve);
+
+        foreach (glob($work . DIRECTORY_SEPARATOR . '*') ?: [] as $file) {
+            if (in_array(basename($file), $keep, true)) {
+                continue;
+            }
+
+            @unlink($file);
+        }
     }
 }

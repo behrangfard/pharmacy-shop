@@ -4200,3 +4200,28 @@ false) + cast/fillable در `Product`؛ `ProductController@listingQuery` کوئ�
   SESSION_SECURE_COOKIE/ENCRYPT در env واقعی (با همین کامند قابل بررسی است)،
   CSP، A5/A6/A7/A8.
 
+۱.۶۵ — ۱۴۰۵/۰۹/۰۸ — آماده‌سازی بکاپ خارجی (R2/S3) — نصب پکیج بلاک شد
+- هدف: انتقال بکاپ به Cloudflare R2/S3-compatible و سخت‌سازی مسیر آپلود.
+- نصب `league/flysystem-aws-s3-v3` دو بار تلاش شد و با `curl error 28`
+  (بدون دسترسی به repo.packagist.org) شکست خورد؛ کش کامپوزر هم خالی است.
+  `composer.json`/`composer.lock` عمداً دست‌نخورده ماندند تا دیپلوی Railway با
+  «lock file is not up to date» نشکند.
+- انجام‌شده (کد، `BackupService`/`RunBackup`):
+  - رمزنگاری اجباری: بدون `BACKUP_ENCRYPTION_KEY` اجرا متوقف می‌شود
+    (`--no-encrypt` فقط آزمون + هشدار در خروجی).
+  - شکست آپلود: فایل رمزنگاری‌شدهٔ محلی حفظ می‌شود (`items[].local`)،
+    `cleanup` فایل‌های preserve‌شده را حذف نمی‌کند و `prune` اجرا نمی‌شود.
+  - `--no-upload`: هیچ نسخه‌ای از مقصد لمس نمی‌شود و فایل برای آپلود دستی می‌ماند.
+  - `assertDiskConfigured`: خالی‌بودن اعتبارنامهٔ باکت پیش از دامپ سنگین با پیام
+    روشن گرفته می‌شود (AWS_ACCESS_KEY_ID/SECRET/BUCKET/DEFAULT_REGION).
+  - پیام خطای آپلود: نام دیسک، مسیر مقصد، اندازه، متن خطای دیسک و راهنمای اصلاح
+    (endpoint، path-style برای R2، مجوز s3:PutObject، ساعت سرور).
+- تست: `BackupCommandTest` اکنون ۱۲ تست؛ ۱۰ pass و ۲ skip (آزمون‌های مخصوص s3 تا
+  نصب پکیج). تست‌های جدید: امتناع بدون کلید، حفظ فایل در شکست آپلود، پیام
+  قابل‌اقدام، و `--no-upload` بدون چرخش.
+- مستندات: DEPLOY §۸ (R2 + رفتار شکست)، TECHNICAL_GUIDE §۹.۱۳،
+  `.env.example` (`AWS_ENDPOINT`/`AWS_URL` + نکتهٔ R2).
+- باقی‌مانده: روی ماشین متصل `composer require league/flysystem-aws-s3-v3` →
+  کامیت lock → env باکت → `backup:run` و `backup:verify` واقعی →
+  `BACKUP_VERIFY_ENABLED=true`.
+
