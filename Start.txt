@@ -4405,4 +4405,17 @@ false) + cast/fillable در `Product`؛ `ProductController@listingQuery` کوئ�
   - هر دو در `DatabaseSeeder` ثبت شدند و تست `tests/Feature/PlaceholderSeedersTest.php`
     رفتار «عدم بازنویسی» و «idempotent» را تضمین می‌کند. کل تست‌ها: ۶۳۶ پاس.
   - این Seederها برای نصب تازه/مهاجرت هم کار می‌کنند: `php artisan db:seed`.
+- **همگام‌سازی محیط لوکال (localhost:5173):** سایت لوکال به بک‌اند/دیتابیس خودش وصل
+  است (`frontend/.env` → `VITE_API_URL=http://127.0.0.1:8000/api/v1`)، پس دادهٔ
+  ریلیوی خودبه‌خود آنجا نمی‌آید و دیتابیس لوکال از قبل ۴۷ کلید تنظیمات داشت (سیاست
+  «فقط جای خالی» هم عمداً چیزی را عوض نمی‌کند). راه‌حل: `php artisan db:seed
+  --class=ProductImageSeeder --force` (۷ تصویر جایگزین لوکال، اکنون ۱۰ فایل/~۰٫۲۸MB
+  در `storage/app/public/product-images`) و کپی تنظیمات زنده روی دیتابیس لوکال
+  (۱۰ کلید تغییر کرد؛ تأیید از `GET http://127.0.0.1:8000/api/v1/store-settings`).
+  توجه: فرانت تنظیمات را در `localStorage` با کلید `behrang-shop-storefront-settings`
+  و TTL ۶ ساعت کش می‌کند ولی هر ۵ دقیقه یک‌بار revalidate و `notify` می‌کند، پس یک
+  refresh کافی است (یا پاک‌کردن همان کلید از DevTools).
+- **تلهٔ ابزاری دیگر:** در این محیط `HTTP_PROXY/HTTPS_PROXY` روی `127.0.0.1:12334`
+  ست است؛ بنابراین `curl` به localhost خطای ۵۰۲ می‌دهد. برای تست لوکال از
+  `curl.exe --noproxy '*'` استفاده شود. (خود `php -S` روی ۸۰۰۰ سالم است.)
 
