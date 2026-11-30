@@ -4329,4 +4329,39 @@ false) + cast/fillable در `Product`؛ `ProductController@listingQuery` کوئ�
   شناسایی بر اساس «کد محصول»، سقف ۲۰۰۰ ردیف، شیت «تنوع‌ها» اختیاری). تنظیمات
   فروشگاه: پنل `/admin/settings` → `PUT /admin/settings` با مجوز
   `settings.manage` (`AdminStoreSettingController`).
+۱.۶۸ — ۱۴۰۵/۰۹/۰۹ — بستن تسک A + شروع عملی تسک B روی سرور زنده
+- **ریشهٔ مشکل CLI پیدا و رفع شد:** Cloudflare درخواست API را از IP فعلی ۴۰۳
+  میکرد (نه توکن). با `HTTPS_PROXY=http://127.0.0.1:12334` (پروکسی محلی کاربر)
+  همه‌چیز باز شد؛ `railway login --browserless` با device-code کامل شد
+  (`behrang_gf@yahoo.ca`). نکته: هر دستور railway باید با همان HTTPS_PROXY اجرا
+  شود، وگرنه ۴۰۳/Unauthorized می‌دهد. لینک پروژه بعد از logout پاک شده بود و
+  با `railway link -p d1a005f6-… -e production` بازسازی شد.
+- **چهار سنجش شل تسک A (همه ✅):** کامیت فعال همهٔ سرویس‌ها
+  `5d4131d81337936236331aec5d915da3fbe1c005`؛ `public/storage ->
+  /app/storage/app/public` برقرار؛ `storage/app/public` روی `/dev/zd2352`
+  (Volume، ۵۲MB از ۴۳۴MB)؛ `mysqldump 11.8.9-MariaDB` + `mysql 15.2` موجود؛
+  سرویس cron `zucchini-magic` با `cron=*/5 * * * *`, start=`php artisan
+  schedule:run`, آخرین دیپلوی SUCCESS (status=exited بین اجراها طبیعی است).
+- **اصلاح انحراف:** `BACKUP_ENABLED` ست نشده بود (پیش‌فرض true → تسک روزانهٔ
+  `backup:run`). روی backend و zucchini-magic مقدار `false` ست شد
+  (`railway variables --set`)، دیپلوی هر دو SUCCESS و داخل کانتینر
+  `config('backup.enabled')=false` تأیید شد. `backup:verify` با پیش‌فرض
+  `BACKUP_VERIFY_ENABLED=false` اجرا نمی‌شود (در `schedule:list` فقط فهرست
+  می‌شود).
+- **تسک B انجام‌شده:** `store_name` از «تاینی» به «بهرنگ شاپ» با
+  `StoreSetting::setValue` + `forgetCache()` روی دیتابیس زنده اصلاح شد
+  (تأیید با هگز UTF-8 و پاسخ عمومی `store-settings`). ابزار ورود گروهی محصولات
+  و تنظیمات پنل شناسایی و تأیید شد؛ دسترسی ادمین بدون تغییر رمز با توکن موقت
+  Sanctum (`cline-taskB`) برای بازرسی API استفاده و **در پایان باطل شد**.
+- **یافته‌های تازه (باقی‌ماندهٔ تسک B):** ۸ محصول از ۹ محصول فعال **هیچ تصویری
+  ندارند** (فقط ۱۹ تصویر دارد؛ ۱۱ و ۱۹ هم‌نام‌اند)؛ **افزونهٔ تصویری (gd با
+  webp یا imagick) روی Railway نصب نیست** و `php artisan images:webp` هشدار
+  می‌دهد پس آپلودهای جدید به WebP تبدیل نمی‌شوند — برای هاست ایرانی باید
+  `php8.4-gd` (با webp) در تیکت تأیید شود. محصولات غیرفعال داروخانه‌ای
+  (۳ تا ۸) و محصول ۱ (دستگاه فشار خون) باقی‌اند؛ کاربر گفته خودش پاک می‌کند.
+  فایل `backend/store-images.zip` (۶۵ فایل: banners/products/stories) نسخهٔ
+  رسانهٔ هاست قبلی است و تصویری از محصولات لباس زیر ندارد.
+- **برای ادامه لازم است:** (۱) عکس محصولات (پوشه یا لینک) برای آپلود و
+  تنظیم thumbnail؛ (۲) تلفن/موبایل/آدرس/اینستاگرام/تلگرام/واتساپ و تصمیم
+  دربارهٔ هزینهٔ ارسال و حد ارسال رایگان. سپس تسک C (درگاه ایرانی) و مهاجرت.
 
