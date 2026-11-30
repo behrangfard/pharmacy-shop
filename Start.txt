@@ -4310,4 +4310,23 @@ false) + cast/fillable در `Product`؛ `ProductController@listingQuery` کوئ�
   `backup:run` باشد)، `storage:link`/ماندگاری Volume بعد از redeploy،
   تأیید کامیت فعال، و ورود مدیر با حساب واقعی (مسیر login در `routes/api.php`
   باید چک شود؛ `/api/v1/login` وجود ندارد → ۴۰۴).
+- تکمیل ۱.۶۷: مسیر ورود `POST /api/v1/auth/login` است و زنده تست شد
+  (رمزم غلط → ۴۲۲ «ایمیل یا رمز عبور صحیح نیست»). دو یافتهٔ قبلی هم بسته شد:
+  (الف) نبودن `sitemap.xml` **باگ نیست** — `frontend/scripts/generate-sitemap.mjs`
+  فقط با `VITE_SITE_URL` می‌سازد و سرویس سایت Railway این متغیر را ندارد؛ در
+  build نهایی با دامنهٔ ایرانی ساخته می‌شود. (ب) asset ناموجود → 200 با HTML،
+  رفتار عادی fallback اسپا (`dist/_redirects` + `serve -s`) است؛ فقط بدهی
+  سئویی کوچک، بدون تغییر کد.
+- مانع `railway` CLI: دو نصب روی سیستم بود (scoop v5.77.0 سالم، شیم npm خراب:
+  `Cannot find module ...\@railway\cli\bin\railway.js`)؛ `config.json` توکن
+  کهنه داشت (refresh → ۴۰۳). بکاپ در `~\.railway\config.json.bak-preRelogin`؛
+  بعد از `logout` وضعیت به «Unauthorized» رسید و منتظر تکمیل `railway login`
+  (`--browserless` پیشنهاد شد) هستیم. راه جایگزین: Account Token + `setx
+  RAILWAY_API_TOKEN`.
+- آماده‌سازی تسک B (بدون CLI): ابزار ورود گروهی محصولات از قبل در پنل هست —
+  قالب اکسل `GET /admin/products/import/template` و ثبت دو مرحله‌ای
+  (`POST /admin/products/import` با `dry_run=1` پیش‌نمایش، سپس `dry_run=0`؛
+  شناسایی بر اساس «کد محصول»، سقف ۲۰۰۰ ردیف، شیت «تنوع‌ها» اختیاری). تنظیمات
+  فروشگاه: پنل `/admin/settings` → `PUT /admin/settings` با مجوز
+  `settings.manage` (`AdminStoreSettingController`).
 
