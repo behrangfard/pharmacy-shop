@@ -4267,6 +4267,19 @@ false) + cast/fillable در `Product`؛ `ProductController@listingQuery` کوئ�
     (بدون افشای مقدار) و دیپلوی مجدد گرفت.
   - ⚠️ حادثهٔ امنیتی: یک فرمان `railway ssh` به‌جای اجرای اسکریپت، خروجی `env`
     کانتینر را چاپ کرد و مقادیر `APP_KEY`, `DB_PASSWORD`,
-    `AWS_SECRET_ACCESS_KEY`, `BACKUP_ENCRYPTION_KEY` در تاریخچهٔ نشست ثبت شد
-    ⇒ چرخش این چهار مقدار لازم است.
+- تصمیم (۱۴۰۵/۰۹/۰۹) — **توقف پیگیری بکاپ ابری روی Railway**: مقصد نهایی
+  استقرار یک هاست ایرانی است که خودش بکاپ دوره‌ای می‌گیرد و بکاپ دستی هم
+  ممکن است؛ پس باکت S3/تیگریس و `backup:verify` پیگیری نمی‌شود.
+  - کد بکاپ **حذف نمی‌شود**: `backup:run`/`backup:decrypt`/`backup:key` مستقل از
+    هاست کار می‌کنند و روی هاست ایرانی با `BACKUP_DISK=local` یا دستی
+    (`php artisan backup:run --only=db`) قابل استفاده است. دامپ TLS هم با
+    `BACKUP_MYSQL_CONNECTION_OPTIONS` حل شده و باقی می‌ماند.
+  - برای جلوگیری از لاگِ خطای روزانه، زمان‌بندی خاموش شد:
+    `BACKUP_ENABLED=false` روی سرویس‌های `backend` و Cron. برگشت: همان کلید را
+    `true` کنید (یا `BACKUP_ENABLED` را از Cron حذف کنید).
+  - باقی‌ماندهٔ این مسیر در صورت بازگشت: envهای باکت معتبر (`AWS_ACCESS_KEY_ID`
+    باید `tid_...` و secret از نوع `tsec_...` باشد؛ مقدار فعلی جابه‌جا بود) →
+    `backup:run --only=db` → `backup:verify`.
+  - کارهای بکاپِ هاست ایرانی به تسک «استقرار روی هاست ایرانی» منتقل شد (بکاپ
+    پنل/دیتابیس + آرشیو پوشهٔ `storage/app/public` و `.env`).
 
