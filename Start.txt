@@ -4391,4 +4391,18 @@ false) + cast/fillable در `Product`؛ `ProductController@listingQuery` کوئ�
 - **باقی‌مانده:** تصمیم دربارهٔ نام تکراری ۱۱/۱۹ و موجودی صفر ۱۹؛ عکس واقعی
   محصولات؛ حذف محصولات داروخانه‌ای توسط کاربر؛ build نهایی فرانت با دامنهٔ ایرانی
   (`VITE_SITE_URL`) برای sitemap/canonical؛ و `php8.4-gd` (با webp) در هاست ایرانی.
+- **اصلاح مسیر کار (درخواست کاربر):** تغییرات بالا اول مستقیم روی دیتابیس/Volume
+  زنده اعمال شده بود؛ کاربر خواست «اول فایل‌های سیستم، بعد گیت، بعد Railway».
+  پس همان وضعیت به‌صورت **قابل‌تکرار در مخزن** کدگذاری شد:
+  - `database/seeders/StoreSettingSeeder.php` — مقدارهای موقت بالا را **فقط برای
+    کلیدهای ذخیره‌نشده** می‌نویسد (`StoreSetting::setValue` + `forgetCache`)، پس
+    مقدارهایی که مدیر از پنل عوض کند هرگز بازنویسی نمی‌شود و اجرای تکراری امن است.
+  - `database/seeders/ProductImageSeeder.php` + ۷ فایل JPG در
+    `database/seeders/assets/product-placeholders/{slug}.jpg` — تصویر جایگزین را
+    فقط به محصولی می‌چسباند **که هیچ تصویری ندارد** (slug-محور، idempotent) و
+    روی دیسک عمومی `product-images/{id}/{slug}.jpg` کپی می‌کند؛ عکس واقعی بعدی
+    جایگزین نمی‌شود.
+  - هر دو در `DatabaseSeeder` ثبت شدند و تست `tests/Feature/PlaceholderSeedersTest.php`
+    رفتار «عدم بازنویسی» و «idempotent» را تضمین می‌کند. کل تست‌ها: ۶۳۶ پاس.
+  - این Seederها برای نصب تازه/مهاجرت هم کار می‌کنند: `php artisan db:seed`.
 

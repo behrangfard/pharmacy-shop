@@ -12,6 +12,8 @@ class DatabaseSeeder extends Seeder
             AdminUserSeeder::class,
             StoreSeeder::class,
             LegalPagesSeeder::class,
+            StoreSettingSeeder::class,
+            ProductImageSeeder::class,
         ]);
     }
 }
