@@ -4283,3 +4283,31 @@ false) + cast/fillable در `Product`؛ `ProductController@listingQuery` کوئ�
   - کارهای بکاپِ هاست ایرانی به تسک «استقرار روی هاست ایرانی» منتقل شد (بکاپ
     پنل/دیتابیس + آرشیو پوشهٔ `storage/app/public` و `.env`).
 
+۱.۶۷ — ۱۴۰۵/۰۹/۰۹ — تسک A: بررسی فروشگاه زندهٔ Railway (بخش HTTP، بدون CLI)
+- هدف: اثبات سالم‌بودن سرویس‌های آنلاین قبل از تکمیل داده/محتوا.
+- دامنه‌ها: سایت+پنل `robust-abundance-production-389fe445.up.railway.app`،
+  API `pharmacy-shop-production.up.railway.app` (آدرس API از باندل
+  `assets/index-*.js` استخراج شد؛ `VITE_API_URL` همان است).
+- نتایج ✅: سایت ۲۰۰ با عنوان «بهرنگ شاپ»؛ `/admin/login` و مسیر عمیق
+  `/products/...` هر دو ۲۰۰ (fallback اسپا برقرار)؛ `robots.txt` ۲۰۰؛
+  `GET /up` ۲۰۰؛ `store-settings` ۲۰۰ با `payment_online_enabled=false`؛
+  preflight سفارش ۲۰۴ با ACAO دقیق دامنهٔ سایت؛ `GET /admin/orders` بدون
+  توکن ۴۰۱؛ تصویر `GET /storage/product-images/19/...png` ۲۰۰ (image/png،
+  ۲٫۱ مگابایت)؛ ۹ محصول/۷ دسته/۴ بنر؛ **چرخهٔ کامل COD مهمان**:
+  `POST /orders` → ۲۰۱ `ORD-20261130-DOEOSB` با `processing/unpaid` و کسر
+  موجودی تنوع (۴۰→۳۹)، `POST /orders/{n}/cancel` → ۲۰۰ و برگشت موجودی
+  (۳۹→۴۰)، `POST /orders/track` → ۲۰۰ با تلفن ماسک‌شده. اعتبارسنجی‌ها هم
+  درست کار می‌کنند (بدون تنوع/رنگ → ۴۲۲ با پیام فارسی).
+- یافته‌ها ✘ (برای تسک B/استقرار): `sitemap.xml` وجود ندارد و درخواستش
+  `index.html` برمی‌گرداند (اسپا fallback بدون `VITE_SITE_URL`؛ در build نهایی
+  با دامنهٔ ایرانی درست می‌شود)؛ asset ناموجود هم ۲۰۰ با HTML برمی‌گردد
+  (سخت‌گیری: `/assets/*` را از fallback خارج کنیم)؛ تنظیمات فروشگاه هنوز
+  نمونه است (`store_name=تاینی` در برابر عنوان «بهرنگ شاپ»، تلفن/ایمیل/شبکه‌ها
+  تکراری، `shipping_cost=0`، `free_shipping_enabled=false`)؛ فقط ۹ محصول و یک
+  محصول «دستگاه فشار خون Abbott» (باقی‌ماندهٔ نسخهٔ داروخانه)؛ محصول ۱۵ بدون
+  تصویر (`thumbnail=null`) و یک تصویر ۲٫۱MB PNG (نه WebP) → بهینه‌سازی تصاویر.
+- باقی‌مانده (نیازمند `railway login`): `schedule:list` زنده (باید ۴ تسک بدون
+  `backup:run` باشد)، `storage:link`/ماندگاری Volume بعد از redeploy،
+  تأیید کامیت فعال، و ورود مدیر با حساب واقعی (مسیر login در `routes/api.php`
+  باید چک شود؛ `/api/v1/login` وجود ندارد → ۴۰۴).
+
