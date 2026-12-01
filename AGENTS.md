@@ -11,6 +11,7 @@
 | `backend/routes/api.php` | تنها نقطهٔ ثبت مسیرهای API، با پیشوند `/api/v1` |
 | `frontend/` | React 19 + TypeScript + Vite + Tailwind 4 (SPA، بدون Next.js) |
 | `TECHNICAL_GUIDE.md` | سند فنی مرجع: معماری، مدل داده، API، قواعد دامنه، بدهی فنی |
+| `APPEARANCE_MAP.md` | نقشهٔ تغییر ظاهر: «برای هر تغییر ظاهری کدام فایل/خط» — برای مالک فروشگاه (مرجع ویرایش‌های ظاهری) |
 | `SITE_GUIDE.md` | راهنمای رفتاری سایت و پنل برای مدیر فروشگاه |
 | `DEPLOY.md` | چک‌لیست استقرار واقعی روی Railway: دو سرویس، Volume، Pre-Deploy، Cron، envها، Healthcheck و عیب‌یابی |
 | `Start.txt` | تاریخچهٔ کارها و تصمیم‌ها — هر تغییر مهم را اینجا هم ثبت کن |
