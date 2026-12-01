@@ -252,8 +252,14 @@ function WishlistButton({
       aria-pressed={active}
       aria-label={active ? "حذف از علاقه‌مندی‌ها" : "افزودن به علاقه‌مندی‌ها"}
       title={active ? "حذف از علاقه‌مندی‌ها" : "افزودن به علاقه‌مندی‌ها"}
+      /*
+       * حلقهٔ دیداری دکمه عمداً کوچک است تا روی عکس محصول کمتر را بپوشاند؛
+       * ناحیهٔ لمس با شبه‌عنصر `::after` تا ~۴۴px باز می‌شود تا حداقل
+       * تاچ‌تارگت (۴۴×۴۴) رعایت شود و ظاهر کارت شلوغ نشود.
+       */
       className={`
-        flex items-center justify-center rounded-xl border backdrop-blur-sm
+        relative flex items-center justify-center rounded-lg border backdrop-blur-sm
+        after:absolute after:-inset-1.5 after:content-['']
         transition-all disabled:cursor-wait
         ${
           active
@@ -595,7 +601,7 @@ function GridCard({
                 secondaryUrl={hoverImageUrl}
                 imageAlt={imageAlt}
                 imageSize={imageSize}
-                imageClassName="absolute inset-0 h-full w-full object-contain p-3 transition-[opacity,transform] duration-500 ease-out group-hover/image:scale-[1.03] motion-reduce:transition-none sm:p-4"
+                imageClassName="absolute inset-0 h-full w-full object-contain p-2 transition-[opacity,transform] duration-500 ease-out group-hover/image:scale-[1.03] motion-reduce:transition-none sm:p-3"
               />
 
               {Number(product.discount_percent ?? 0) > 0 && (
@@ -615,39 +621,40 @@ function GridCard({
             </div>
           </div>
 
-        <div className="flex flex-1 flex-col px-1 pt-3">
-          {/* ارتفاع‌ها «min-h» هستند تا با فاصله‌گذاری بزرگ‌تر متن
-              (WCAG 1.4.12) متن روی بلوک بعدی نیفتد. */}
-          <div className="mb-1 min-h-4">
-            {product.category?.name && (
-              <div className="line-clamp-1 text-[10px] font-bold text-brand-600 sm:text-xs">
-                {product.category.name}
-              </div>
-            )}
-          </div>
+        <div className="flex flex-1 flex-col px-1 pt-2 sm:pt-3">
+          {/* بلوک‌های اختیاری فقط وقتی محتوا دارند رندر می‌شوند؛ ارتفاع‌های
+              رزروشدهٔ قبلی روی کارت‌های بدون توضیح/سایز/تخفیف فضای خالی
+              می‌ساختند. هم‌ترازی دکمهٔ پایین کارت‌ها با `mt-auto` و
+              `h-full` حفظ می‌شود. */}
+          {product.category?.name && (
+            <div className="mb-1 line-clamp-1 text-[10px] font-bold text-brand-600 sm:text-xs">
+              {product.category.name}
+            </div>
+          )}
 
+          {/* ارتفاع حداقل دو خط برای نام، تا کارت‌های تک‌خطی و دوخطی هم‌تراز
+              بمانند (با فاصله‌گذاری بزرگ‌تر متن هم متن روی بلوک بعد نمی‌افتد). */}
           <h3 className="line-clamp-2 min-h-10 text-sm font-black leading-5 text-ink transition-colors group-hover:text-brand-700 sm:min-h-12 sm:text-base sm:leading-6">
             {product.name}
           </h3>
 
-          <div className="mt-1 min-h-8 sm:min-h-10">
-            {product.short_description && (
-              <p className="line-clamp-2 text-[10px] leading-4 text-muted sm:text-xs sm:leading-5">
-                {product.short_description}
-              </p>
-            )}
-          </div>
+          {product.short_description && (
+            <p className="mt-1 line-clamp-2 text-[10px] leading-4 text-muted sm:text-xs sm:leading-5">
+              {product.short_description}
+            </p>
+          )}
 
-          {/* سایزهای موجود؛ ارتفاع رزرو شده تا کارت‌های بدون سایز هم‌تراز بمانند */}
-          <div className="mt-1 flex min-h-5 shrink-0 items-center sm:min-h-6">
-            <SizeChips chips={sizeChips.chips} extra={sizeChips.extra} />
-          </div>
+          {sizeChips.chips.length > 0 && (
+            <div className="mt-1 flex items-center">
+              <SizeChips chips={sizeChips.chips} extra={sizeChips.extra} />
+            </div>
+          )}
 
-          <div className="min-h-[68px] shrink-0 pt-1 sm:min-h-[76px]">
+          <div className="pt-1.5">
             <GridPrice product={product} vatPercent={vatPercent} />
           </div>
 
-          <div className="mt-2 flex min-h-5 shrink-0 flex-wrap items-center justify-between gap-1 text-[10px] sm:text-xs">
+          <div className="mt-1.5 flex min-h-4 shrink-0 flex-wrap items-center justify-between gap-1 text-[10px] sm:text-xs">
             {product.stock > 0 ? (
               <>
                 <span className="font-bold text-stock">
@@ -663,7 +670,7 @@ function GridCard({
           </div>
 
           <div className="mt-auto pt-2">
-            <div className="group/button flex min-h-11 items-center justify-between gap-2 rounded-xl bg-brand-100 px-2 py-2 transition-colors hover:bg-brand-600 sm:min-h-10 sm:px-3">
+            <div className="group/button flex min-h-11 items-center justify-between gap-2 rounded-xl bg-brand-100 px-2 py-1.5 transition-colors hover:bg-brand-600 sm:min-h-10 sm:px-3 sm:py-2">
               <span className="text-xs font-bold text-brand-700 transition-colors group-hover/button:text-white sm:text-sm">
                 مشاهده محصول
               </span>
@@ -680,7 +687,8 @@ function GridCard({
       {showWishlistButton && (
         <WishlistButton
           product={product}
-          className="absolute left-4 top-4 z-10 h-10 w-10 sm:left-6 sm:top-6 sm:h-9 sm:w-9"
+          size={14}
+          className="absolute left-2.5 top-2.5 z-10 h-8 w-8 sm:left-3 sm:top-3"
         />
       )}
 
@@ -690,9 +698,9 @@ function GridCard({
         onClick={onQuickView}
         aria-label={`نمایش سریع ${product.name}`}
         title="نمایش سریع"
-        className="absolute left-4 top-14 z-10 flex h-10 w-10 items-center justify-center rounded-xl border border-white bg-surface/90 text-muted-soft backdrop-blur-sm transition-all hover:border-brand-300 hover:text-brand-600 sm:left-6 sm:top-[68px] sm:h-9 sm:w-9"
+        className="absolute left-2.5 top-[52px] z-10 flex h-8 w-8 items-center justify-center rounded-lg border border-white bg-surface/90 text-muted-soft backdrop-blur-sm transition-all after:absolute after:-inset-1.5 after:content-[''] hover:border-brand-300 hover:text-brand-600 sm:left-3 sm:top-14"
       >
-        <Eye size={16} />
+        <Eye size={14} />
       </button>
     </article>
   );
@@ -760,7 +768,8 @@ function HomeCard({
         {showWishlistButton && (
           <WishlistButton
             product={product}
-            className="absolute left-2 top-2 z-10 h-10 w-10 sm:h-9 sm:w-9"
+            size={14}
+            className="absolute left-2 top-2 z-10 h-8 w-8"
           />
         )}
 
@@ -769,9 +778,9 @@ function HomeCard({
           onClick={onQuickView}
           aria-label={`نمایش سریع ${product.name}`}
           title="نمایش سریع"
-          className="absolute left-2 top-12 z-10 flex h-10 w-10 items-center justify-center rounded-xl border border-white bg-surface/90 text-muted-soft backdrop-blur-sm transition-all hover:border-brand-300 hover:text-brand-600 sm:top-14 sm:h-9 sm:w-9"
+          className="absolute left-2 top-[52px] z-10 flex h-8 w-8 items-center justify-center rounded-lg border border-white bg-surface/90 text-muted-soft backdrop-blur-sm transition-all after:absolute after:-inset-1.5 after:content-[''] hover:border-brand-300 hover:text-brand-600"
         >
-          <Eye size={15} />
+          <Eye size={13} />
         </button>
       </div>
 
@@ -904,7 +913,8 @@ function RailCard({
       {showWishlistButton && (
         <WishlistButton
           product={product}
-          className="absolute left-2 top-2 z-10 h-10 w-10"
+          size={14}
+          className="absolute left-2 top-2 z-10 h-8 w-8"
         />
       )}
 
@@ -913,9 +923,9 @@ function RailCard({
         onClick={onQuickView}
         aria-label={`نمایش سریع ${product.name}`}
         title="نمایش سریع"
-        className="absolute left-2 top-[46px] z-10 flex h-10 w-10 items-center justify-center rounded-xl border border-white bg-surface/90 text-muted-soft backdrop-blur-sm transition-all hover:border-brand-300 hover:text-brand-600"
+        className="absolute left-2 top-[52px] z-10 flex h-8 w-8 items-center justify-center rounded-lg border border-white bg-surface/90 text-muted-soft backdrop-blur-sm transition-all after:absolute after:-inset-1.5 after:content-[''] hover:border-brand-300 hover:text-brand-600"
       >
-        <Eye size={15} />
+        <Eye size={13} />
       </button>
 
       <Link to={`/product/${product.slug}`} className="mt-2 block">
