@@ -4060,7 +4060,7 @@ false) + cast/fillable در `Product`؛ `ProductController@listingQuery` کوئ�
 **اصلاح گزارش:** `UX-06` (alt بنر) و `UX-08` (safe-area) نادرست بودند
 (safe-area از قبل در `storefront-extras.css:287,711,719` بود و `BannerImage`
 از `bannerImageAlt` استفاده می‌کند)؛ `QuickViewModal` هم trap سادهٔ خودش را
-داشت. این‌ها در `UX_REVIEW.md` بخش ۰ تصحیح شدند.
+داشت. این‌ها در `UX_REVIEW.md` بخش ۱.۱ تصحیح شدند.
 
 **تأیید:** `npx tsc --noEmit` ۰ خطا · `npm run lint` ۰ خطا (۲۳۰ فایل) ·
 `npm run test` ۱۱۱ پاس (۱۸ فایل) · `npm run build` سبز (چانک اصلی
