@@ -16,6 +16,7 @@ import {
 
 import { useCart } from "../context/CartContext";
 import { useWishlist } from "../context/WishlistContext";
+import { useStoreSettings } from "../hooks/useStoreSettings";
 import type { WishlistProduct } from "../services/wishlist";
 import { getStorageUrl } from "../utils/images";
 import { calculateProductPrice } from "../utils/price";
@@ -113,6 +114,9 @@ function QuickViewModal({ product, onClose }: Props) {
   const wishlisted = isWishlisted(product.id);
   const maxQuantity = Math.max(1, Math.min(stock, 10));
   const image = images[activeImage] ?? images[0] ?? null;
+
+  /* تنظیمات «چه اطلاعاتی در نمایش سریع دیده شود» از پنل مدیران. */
+  const shared = useStoreSettings().product_card.quick_view;
 
   // قفل اسکرول پس‌زمینه + بستن با Esc + تمرکز اولیه روی دکمهٔ بستن.
   useEffect(() => {
@@ -255,7 +259,7 @@ function QuickViewModal({ product, onClose }: Props) {
                 </div>
               )}
 
-              {price.hasDiscount && (
+              {shared.discount_badge && price.hasDiscount && (
                 <span className="absolute right-2 top-2 rounded-lg bg-blush-100 px-2 py-1 text-xs font-black text-blush-600">
                   {price.discountPercent.toLocaleString("fa-IR")}٪ تخفیف
                 </span>
@@ -296,7 +300,7 @@ function QuickViewModal({ product, onClose }: Props) {
                 نمایش سریع
               </span>
 
-              {product.brand?.name && (
+              {shared.brand && product.brand?.name && (
                 <span className="rounded-full bg-cream px-2.5 py-1 text-[11px] font-bold text-ink-soft ring-1 ring-line">
                   {product.brand.name}
                 </span>
@@ -316,7 +320,7 @@ function QuickViewModal({ product, onClose }: Props) {
               {product.name}
             </h2>
 
-            {product.short_description && (
+            {shared.description && product.short_description && (
               <p className="mt-2 line-clamp-3 text-sm leading-6 text-muted">
                 {product.short_description}
               </p>
@@ -347,7 +351,7 @@ function QuickViewModal({ product, onClose }: Props) {
             </div>
 
             {/* سایز */}
-            {variants.length > 0 && (
+            {shared.sizes && variants.length > 0 && (
               <div className="mt-4">
                 <div className="mb-2 flex items-center justify-between gap-2">
                   <span className="text-xs font-bold text-ink-soft">
@@ -387,22 +391,24 @@ function QuickViewModal({ product, onClose }: Props) {
 
             {/* موجودی و تعداد */}
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-              <span
-                className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold ${
-                  inStock
-                    ? "bg-brand-50 text-stock"
-                    : "bg-blush-50 text-discount"
-                }`}
-              >
+              {shared.stock && (
                 <span
-                  className={`h-1.5 w-1.5 rounded-full ${
-                    inStock ? "bg-stock" : "bg-discount"
+                  className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold ${
+                    inStock
+                      ? "bg-brand-50 text-stock"
+                      : "bg-blush-50 text-discount"
                   }`}
-                />
-                {inStock
-                  ? `موجود در انبار (${stock.toLocaleString("fa-IR")} عدد)`
-                  : "ناموجود"}
-              </span>
+                >
+                  <span
+                    className={`h-1.5 w-1.5 rounded-full ${
+                      inStock ? "bg-stock" : "bg-discount"
+                    }`}
+                  />
+                  {inStock
+                    ? `موجود در انبار (${stock.toLocaleString("fa-IR")} عدد)`
+                    : "ناموجود"}
+                </span>
+              )}
 
               <div className="flex items-center gap-1 rounded-xl border border-line bg-surface p-1">
                 <button

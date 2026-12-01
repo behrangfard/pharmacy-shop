@@ -7,6 +7,199 @@ import { STORAGE_KEYS } from "../utils/storageKeys";
  * فوتر، صفحهٔ پرداخت و صفحهٔ محصولات از این مقادیر استفاده می‌کنند تا
  * اطلاعات تماس، هزینه ارسال و مالیات از پنل مدیران قابل ویرایش باشند.
  */
+/**
+ * تنظیمات «چه اطلاعاتی روی کارت محصول نمایش داده شود».
+ *
+ * سه محل نمایش، سه ست مستقل دارند: صفحهٔ محصولات (`grid`)، صفحهٔ اول (`home`)
+ * و ریل افقی (`rail`)؛ مودال نمایش سریع هم ست خودش را دارد. مقدار هر سوییچ
+ * `boolean` و برچسب دکمهٔ پایین کارت متن کوتاه است.
+ */
+export interface ProductCardGridSettings {
+  category: boolean;
+  description: boolean;
+  sizes: boolean;
+  price: boolean;
+  stock: boolean;
+  stock_count: boolean;
+  discount_badge: boolean;
+  wishlist: boolean;
+  quick_view: boolean;
+  cta_label: string;
+}
+
+export interface ProductCardHomeSettings {
+  badge: boolean;
+  description: boolean;
+  sizes: boolean;
+  price: boolean;
+  wishlist: boolean;
+  quick_view: boolean;
+  cta_label: string;
+}
+
+export interface ProductCardRailSettings {
+  discount_badge: boolean;
+  price: boolean;
+  stock: boolean;
+  wishlist: boolean;
+  quick_view: boolean;
+  cta_label: string;
+}
+
+export interface QuickViewSettings {
+  brand: boolean;
+  description: boolean;
+  sizes: boolean;
+  stock: boolean;
+  discount_badge: boolean;
+}
+
+export interface ProductCardSettings {
+  grid: ProductCardGridSettings;
+  home: ProductCardHomeSettings;
+  rail: ProductCardRailSettings;
+  quick_view: QuickViewSettings;
+}
+
+/** حداکثر طول برچسب دکمهٔ کارت (هم‌راستا با StoreSetting::PRODUCT_CARD_LABEL_MAX). */
+export const PRODUCT_CARD_LABEL_MAX = 40;
+
+/** پیش‌فرض‌ها = رفتار فعلی سایت، تا فعال‌شدن قابلیت ظاهر را عوض نکند. */
+export const DEFAULT_PRODUCT_CARD_SETTINGS: ProductCardSettings = {
+  grid: {
+    category: true,
+    description: true,
+    sizes: true,
+    price: true,
+    stock: true,
+    stock_count: true,
+    discount_badge: true,
+    wishlist: true,
+    quick_view: true,
+    cta_label: "مشاهده محصول",
+  },
+  home: {
+    badge: true,
+    description: true,
+    sizes: true,
+    price: true,
+    wishlist: true,
+    quick_view: true,
+    cta_label: "مشاهده محصول",
+  },
+  rail: {
+    discount_badge: true,
+    price: true,
+    stock: true,
+    wishlist: true,
+    quick_view: true,
+    cta_label: "مشاهده محصول",
+  },
+  quick_view: {
+    brand: true,
+    description: true,
+    sizes: true,
+    stock: true,
+    discount_badge: true,
+  },
+};
+
+/**
+ * تنظیمات کارت محصول را از پاسخ سرور یا کش قدیمی می‌سازد.
+ *
+ * هر کلید غایب/نامعتبر به پیش‌فرض خودش برمی‌گردد؛ پس کش قدیمیِ
+ * localStorage (بدون این کلید) رفتار قبلی سایت را حفظ می‌کند.
+ */
+export function normalizeProductCardSettings(raw: unknown): ProductCardSettings {
+  let value: unknown = raw;
+
+  if (typeof raw === "string") {
+    try {
+      value = JSON.parse(raw) as unknown;
+    } catch {
+      value = null;
+    }
+  }
+
+  const source = (
+    value && typeof value === "object" ? value : {}
+  ) as Record<string, unknown>;
+
+  const group = (name: string): Record<string, unknown> => {
+    const entry = source[name];
+    return entry && typeof entry === "object"
+      ? (entry as Record<string, unknown>)
+      : {};
+  };
+
+  const flag = (
+    saved: Record<string, unknown>,
+    key: string,
+    fallback: boolean,
+  ): boolean => {
+    const value = saved[key];
+
+    if (typeof value === "boolean") return value;
+    // سرور PHP ممکن است بولین را ۰/۱ بفرستد؛ هر دو را بپذیر.
+    if (value === 1 || value === "1") return true;
+    if (value === 0 || value === "0") return false;
+
+    return fallback;
+  };
+
+  const label = (
+    saved: Record<string, unknown>,
+    fallback: string,
+  ): string => {
+    const text = typeof saved.cta_label === "string" ? saved.cta_label.trim() : "";
+    return text !== "" ? text.slice(0, PRODUCT_CARD_LABEL_MAX) : fallback;
+  };
+
+  const grid = group("grid");
+  const home = group("home");
+  const rail = group("rail");
+  const quickView = group("quick_view");
+
+  return {
+    grid: {
+      category: flag(grid, "category", true),
+      description: flag(grid, "description", true),
+      sizes: flag(grid, "sizes", true),
+      price: flag(grid, "price", true),
+      stock: flag(grid, "stock", true),
+      stock_count: flag(grid, "stock_count", true),
+      discount_badge: flag(grid, "discount_badge", true),
+      wishlist: flag(grid, "wishlist", true),
+      quick_view: flag(grid, "quick_view", true),
+      cta_label: label(grid, DEFAULT_PRODUCT_CARD_SETTINGS.grid.cta_label),
+    },
+    home: {
+      badge: flag(home, "badge", true),
+      description: flag(home, "description", true),
+      sizes: flag(home, "sizes", true),
+      price: flag(home, "price", true),
+      wishlist: flag(home, "wishlist", true),
+      quick_view: flag(home, "quick_view", true),
+      cta_label: label(home, DEFAULT_PRODUCT_CARD_SETTINGS.home.cta_label),
+    },
+    rail: {
+      discount_badge: flag(rail, "discount_badge", true),
+      price: flag(rail, "price", true),
+      stock: flag(rail, "stock", true),
+      wishlist: flag(rail, "wishlist", true),
+      quick_view: flag(rail, "quick_view", true),
+      cta_label: label(rail, DEFAULT_PRODUCT_CARD_SETTINGS.rail.cta_label),
+    },
+    quick_view: {
+      brand: flag(quickView, "brand", true),
+      description: flag(quickView, "description", true),
+      sizes: flag(quickView, "sizes", true),
+      stock: flag(quickView, "stock", true),
+      discount_badge: flag(quickView, "discount_badge", true),
+    },
+  };
+}
+
 export interface StorefrontSettings {
   store_name: string;
   store_slogan: string;
@@ -42,6 +235,11 @@ export interface StorefrontSettings {
    * (بدون عکس) نمایش داده شود.
    */
   home_category_cards: Record<string, string>;
+  /**
+   * تنظیمات نمایش اطلاعات کارت محصول به تفکیک محل نمایش. با
+   * `normalizeProductCardSettings` پر می‌شود تا کش قدیمی هم بی‌خطر باشد.
+   */
+  product_card: ProductCardSettings;
 }
 
 export const DEFAULT_STOREFRONT_SETTINGS: StorefrontSettings = {
@@ -68,6 +266,7 @@ export const DEFAULT_STOREFRONT_SETTINGS: StorefrontSettings = {
   // تا پیش از رسیدن پاسخ سرور، رفتار قبلی (فعال بودن آنلاین) حفظ می‌شود.
   payment_online_enabled: true,
   home_category_cards: {},
+  product_card: DEFAULT_PRODUCT_CARD_SETTINGS,
 };
 
 interface SettingsCache {
@@ -152,6 +351,7 @@ function normalize(raw: unknown): StorefrontSettings {
     // فقط `false` صریح یعنی خاموش؛ کش قدیمی بدون این کلید رفتار قبلی را دارد.
     payment_online_enabled: source.payment_online_enabled !== false,
     home_category_cards: cardImages,
+    product_card: normalizeProductCardSettings(source.product_card),
   };
 }
 

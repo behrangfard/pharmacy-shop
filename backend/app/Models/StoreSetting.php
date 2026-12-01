@@ -38,6 +38,66 @@ class StoreSetting extends Model
     public const SHIPPING_PAGE_NOTES_MAX = 10;
 
     /**
+     * کلید تنظیمات «چه اطلاعاتی روی کارت محصول نمایش داده شود» (JSON).
+     *
+     * فقط ساختار شناخته‌شدهٔ PRODUCT_CARD_DEFAULTS ذخیره/خوانده می‌شود؛ کلید
+     * ناشناخته یا مقدار خراب نادیده گرفته می‌شود تا تنظیمات دست‌کاری‌شده
+     * ظاهر فروشگاه را نشکند.
+     */
+    public const PRODUCT_CARD_SETTINGS_KEY = 'product_card_settings';
+
+    /** بیشینهٔ طول برچسب دکمهٔ پایین کارت محصول. */
+    public const PRODUCT_CARD_LABEL_MAX = 40;
+
+    /**
+     * ساختار مجاز و پیش‌فرض تنظیمات کارت محصول، به تفکیک محل نمایش:
+     * `grid` (صفحهٔ محصولات)، `home` (صفحهٔ اول)، `rail` (ریل افقی) و
+     * `quick_view` (مودال نمایش سریع).
+     *
+     * پیش‌فرض‌ها همان رفتار امروز سایت‌اند تا اضافه‌شدن این قابلیت هیچ تغییری
+     * در ظاهر فروشگاه ایجاد نکند و مدیر خودش موارد اضافی را خاموش کند.
+     * کلیدهای رشته‌ای برچسب دکمه‌اند و بقیه سوییچ روشن/خاموش.
+     */
+    public const PRODUCT_CARD_DEFAULTS = [
+        'grid' => [
+            'category' => true,
+            'description' => true,
+            'sizes' => true,
+            'price' => true,
+            'stock' => true,
+            'stock_count' => true,
+            'discount_badge' => true,
+            'wishlist' => true,
+            'quick_view' => true,
+            'cta_label' => 'مشاهده محصول',
+        ],
+        'home' => [
+            'badge' => true,
+            'description' => true,
+            'sizes' => true,
+            'price' => true,
+            'wishlist' => true,
+            'quick_view' => true,
+            'cta_label' => 'مشاهده محصول',
+        ],
+        'rail' => [
+            'discount_badge' => true,
+            'price' => true,
+            'stock' => true,
+            'wishlist' => true,
+            'quick_view' => true,
+            'cta_label' => 'مشاهده محصول',
+        ],
+        'quick_view' => [
+            'brand' => true,
+            'description' => true,
+            'sizes' => true,
+            'stock' => true,
+            'discount_badge' => true,
+        ],
+    ];
+
+    /**
      * مقادیر پیش‌فرض تنظیمات فروشگاه.
      * پنل مدیران فقط همین کلیدها را می‌تواند ویرایش کند.
      */
@@ -376,6 +436,89 @@ class StoreSetting extends Model
     public static function forgetCache(): void
     {
         Cache::forget(self::CACHE_KEY);
+    }
+
+    /**
+     * تنظیمات نمایش اطلاعات کارت محصول با اعمال پیش‌فرض‌ها.
+     *
+     * @return array<string, array<string, bool|string>>
+     */
+    public static function productCardSettings(): array
+    {
+        return static::normalizeProductCardSettings(
+            (string) (static::getValue(self::PRODUCT_CARD_SETTINGS_KEY) ?? '')
+        );
+    }
+
+    /**
+     * ذخیرهٔ تنظیمات کارت محصول از پنل مدیران.
+     *
+     * فقط کلیدهای شناخته‌شده پذیرفته می‌شوند، سوییچ‌ها به بولین واقعی و
+     * برچسب‌ها به متن کوتاه تبدیل می‌شوند و در پایان کش تنظیمات عمومی پاک
+     * می‌شود تا سایت بلافاصله ظاهر تازه را ببیند.
+     *
+     * @param array<string, mixed> $input
+     * @return array<string, array<string, bool|string>>
+     */
+    public static function saveProductCardSettings(array $input): array
+    {
+        $clean = static::normalizeProductCardSettings(
+            json_encode($input, JSON_UNESCAPED_UNICODE) ?: ''
+        );
+
+        static::setValue(
+            self::PRODUCT_CARD_SETTINGS_KEY,
+            json_encode($clean, JSON_UNESCAPED_UNICODE) ?: '{}'
+        );
+
+        static::forgetCache();
+
+        return $clean;
+    }
+
+    /**
+     * @return array<string, array<string, bool|string>>
+     */
+    private static function normalizeProductCardSettings(string $raw): array
+    {
+        $decoded = [];
+
+        if (trim($raw) !== '') {
+            try {
+                $value = json_decode($raw, true, 8, JSON_THROW_ON_ERROR);
+                $decoded = is_array($value) ? $value : [];
+            } catch (\JsonException) {
+                $decoded = [];
+            }
+        }
+
+        $result = [];
+
+        foreach (self::PRODUCT_CARD_DEFAULTS as $group => $fields) {
+            $saved = is_array($decoded[$group] ?? null) ? $decoded[$group] : [];
+            $result[$group] = [];
+
+            foreach ($fields as $field => $default) {
+                if (is_string($default)) {
+                    $label = trim((string) ($saved[$field] ?? ''));
+                    $result[$group][$field] = $label !== ''
+                        ? mb_substr($label, 0, self::PRODUCT_CARD_LABEL_MAX)
+                        : $default;
+
+                    continue;
+                }
+
+                $result[$group][$field] = array_key_exists($field, $saved)
+                    ? (filter_var(
+                        $saved[$field],
+                        FILTER_VALIDATE_BOOLEAN,
+                        FILTER_NULL_ON_FAILURE
+                    ) ?? $default)
+                    : $default;
+            }
+        }
+
+        return $result;
     }
 }
 

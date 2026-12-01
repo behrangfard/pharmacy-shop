@@ -68,6 +68,14 @@ class StoreSettingController extends Controller
                  * نخورد. اعتبارسنجی نهایی همیشه سمت سرور است.
                  */
                 'payment_online_enabled' => config('payment.mode') !== 'disabled',
+
+                /*
+                 * تنظیمات «چه اطلاعاتی روی کارت محصول نمایش داده شود»، به
+                 * تفکیک صفحهٔ محصولات (grid)، صفحهٔ اول (home)، ریل افقی
+                 * (rail) و مودال نمایش سریع (quick_view). پیش‌فرض‌ها همان
+                 * رفتار قبلی سایت‌اند.
+                 */
+                'product_card' => StoreSetting::productCardSettings(),
             ],
         ]);
     }

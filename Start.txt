@@ -4574,4 +4574,27 @@ Nginx/PHP/MySQL، کران `schedule:run`، بکاپ روزانهٔ رمزنگا
 - **تلهٔ ابزاری دیگر:** در این محیط `HTTP_PROXY/HTTPS_PROXY` روی `127.0.0.1:12334`
   ست است؛ بنابراین `curl` به localhost خطای ۵۰۲ می‌دهد. برای تست لوکال از
   `curl.exe --noproxy '*'` استفاده شود. (خود `php -S` روی ۸۰۰۰ سالم است.)
+- **اطلاعات کارت محصول از پنل (۱.۳۴) — فاز ۱ کامل:** مالک بدون کدنویسی تعیین
+  می‌کند روی کارت محصول چه اطلاعاتی دیده شود (دسته‌بندی، توضیح کوتاه، چیپ سایز،
+  قیمت، وضعیت موجودی، تعداد موجودی، بج تخفیف، قلب علاقه‌مندی، دکمهٔ نمایش سریع)
+  و متن دکمهٔ پایین کارت را عوض می‌کند. چهار محل جدا: `grid` (صفحهٔ محصولات)،
+  `home` (صفحهٔ اصلی)، `rail` (کاروسل افقی) و `quick_view` (پنجرهٔ نمایش سریع).
+  - بک‌اند: `StoreSetting::PRODUCT_CARD_*` + `productCardSettings()`/
+    `saveProductCardSettings()`، بلوک `product_card` در `GET /store-settings` و
+    مسیرهای `GET/PUT /api/v1/admin/settings/product-card`
+    (`AdminProductCardController`، مجوز `settings.manage`). تست:
+    `tests/Feature/ProductCardSettingsTest.php` (۵ تست).
+  - فرانت: `services/storeSettings.ts` (تایپ‌ها + `normalizeProductCardSettings`
+    + تست `storeSettings.test.ts`)، رندر شرطی در `components/ProductCard.tsx`
+    (سه variant) و `components/QuickViewModal.tsx`، پنل:
+    `components/admin/product-card/AdminProductCardSettings.tsx` که داخل صفحهٔ
+    «تنظیمات فروشگاه» رندر می‌شود (سایدبار/مسیر جدید لازم نشد).
+  - نکته: پیش‌فرض همهٔ فلگ‌ها روشن است، پس تا مالک سوییچی را خاموش نکند ظاهر سایت
+    عوض نمی‌شود. `validated()` لاراول کلیدهای فرزندِ بدون قاعده را حذف می‌کند؛
+    کنترلر از `$request->only([...])` استفاده می‌کند و whitelist در مدل است.
+  - تأیید: `php artisan test` = ۶۴۱ پاس، `npx tsc --noEmit`، `npm run lint`
+    (۰ خطا)، `npm run test` و `npm run build` سبز.
+  - **باقی‌مانده (فاز ۲):** عنوان/زیرعنوان اختصاصی هر محصول روی کارت — ستون‌های
+    `products.card_title`/`card_subtitle` + فیلد در `AdminProductForm`؛ در
+    `TECHNICAL_GUIDE.md` بخش ۱۴ ردیف ۱۶ ثبت شد.
 

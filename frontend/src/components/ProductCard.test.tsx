@@ -19,9 +19,20 @@ vi.mock("../context/WishlistContext", () => ({
   useWishlist: () => ({ isWishlisted: () => false, toggle: vi.fn() }),
 }));
 
-vi.mock("../hooks/useStoreSettings", () => ({
-  useStoreSettings: () => ({ vat_enabled: false, vat_percent: 0 }),
-}));
+vi.mock("../hooks/useStoreSettings", async () => {
+  // تنظیمات پیش‌فرض کارت محصول: همهٔ بلوک‌ها روشن‌اند (رفتار فعلی سایت).
+  const { DEFAULT_PRODUCT_CARD_SETTINGS } = await import(
+    "../services/storeSettings"
+  );
+
+  return {
+    useStoreSettings: () => ({
+      vat_enabled: false,
+      vat_percent: 0,
+      product_card: DEFAULT_PRODUCT_CARD_SETTINGS,
+    }),
+  };
+});
 
 vi.mock("./QuickViewModal", () => ({
   default: () => null,

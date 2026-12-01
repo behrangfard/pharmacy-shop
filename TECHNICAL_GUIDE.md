@@ -548,7 +548,7 @@ php artisan view:cache
 | `popups` | کمپین پاپ‌آپ: محتوا (عنوان/توضیح/تصویر/CTA/کد تخفیف)، ظاهر (`theme`, `layout`, `image_position`)، هدف‌گیری (`display_pages`, `devices`)، زمان‌بندی (`starts_at`, `ends_at`, `countdown_to`)، قواعد نمایش (`delay_seconds`, `auto_close_seconds`, `frequency`, `close_on_backdrop`, `show_close`)، `is_active`, `sort_order` |
 | `trust_badges` | نمادها و مجوزها (اینماد، ساماندهی، …) برای فوتر |
 | `contact_channels` | کانال‌های ارتباطی فروشگاه: `key` یکتای `telegram`/`whatsapp`/`bale`/`eitaa`/`instagram`، `title`، `description`، `join_url`/`join_label` (عضویت در کانال)، `chat_url`/`chat_label` (ارسال پیام)، `sort_order`، `is_active` |
-| `store_settings` | تنظیمات کلید/مقدار فروشگاه (تماس، مالیات، ارسال، هدر/فوتر، نوار پایین موبایل، صفحهٔ ارسال، …) — `StoreSetting::DEFAULTS` منبع پیش‌فرض‌هاست |
+| `store_settings` | تنظیمات کلید/مقدار فروشگاه (تماس، مالیات، ارسال، هدر/فوتر، نوار پایین موبایل، صفحهٔ ارسال، بلوک `product_card` برای اطلاعات کارت محصول، …) — `StoreSetting::DEFAULTS` منبع پیش‌فرض‌هاست |
 
 **مقادیر مجاز پاپ‌آپ** (`App\Models\Popup`):
 صفحه‌ها `home|products|product|cart|checkout`؛ تم `light|dark|brand`؛
@@ -715,6 +715,7 @@ php artisan view:cache
 | `channels` | ۳ | `AdminContactChannelController` | فهرست پنج کانال ثابت، ذخیره و تغییر وضعیت (نیازمند `channels.manage`) |
 | `header-footer` | ۳ | `HeaderFooterController` | خواندن/ذخیرهٔ تنظیمات + بارگذاری لوگوی دکمهٔ شناور نوار پایین (`POST /header-footer/mobile-logo`) |
 | `settings` | ۲ | `AdminStoreSettingController` | خواندن/ذخیرهٔ `store_settings` |
+| `settings/product-card` | ۲ | `AdminProductCardController` | خواندن/ذخیرهٔ بلوک `product_card` تنظیمات (چه اطلاعاتی روی کارت محصول دیده شود + متن دکمه) — نیازمند `settings.manage` |
 | `shipping` | ۲۷ | `AdminShippingController` | روش‌ها، مناطق، قوانین، مرسوله‌ها، استعلام هزینه، صفحهٔ ارسال، تاریخچه |
 | `accounting` | ۲۲ | `AdminAccountingController`, `AdminSupplierController`, `AdminPurchaseInvoiceController`, `AdminExpenseController`, `AdminChequeController` | نمای کلی، گزارش، تأمین‌کننده، فاکتور خرید، هزینه، چک |
 | `messaging` | ۱۷ | `AdminMessagingController`, `AdminMessagingContactController` | ارسال پیام، تنظیمات، قالب وضعیت سفارش، تبریک تولد، مخاطبان/گروه‌ها/ایمپورت |
@@ -816,6 +817,16 @@ php artisan view:cache
 - مبالغ سفارش: `subtotal` از اقلام، `discount` از کد تخفیف، `shipping_cost`
   از قواعد ارسال، مالیات بر اساس تنظیمات فروشگاه و `is_taxable` محصول، و
   `total` نهایی — همه در سمت سرور محاسبه می‌شوند (قیمت فرانت اعتماد نمی‌شود).
+- **اطلاعات کارت محصول از پنل (۱.۳۴):** چه اطلاعاتی روی کارت دیده شود (دسته،
+  توضیح، سایز، قیمت، موجودی، تعداد موجودی، بج تخفیف، قلب، نمایش سریع) و متن
+  دکمهٔ پایین کارت، در `store_settings` زیر کلید `product_card` ذخیره می‌شود
+  (`StoreSetting::PRODUCT_CARD_DEFAULTS` با چهار گروه `grid`/`home`/`rail`/
+  `quick_view`، متن دکمه حداکثر ۴۰ کاراکتر و خالی = «مشاهده محصول»). خواندن در
+  سایت از `GET /store-settings` → `useStoreSettings().product_card` و رندر
+  شرطی در `ProductCard` (هر سه variant) و `QuickViewModal`؛ نوشتن با
+  `PUT /admin/settings/product-card` (`settings.manage`). پیش‌فرض همهٔ فلگ‌ها
+  روشن است، پس استقرار رفتار سایت را عوض نمی‌کند. تست‌ها:
+  `ProductCardSettingsTest` (بک‌اند) و `storeSettings.test.ts` (فرانت).
 - **نمایش ارزش افزوده روی کارت محصول:** `ProductCard` درصد را از
   `GET /store-settings` (`vat_enabled`/`vat_percent`) با هوک `useStoreSettings`
   می‌خواند و فقط برای کالاهای `is_taxable` خط «ارزش افزوده (٪): مبلغ» را زیر
@@ -1659,6 +1670,7 @@ php artisan view:cache
 | ۱۳ | بدون CAPTCHA در احراز هویت | rate limit (۱۵/دقیقه per IP) و قفل حساب (۵ تلاش ناموفق/۱۵ دقیقه) اضافه شده؛ هنوز CAPTCHA یا محافظت لایهٔ CDN نیست | افزودن CAPTCHA فقط در صورت مشاهدهٔ حملهٔ واقعی |
 | ۱۴ | محدودیت‌های سفارش مهمان | مهمان با شناسهٔ مرورگر سفارش خودش را می‌بیند، فاکتور می‌گیرد و سفارش پرداخت‌نشده را لغو می‌کند؛ مرجوعی و پرداخت آنلاین همچنان فقط برای حساب کاربر است. بازیابی دسترسی با پاک‌شدن `localStorage` حل شد (**۱.۱۱**): `POST /orders/recover` با «شماره سفارش + کد پیگیری» شناسهٔ مرورگر قبلی را برمی‌گرداند. **نردبان ساخت حساب (۱.۱۹):** بعد از ثبت سفارش و در `/track-order` کارت «با همین شماره حساب بسازید» نمایش داده می‌شود و `/register?phone=...` فرم را پیش‌پر می‌کند؛ اتصال خودکار سفارش‌های قبلی به حساب جدید عمداً انجام نمی‌شود چون تأیید مالکیت شماره (OTP) وجود ندارد | افزودن تأیید شماره با OTP تا بتوان سفارش‌های مهمان همان شماره را پس از ثبت‌نام به حساب وصل کرد |
 | ۱۵ | هگز دستی در بقیهٔ صفحات پنل | **بخشی انجام شد (۱.۳۲):** `AdminBanners`، `AdminStories`، `AdminPopups`، `AdminContent` و `AdminPermissionGuard` کاملاً توکنی شدند. باقی‌مانده (تعداد خطوط دارای هگز): `AdminProductForm` ۱۳۲، `dashboardStyles` ۱۲۰، `AdminCustomers` ۱۱۲، `AdminMessaging` ۹۹، `AdminAdmins` ۸۲، `AdminLayout` ۷۲، `accountingUi` ۵۵، `AdminProductImportDialog` ۵۵، `AdminOrders` ۵۳، `AdminCustomerDetail` ۴۰، `AdminProductReviews` ۳۶، `AdminMessagingContactsCard` ۳۵، `AdminWishlist` ۳۳، `AdminProducts` ۳۰، `AdminDashboard` ۲۸ | همان الگوی ۱.۳۲: کلاس‌های `brand-*/cream/line/ink/muted/gold/stock/discount` و `var(--color-*)`؛ رنگ‌های انتخاب کاربر (پالت متن بنر و ادیتور) عمداً هگز می‌مانند |
+| ۱۶ | متن اختصاصی کارت هر محصول (فاز ۲) | مرحلهٔ یکِ «اطلاعات کارت محصول» انجام شد (۱.۳۴): نمایش/عدم‌نمایش هر بلوک + متن دکمه از پنل. هنوز هر محصول نمی‌تواند عنوان/زیرعنوان اختصاصی روی کارت داشته باشد | افزودن ستون‌های `products.card_title` و `card_subtitle` (nullable) + فیلد در `AdminProductForm` + استفاده در `ProductCard` با فالبک به `name`/`short_description` |
 | ۱۶ | بلاکر اجرای تست فرانت | **رفع شد (تأیید ۲۰۲۶-۱۲-۰۱):** با همان جفت نسخهٔ Vitest **5.1.0** + Vite **8.3.0** کل مجموعه اجرا می‌شود (`npm run test` → ۱۱۳ تست در ۱۹ فایل، همه پاس) و نیازی به بازگشت/ارتقای نسخه نیست. اگر خطای `Vitest failed to find the current suite` برگشت، اول `src/test/setup.ts` و ترتیب ایمپورت آن را بررسی کن | — |
 | ۱۷ | پاک‌سازی لوگوی نوار پایین (۱.۵۶) | پوشهٔ `mobile-nav` در نقشهٔ `prune.directories` نیست، چون مسیر فایل در *مقدار* جدول `store_settings` ذخیره می‌شود و `media:prune` فقط ستون‌های جدول‌ها را تطبیق می‌دهد؛ هنگام تعویض یا حذف لوگو خودِ `HeaderFooterController` فایل قبلی را پاک می‌کند، ولی فایلی که مدیر بارگذاری کند و فرم را ذخیره نکند یتیم می‌ماند | اگر پوشه مهم شد، به `PruneMedia` حالت «کلیدهای `store_settings`» اضافه شود؛ یا آپلود لوگو هم مثل بنرها با «حذف آپلود یتیم» همراه شود |
 | ۱۸ | پاک‌سازی تصاویر کارت دسته (۱.۶۰) | پوشهٔ `category-cards` همان وضع `mobile-nav` را دارد: مسیر در مقدار کلید `home_category_cards` جدول `store_settings` است و در `media:prune` نیست؛ `AdminHomeCategoryCardController` فایل قبلی را هنگام تعویض/حذف پاک می‌کند ولی آپلودِ ذخیره‌نشده (بستن تب پیش از آپلود کامل) یتیم می‌ماند | همان راه‌حل بند ۱۷ (حالت «کلیدهای `store_settings`» در کامند یا حذف آپلود یتیم در پنل) |

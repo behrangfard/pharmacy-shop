@@ -7,6 +7,11 @@ import QuickViewModal from "./QuickViewModal";
 import { useWishlist } from "../context/WishlistContext";
 import { useStoreSettings } from "../hooks/useStoreSettings";
 import type { WishlistProduct } from "../services/wishlist";
+import type {
+  ProductCardGridSettings,
+  ProductCardHomeSettings,
+  ProductCardRailSettings,
+} from "../services/storeSettings";
 import { getStorageUrl } from "../utils/images";
 import { calculateProductPrice, calculateVatAmount } from "../utils/price";
 
@@ -564,10 +569,13 @@ function GridCard({
   showWishlistButton,
   onQuickView,
   vatPercent,
+  card,
 }: Props & {
   showWishlistButton: boolean;
   onQuickView: () => void;
   vatPercent: number;
+  /** تنظیمات «چه اطلاعاتی روی کارت صفحهٔ محصولات دیده شود» (پنل مدیران). */
+  card: ProductCardGridSettings;
 }) {
   const imageUrl = productCardImageUrl(product);
   const hoverImageUrl = productCardHoverImageUrl(product);
@@ -610,7 +618,7 @@ function GridCard({
                 imageClassName="absolute inset-0 h-full w-full object-contain p-2 transition-[opacity,transform] duration-500 ease-out group-hover/image:scale-[1.03] motion-reduce:transition-none sm:p-3"
               />
 
-              {Number(product.discount_percent ?? 0) > 0 && (
+              {card.discount_badge && Number(product.discount_percent ?? 0) > 0 && (
                 <div className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-lg bg-discount px-2 py-1 text-[10px] font-black text-white shadow-sm sm:right-3 sm:top-3 sm:gap-1.5 sm:px-3 sm:py-1.5 sm:text-xs">
                   <Tag size={12} />
                   {Number(product.discount_percent)}٪ تخفیف
@@ -632,7 +640,7 @@ function GridCard({
               رزروشدهٔ قبلی روی کارت‌های بدون توضیح/سایز/تخفیف فضای خالی
               می‌ساختند. هم‌ترازی دکمهٔ پایین کارت‌ها با `mt-auto` و
               `h-full` حفظ می‌شود. */}
-          {product.category?.name && (
+          {card.category && product.category?.name && (
             <div className="mb-1 line-clamp-1 text-[10px] font-bold text-brand-600 sm:text-xs">
               {product.category.name}
             </div>
@@ -644,41 +652,45 @@ function GridCard({
             {product.name}
           </h3>
 
-          {product.short_description && (
+          {card.description && product.short_description && (
             <p className="mt-1 line-clamp-2 text-[10px] leading-4 text-muted sm:text-xs sm:leading-5">
               {product.short_description}
             </p>
           )}
 
-          {sizeChips.chips.length > 0 && (
+          {card.sizes && sizeChips.chips.length > 0 && (
             <div className="mt-1 flex items-center">
               <SizeChips chips={sizeChips.chips} extra={sizeChips.extra} />
             </div>
           )}
 
-          <div className="pt-1.5">
-            <GridPrice product={product} vatPercent={vatPercent} />
-          </div>
+          {card.price && (
+            <div className="pt-1.5">
+              <GridPrice product={product} vatPercent={vatPercent} />
+            </div>
+          )}
 
-          <div className="mt-1.5 flex min-h-4 shrink-0 flex-wrap items-center justify-between gap-1 text-[10px] sm:text-xs">
-            {product.stock > 0 ? (
-              <>
-                <span className="font-bold text-stock">
-                  موجود در انبار
-                </span>
-                <span className="text-muted-soft">
-                  {product.stock.toLocaleString("fa-IR")} عدد
-                </span>
-              </>
-            ) : (
-              <span className="font-bold text-discount">فعلاً ناموجود</span>
-            )}
-          </div>
+          {card.stock && (
+            <div className="mt-1.5 flex min-h-4 shrink-0 flex-wrap items-center justify-between gap-1 text-[10px] sm:text-xs">
+              {product.stock > 0 ? (
+                <>
+                  <span className="font-bold text-stock">موجود در انبار</span>
+                  {card.stock_count && (
+                    <span className="text-muted-soft">
+                      {product.stock.toLocaleString("fa-IR")} عدد
+                    </span>
+                  )}
+                </>
+              ) : (
+                <span className="font-bold text-discount">فعلاً ناموجود</span>
+              )}
+            </div>
+          )}
 
           <div className="mt-auto pt-2">
             <div className="group/button flex min-h-11 items-center justify-between gap-2 rounded-xl bg-brand-100 px-2 py-1.5 transition-colors hover:bg-brand-600 sm:min-h-10 sm:px-3 sm:py-2">
               <span className="text-xs font-bold text-brand-700 transition-colors group-hover/button:text-white sm:text-sm">
-                مشاهده محصول
+                {card.cta_label}
               </span>
               <ArrowLeft
                 size={15}
@@ -690,7 +702,7 @@ function GridCard({
       </div>
       </Link>
 
-      {showWishlistButton && (
+      {showWishlistButton && card.wishlist && (
         <WishlistButton
           product={product}
           size={14}
@@ -699,15 +711,17 @@ function GridCard({
       )}
 
       {/* نمایش سریع: مودال بدون ترک صفحهٔ فهرست */}
-      <button
-        type="button"
-        onClick={onQuickView}
-        aria-label={`نمایش سریع ${product.name}`}
-        title="نمایش سریع"
-        className="absolute left-2.5 top-[54px] z-10 flex h-8 w-8 items-center justify-center rounded-lg border border-white bg-surface/90 text-muted-soft backdrop-blur-sm transition-all after:absolute after:-inset-1.5 after:content-[''] hover:border-brand-300 hover:text-brand-600 sm:left-3 sm:top-14"
-      >
-        <Eye size={14} />
-      </button>
+      {card.quick_view && (
+        <button
+          type="button"
+          onClick={onQuickView}
+          aria-label={`نمایش سریع ${product.name}`}
+          title="نمایش سریع"
+          className="absolute left-2.5 top-[54px] z-10 flex h-8 w-8 items-center justify-center rounded-lg border border-white bg-surface/90 text-muted-soft backdrop-blur-sm transition-all after:absolute after:-inset-1.5 after:content-[''] hover:border-brand-300 hover:text-brand-600 sm:left-3 sm:top-14"
+        >
+          <Eye size={14} />
+        </button>
+      )}
     </article>
   );
 }
@@ -722,10 +736,13 @@ function HomeCard({
   showWishlistButton,
   onQuickView,
   vatPercent,
+  card,
 }: Props & {
   showWishlistButton: boolean;
   onQuickView: () => void;
   vatPercent: number;
+  /** تنظیمات «چه اطلاعاتی روی کارت صفحهٔ اول دیده شود» (پنل مدیران). */
+  card: ProductCardHomeSettings;
 }) {
   const imageUrl = productCardImageUrl(product);
   const hoverImageUrl = productCardHoverImageUrl(product);
@@ -771,7 +788,7 @@ function HomeCard({
         </Link>
 
         {/* دکمه‌ها بیرون از لینک‌اند تا button داخل a (HTML نامعتبر) نداشته باشیم */}
-        {showWishlistButton && (
+        {showWishlistButton && card.wishlist && (
           <WishlistButton
             product={product}
             size={14}
@@ -779,23 +796,27 @@ function HomeCard({
           />
         )}
 
-        <button
-          type="button"
-          onClick={onQuickView}
-          aria-label={`نمایش سریع ${product.name}`}
-          title="نمایش سریع"
-          className="absolute left-2 top-[52px] z-10 flex h-8 w-8 items-center justify-center rounded-lg border border-white bg-surface/90 text-muted-soft backdrop-blur-sm transition-all after:absolute after:-inset-1.5 after:content-[''] hover:border-brand-300 hover:text-brand-600"
-        >
-          <Eye size={13} />
-        </button>
+        {card.quick_view && (
+          <button
+            type="button"
+            onClick={onQuickView}
+            aria-label={`نمایش سریع ${product.name}`}
+            title="نمایش سریع"
+            className="absolute left-2 top-[52px] z-10 flex h-8 w-8 items-center justify-center rounded-lg border border-white bg-surface/90 text-muted-soft backdrop-blur-sm transition-all after:absolute after:-inset-1.5 after:content-[''] hover:border-brand-300 hover:text-brand-600"
+          >
+            <Eye size={13} />
+          </button>
+        )}
       </div>
 
-      <div className="mb-1.5 flex items-center gap-2 sm:mb-2">
-        <span className="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-bold text-brand-600 sm:px-2.5 sm:py-1 sm:text-xs">
-          <Sparkles size={11} />
-          انتخاب ویژه
-        </span>
-      </div>
+      {card.badge && (
+        <div className="mb-1.5 flex items-center gap-2 sm:mb-2">
+          <span className="inline-flex items-center gap-1 rounded-full bg-brand-50 px-2 py-0.5 text-[10px] font-bold text-brand-600 sm:px-2.5 sm:py-1 sm:text-xs">
+            <Sparkles size={11} />
+            انتخاب ویژه
+          </span>
+        </div>
+      )}
 
       <Link to={`/product/${product.slug}`} className="block">
         <h3
@@ -811,15 +832,21 @@ function HomeCard({
         </h3>
       </Link>
 
-      <p className="mt-1.5 min-h-8 break-words text-[11px] leading-4 text-muted line-clamp-2 sm:mt-2 sm:min-h-10 sm:text-sm sm:leading-5">
-        {product.short_description || "\u00a0"}
-      </p>
+      {card.description && (
+        <p className="mt-1.5 min-h-8 break-words text-[11px] leading-4 text-muted line-clamp-2 sm:mt-2 sm:min-h-10 sm:text-sm sm:leading-5">
+          {product.short_description || "\u00a0"}
+        </p>
+      )}
 
-      <div className="mt-1.5 flex min-h-5 shrink-0 items-center sm:mt-2 sm:min-h-6">
-        <SizeChips chips={sizeChips.chips} extra={sizeChips.extra} />
-      </div>
+      {card.sizes && (
+        <div className="mt-1.5 flex min-h-5 shrink-0 items-center sm:mt-2 sm:min-h-6">
+          <SizeChips chips={sizeChips.chips} extra={sizeChips.extra} />
+        </div>
+      )}
 
-      <HomePrice product={product} vatPercent={vatPercent} />
+      {card.price && (
+        <HomePrice product={product} vatPercent={vatPercent} />
+      )}
 
       <Link
         to={`/product/${product.slug}`}
@@ -835,7 +862,7 @@ function HomeCard({
         "
       >
         <span className="inline-flex w-full items-center justify-center gap-2">
-          مشاهده محصول
+          {card.cta_label}
           <ArrowLeft
             size={16}
             className="transition-transform duration-200 group-hover:-translate-x-1"
@@ -862,10 +889,13 @@ function RailCard({
   showWishlistButton,
   onQuickView,
   vatPercent,
+  card,
 }: Props & {
   showWishlistButton: boolean;
   onQuickView: () => void;
   vatPercent: number;
+  /** تنظیمات «چه اطلاعاتی روی کارت ریل افقی دیده شود» (پنل مدیران). */
+  card: ProductCardRailSettings;
 }) {
   const imageUrl = productCardImageUrl(product);
   const hoverImageUrl = productCardHoverImageUrl(product);
@@ -898,7 +928,7 @@ function RailCard({
             imageClassName="absolute inset-0 h-full w-full object-contain p-3 transition-[opacity,transform] duration-500 ease-out group-hover/image:scale-[1.03] motion-reduce:transition-none"
           />
 
-          {Number(product.discount_percent ?? 0) > 0 && (
+          {card.discount_badge && Number(product.discount_percent ?? 0) > 0 && (
             <div className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-lg bg-discount px-1.5 py-0.5 text-[10px] font-black text-white shadow-sm">
               <Tag size={11} />
               {Number(product.discount_percent)}٪ تخفیف
@@ -916,7 +946,7 @@ function RailCard({
       </Link>
 
       {/* دکمه‌ها بیرون از لینک‌اند تا button داخل a (HTML نامعتبر) نداشته باشیم */}
-      {showWishlistButton && (
+      {showWishlistButton && card.wishlist && (
         <WishlistButton
           product={product}
           size={14}
@@ -924,15 +954,17 @@ function RailCard({
         />
       )}
 
-      <button
-        type="button"
-        onClick={onQuickView}
-        aria-label={`نمایش سریع ${product.name}`}
-        title="نمایش سریع"
-        className="absolute left-2 top-[52px] z-10 flex h-8 w-8 items-center justify-center rounded-lg border border-white bg-surface/90 text-muted-soft backdrop-blur-sm transition-all after:absolute after:-inset-1.5 after:content-[''] hover:border-brand-300 hover:text-brand-600"
-      >
-        <Eye size={13} />
-      </button>
+      {card.quick_view && (
+        <button
+          type="button"
+          onClick={onQuickView}
+          aria-label={`نمایش سریع ${product.name}`}
+          title="نمایش سریع"
+          className="absolute left-2 top-[52px] z-10 flex h-8 w-8 items-center justify-center rounded-lg border border-white bg-surface/90 text-muted-soft backdrop-blur-sm transition-all after:absolute after:-inset-1.5 after:content-[''] hover:border-brand-300 hover:text-brand-600"
+        >
+          <Eye size={13} />
+        </button>
+      )}
 
       <Link to={`/product/${product.slug}`} className="mt-2 block">
         <h3 className="line-clamp-2 min-h-10 break-words text-sm font-black leading-5 text-ink transition-colors duration-200 group-hover:text-brand-700">
@@ -940,20 +972,24 @@ function RailCard({
         </h3>
       </Link>
 
-      <HomePrice product={product} vatPercent={vatPercent} showVat={false} compact />
+      {card.price && (
+        <HomePrice product={product} vatPercent={vatPercent} showVat={false} compact />
+      )}
 
-      <div className="mt-1 flex min-h-4 items-center justify-between gap-2 text-[10px] sm:text-xs">
-        {product.stock > 0 ? (
-          <>
-            <span className="font-bold text-stock">موجود در انبار</span>
-            <span className="text-muted-soft">
-              {product.stock.toLocaleString("fa-IR")} عدد
-            </span>
-          </>
-        ) : (
-          <span className="font-bold text-discount">فعلاً ناموجود</span>
-        )}
-      </div>
+      {card.stock && (
+        <div className="mt-1 flex min-h-4 items-center justify-between gap-2 text-[10px] sm:text-xs">
+          {product.stock > 0 ? (
+            <>
+              <span className="font-bold text-stock">موجود در انبار</span>
+              <span className="text-muted-soft">
+                {product.stock.toLocaleString("fa-IR")} عدد
+              </span>
+            </>
+          ) : (
+            <span className="font-bold text-discount">فعلاً ناموجود</span>
+          )}
+        </div>
+      )}
 
       <div className="mt-auto pt-3">
         <Link
@@ -965,7 +1001,7 @@ function RailCard({
           "
         >
           <span className="text-xs font-bold text-brand-700 transition-colors group-hover/button:text-white">
-            مشاهده محصول
+            {card.cta_label}
           </span>
           <ArrowLeft
             size={14}
@@ -996,7 +1032,7 @@ export default function ProductCard({
    * می‌کند)؛ اگر مالیات خاموش باشد یا درصد صفر باشد، خط ارزش افزوده روی کارت
    * نمایش داده نمی‌شود.
    */
-  const { vat_enabled, vat_percent } = useStoreSettings();
+  const { vat_enabled, vat_percent, product_card } = useStoreSettings();
   const vatPercent = vat_enabled
     ? Math.min(Math.max(Number(vat_percent) || 0, 0), 100)
     : 0;
@@ -1010,6 +1046,7 @@ export default function ProductCard({
           showWishlistButton={showWishlistButton}
           onQuickView={() => setQuickViewOpen(true)}
           vatPercent={vatPercent}
+          card={product_card.home}
         />
       ) : variant === "rail" ? (
         <RailCard
@@ -1018,6 +1055,7 @@ export default function ProductCard({
           showWishlistButton={showWishlistButton}
           onQuickView={() => setQuickViewOpen(true)}
           vatPercent={vatPercent}
+          card={product_card.rail}
         />
       ) : (
         <GridCard
@@ -1026,6 +1064,7 @@ export default function ProductCard({
           showWishlistButton={showWishlistButton}
           onQuickView={() => setQuickViewOpen(true)}
           vatPercent={vatPercent}
+          card={product_card.grid}
         />
       )}
 

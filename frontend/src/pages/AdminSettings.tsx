@@ -5,6 +5,7 @@ import {
   fetchStoreSettings,
   invalidateStoreSettingsCache,
 } from "../services/storeSettings";
+import AdminProductCardSettings from "../components/admin/product-card/AdminProductCardSettings";
 
 type SettingsForm = {
   store_name: string;
@@ -564,6 +565,8 @@ function AdminSettings() {
           </div>
         </form>
       )}
+
+      <AdminProductCardSettings />
     </div>
   );
 }

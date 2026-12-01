@@ -31,6 +31,7 @@ use App\Http\Controllers\Api\AdminReportController;
 use App\Http\Controllers\Api\AdminReturnRequestController;
 use App\Http\Controllers\Api\AdminSeoController;
 use App\Http\Controllers\Api\AdminShippingController;
+use App\Http\Controllers\Api\AdminProductCardController;
 use App\Http\Controllers\Api\AdminStoreSettingController;
 use App\Http\Controllers\Api\AdminStoryController;
 use App\Http\Controllers\Api\AdminSupplierController;
@@ -1044,6 +1045,16 @@ Route::prefix('v1')->group(function () {
                 ->group(function () {
                     Route::get('/settings', [AdminStoreSettingController::class, 'index']);
                     Route::put('/settings', [AdminStoreSettingController::class, 'update']);
+
+                    // تنظیمات «کارت محصول» (چه اطلاعاتی روی کارت نمایش داده شود)
+                    Route::get(
+                        '/settings/product-card',
+                        [AdminProductCardController::class, 'index']
+                    );
+                    Route::put(
+                        '/settings/product-card',
+                        [AdminProductCardController::class, 'update']
+                    );
 
                     // Header & Footer (هدر و فوتر سایت)
                     Route::get(
