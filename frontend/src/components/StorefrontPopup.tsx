@@ -14,6 +14,7 @@ import {
   type StorefrontPopupRecord,
 } from "../services/popups";
 import { getStorageUrl } from "../utils/images";
+import { useFocusTrap } from "../hooks/useFocusTrap";
 
 /**
  * نمایش پاپ‌آپ تبلیغاتی در فروشگاه.
@@ -251,10 +252,16 @@ function StorefrontPopup() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
+  /*
+   * فوکوس کیبورد داخل پاپ‌آپ می‌ماند؛ بدون این کار با Tab کاربر روی محتوای
+   * پشت پاپ‌آپ می‌چرخد.
+   */
+  const panelRef = useRef<HTMLDivElement>(null);
+  useFocusTrap(panelRef, open && popup !== null);
+
   if (!open || popup === null) {
     return null;
   }
-
   const countdown = remainingMs(popup.countdown_to, now);
   const isExternal = (href: string) =>
     /^(https?:)?\/\//i.test(href) || /^[a-z]+:/i.test(href);
@@ -290,9 +297,11 @@ function StorefrontPopup() {
       role="presentation"
     >
       <div
+        ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-label={popup.title || popup.badge || "پیشنهاد ویژه"}
+        tabIndex={-1}
         onClick={(event) => event.stopPropagation()}
         className={`relative w-full overflow-hidden shadow-2xl transition-all duration-200 ${
           LAYOUT_PANEL[popup.layout]

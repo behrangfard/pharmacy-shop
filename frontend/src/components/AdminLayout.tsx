@@ -38,6 +38,7 @@ import {
 } from "lucide-react";
 import { useAdminAuth } from "../context/AdminAuthContext";
 import AdminNotificationBell from "./AdminNotificationBell";
+import ConfirmActionHost from "./ConfirmActionHost";
 import { usePageMeta } from "../hooks/usePageMeta";
 import { NO_INDEX_ROBOTS, SITE_NAME } from "../utils/seo";
 import {
@@ -1912,6 +1913,9 @@ function AdminLayout() {
           <Outlet />
         </div>
       </main>
+
+      {/* میزبان دیالوگ تأیید سراسری پنل؛ جای window.confirm */}
+      <ConfirmActionHost />
 
       {searchOpen && (
         <div

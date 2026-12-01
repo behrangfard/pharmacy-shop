@@ -72,7 +72,7 @@ function renderContent(content: string) {
       return (
         <ul
           key={index}
-          className="my-5 list-disc space-y-2 pr-5 text-sm leading-8 text-ink-soft marker:text-brand-400"
+          className="my-5 list-disc space-y-2 pr-5 text-sm leading-8 text-ink-soft marker:text-brand-600"
         >
           {lines.map((line, lineIndex) => (
             <li key={lineIndex}>

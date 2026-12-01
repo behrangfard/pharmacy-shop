@@ -1,6 +1,7 @@
 import { FormEvent, useCallback, useEffect, useMemo, useState } from "react";
 
 import { adminApi } from "../services/api";
+import { confirmAction } from "../utils/confirmAction";
 import JalaliDatePicker from "../components/JalaliDatePicker";
 import {
   formatAdminDate,
@@ -221,7 +222,14 @@ function AdminCoupons() {
   }
 
   async function deleteCoupon(coupon: Coupon) {
-    if (!window.confirm(`کد تخفیف «${coupon.code}» حذف شود؟`)) {
+    const confirmed = await confirmAction({
+      title: `حذف کد تخفیف «${coupon.code}»`,
+      description: "این کد تخفیف از فهرست حذف می‌شود و دیگر قابل استفاده نیست.",
+      confirmLabel: "حذف کد",
+      tone: "danger",
+    });
+
+    if (!confirmed) {
       return;
     }
 

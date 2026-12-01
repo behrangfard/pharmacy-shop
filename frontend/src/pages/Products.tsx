@@ -1339,7 +1339,7 @@ function Products() {
 
               {!loading && !error && visibleProducts.length === 0 && (
                 <div className="rounded-3xl border border-line bg-surface px-6 py-16 text-center shadow-sm">
-                  <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-brand-100 text-brand-400">
+                  <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-brand-100 text-brand-600">
                     <Search size={30} />
                   </div>
 

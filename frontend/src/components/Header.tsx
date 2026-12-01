@@ -40,8 +40,10 @@ function Header() {
     // چسبان‌بودن (sticky) و لایهٔ z در Layout اعمال می‌شود، جایی که نوار
     // اطلاع‌رسانی بالای هدر قرار می‌گیرد؛ این‌جا فقط ظاهر هدر ساخته می‌شود.
     <header className="border-b border-line bg-surface/95 shadow-sm backdrop-blur-md">
-      <div className="mx-auto max-w-7xl px-3 py-3 sm:px-6 sm:py-4">
-        <div className="flex flex-wrap items-center justify-between gap-3 sm:gap-6">
+      {/* در موبایل پدینگ و فاصله‌ها فشرده‌تر است تا هدر کوتاه بماند؛
+          اندازهٔ لمسی آیکن‌ها با ارتفاع ۴۴px و حاشیهٔ منفی حفظ می‌شود. */}
+      <div className="mx-auto max-w-7xl px-3 py-2 sm:px-6 sm:py-4">
+        <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-6">
           {/* Logo */}
           <div className="order-1 flex w-full min-w-0 items-center justify-between gap-2 sm:w-auto">
             <div className="flex min-w-0 items-center gap-3">
@@ -65,18 +67,18 @@ function Header() {
             </div>
 
             {/* Mobile actions؛ منوی حساب کاربری آخرین آیتم و در لبهٔ چپ است. */}
-            <div className="flex shrink-0 items-center gap-2.5 sm:hidden">
+            <div className="flex shrink-0 items-center gap-0.5 sm:hidden">
               <ColorModeToggle />
 
               <Link
                 to="/wishlist"
-                className="relative flex shrink-0 items-center justify-center text-blush-400 transition-colors hover:text-plum-500"
+                className="relative -my-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-blush-500 transition-colors hover:text-plum-500"
                 aria-label="علاقه‌مندی‌ها"
               >
                 <Heart size={23} />
 
                 {wishlistCount > 0 && (
-                  <span className="absolute end-0 top-0 flex h-4 min-w-4 items-center justify-center rounded-full bg-blush-100 px-1 text-[10px] font-bold leading-none text-blush-600 ring-2 ring-surface">
+                  <span className="absolute end-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-blush-100 px-1 text-[10px] font-bold leading-none text-blush-600 ring-2 ring-surface">
                     {wishlistCount.toLocaleString("fa-IR")}
                   </span>
                 )}
@@ -84,13 +86,13 @@ function Header() {
 
               <Link
                 to="/cart"
-                className="relative flex shrink-0 items-center justify-center text-brand-600 transition-colors hover:text-plum-500"
+                className="relative -my-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-brand-600 transition-colors hover:text-plum-500"
                 aria-label="سبد خرید"
               >
                 <ShoppingCart size={25} />
 
                 {cartCount > 0 && (
-                  <span className="absolute end-0 top-0 flex h-4 min-w-4 items-center justify-center rounded-full bg-plum-200 px-1 text-[10px] font-bold leading-none text-plum-700 ring-2 ring-surface">
+                  <span className="absolute end-0.5 top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-plum-200 px-1 text-[10px] font-bold leading-none text-plum-700 ring-2 ring-surface">
                     {cartCount.toLocaleString("fa-IR")}
                   </span>
                 )}
@@ -108,7 +110,7 @@ function Header() {
                   type="button"
                   onClick={handleLogin}
                   aria-label="ورود"
-                  className="flex shrink-0 items-center justify-center text-ink-soft transition-colors hover:text-plum-500"
+                  className="-my-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-ink-soft transition-colors hover:text-plum-500"
                 >
                   <User size={22} />
                 </button>

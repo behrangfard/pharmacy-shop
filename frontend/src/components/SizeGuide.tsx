@@ -213,7 +213,7 @@ export function SizeGuideContent({
       {/* نکته‌های عمومی */}
       <section className="mt-6 rounded-2xl bg-brand-50 p-4 sm:p-5">
         <h3 className="flex items-center gap-2 text-base font-black text-ink">
-          <Check size={18} className="text-brand-400" aria-hidden="true" />
+          <Check size={18} className="text-brand-600" aria-hidden="true" />
           قبل از سفارش این‌ها را در نظر بگیرید
         </h3>
 
@@ -225,7 +225,7 @@ export function SizeGuideContent({
             >
               <Check
                 size={14}
-                className="mt-1.5 shrink-0 text-brand-400"
+                className="mt-1.5 shrink-0 text-brand-600"
                 aria-hidden="true"
               />
               <span>{tip}</span>

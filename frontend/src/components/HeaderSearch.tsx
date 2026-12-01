@@ -294,13 +294,14 @@ function HeaderSearch({
           autoComplete="off"
           className="
             w-full rounded-2xl border border-line-soft
-            bg-cream py-3 pl-10 pr-12
+            bg-cream py-2.5 pl-10 pr-12
             text-sm text-ink
             outline-none transition-all
             placeholder:text-muted-soft
             focus:border-brand-400
             focus:bg-surface
             focus:ring-4 focus:ring-brand-500/10
+            sm:py-3
             [&::-webkit-search-cancel-button]:hidden
           "
         />

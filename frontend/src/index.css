@@ -22,7 +22,7 @@
    کنتراست روی پس‌زمینهٔ سفید:
      brand-600 ۵.۱ · brand-700 ۸.۱ · ink ۱۰.۹
      muted ۵.۹ · muted-soft ۵.۰ · save ۵.۷ · stock ۵.۰ · discount ۵.۲
-     brand-550 ۵.۱ · gold ۴.۵ · info ۵.۱
+     brand-550 ۵.۱ · gold ۵.۶ · info ۵.۱
    توکن‌های سطح (brand-75/250، cream، cream-deep، line، line-soft، line-strong)
    فقط برای پس‌زمینه و خط‌اند و متن نیستند.
 ================================================== */
@@ -89,7 +89,9 @@
   --color-info-200: #c8d8e6;
   --color-gold-50: #fbf4e4;
   --color-gold-100: #f5e8c8;
-  --color-gold: #96702c;
+  /* طلایی متن/آیکن: #96702c روی کرم کنتراست ۴.۲۸ داشت و AA را رد می‌کرد؛
+     #8a5f18 روی کرم ۵.۳۷ و روی سفید ۵.۶۳ است (هم‌رنگ theme-preview.css). */
+  --color-gold: #8a5f18;
 
   /* شعاع گوشه‌ها */
   --radius-card: 1.5rem;

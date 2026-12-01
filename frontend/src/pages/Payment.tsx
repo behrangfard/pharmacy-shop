@@ -397,7 +397,7 @@ function Payment() {
                           ? `- ${formatPrice(discount)}`
                           : "بدون تخفیف"}
                       </p>
-                      <p className="text-xs text-blush-400 mt-1">تومان</p>
+                      <p className="text-xs text-blush-600 mt-1">تومان</p>
                     </div>
 
                     <div className="rounded-xl bg-brand-50 border border-brand-100 p-4">

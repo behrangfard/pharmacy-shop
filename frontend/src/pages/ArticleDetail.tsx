@@ -95,7 +95,7 @@ function renderContent(content: string) {
       return (
         <ul
           key={index}
-          className="my-5 list-disc space-y-2 pr-5 text-sm leading-8 text-ink-soft marker:text-brand-400"
+          className="my-5 list-disc space-y-2 pr-5 text-sm leading-8 text-ink-soft marker:text-brand-600"
         >
           {lines.map((line, lineIndex) => (
             <li key={lineIndex}>
@@ -267,7 +267,7 @@ function ArticleDetail() {
         {!loading && error && (
           <div className="rounded-3xl border border-blush-100 bg-blush-50 px-6 py-12 text-center">
             <h1 className="text-lg font-black text-discount">{error}</h1>
-            <p className="mt-2 text-sm leading-7 text-blush-400">
+            <p className="mt-2 text-sm leading-7 text-blush-600">
               ممکن است این مقاله هنوز منتشر نشده باشد.
             </p>
             <Link

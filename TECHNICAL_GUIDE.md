@@ -202,9 +202,9 @@
 | `src/pages/` | ۵۲ صفحه: ۲۳ صفحهٔ فروشگاه (از جمله `ForgotPassword`, `ResetPassword`, `TrackOrder`, `AccountOrders`, `AdultProducts`) + ۲۹ صفحهٔ ادمین (از جمله `AdminDashboard`, `AdminProductForm`, `AdminShipping`, `AdminChannels`, `InvoiceView`) |
 | `src/components/` | ۸۲ فایل (۷۷ بدون تست): کامپوننت‌های عمومی (از جمله `AdultGate` برای دروازهٔ سنی ۱۸+، `MobileBottomNav` برای ناوبری پایین موبایل + دکمهٔ شناور «دسترسی سریع» (میان‌برها، ردیف‌های «دسترسی سریع» و لوگوی دکمه از پنل «هدر و فوتر» ویرایش می‌شوند)) + پوشهٔ `accounting/` (۷ فایل) + پوشهٔ `admin/shipping/` (۱۱ فایل: `shippingShared` + ۱۰ تب/فرم صفحهٔ ارسال) + پوشهٔ `admin/dashboard/` (۵ فایل: `dashboardShared`، `dashboardStyles`، `SalesTrendChart`، `SalesChannelsChart`، `useDashboardLayout`) + پوشهٔ `admin/categories/` (۱ فایل: `CategoryProductsPanel` — محصولات هر دسته با افزودن/انتقال/حذف) |
 | `src/context/` | `AuthContext`, `AdminAuthContext`, `CartContext`, `WishlistContext` |
-| `src/hooks/` | `useStoreSettings`, `useHeaderFooter`, `useSitePages`, `useBannerFonts`, `useStories`, `useTrustBadges`, `useContactChannels`, `usePageMeta`, `useRecentlyViewed`, `useAdultConsent` (وضعیت تأیید سن ۱۸+ با همگام‌سازی زنده), `useMediaQuery` (پاسخ زندهٔ `matchMedia` برای رندر تک‌نسخه‌ای دسکتاپ/موبایل) |
+| `src/hooks/` | `useStoreSettings`, `useHeaderFooter`, `useSitePages`, `useBannerFonts`, `useStories`, `useTrustBadges`, `useContactChannels`, `usePageMeta`, `useRecentlyViewed`, `useAdultConsent` (وضعیت تأیید سن ۱۸+ با همگام‌سازی زنده), `useMediaQuery` (پاسخ زندهٔ `matchMedia` برای رندر تک‌نسخه‌ای دسکتاپ/موبایل), `useFocusTrap` (حبس فوکوس کیبورد در مودال + برگشت فوکوس به عنصر مبدأ) |
 | `src/services/` | لایهٔ تماس با API (axios) — `api.ts`، `productFilters.ts`، `popups.ts`، `support.ts`، `contactChannels.ts`، `wishlist.ts`، … |
-| `src/utils/` | `storageKeys.ts` (کلیدهای localStorage + مهاجرت از کلیدهای قدیمی)، `guestAccessCode.ts` (نرمال/قالب کد پیگیری مهمان)، `theme.ts`، `seo.ts`، `structuredData.ts`، `price.ts`، `jalali.ts`، `adminPermissions.ts`، `adminNavItems.ts`، `adminSidebarLayout.ts` (چیدمان سایدبار + `ADMIN_SIDEBAR_GROUP_LABELS`)، `adminSearchIndex.ts` (فهرست/جست‌وجوی زیرمنوهای پنل)، `adultGate.ts` (تأیید سن ۱۸+ در localStorage)، `images.ts`، `banner*.ts`، `supportChat.ts`، `analytics.ts` (تنها درگاه رویداد GA4/GTM: `initAnalytics`/`trackEvent`/`trackPageView`؛ بدون `VITE_GA4_ID`/`VITE_GTM_ID` هیچ اسکریپتی بارگذاری نمی‌شود) |
+| `src/utils/` | `storageKeys.ts` (کلیدهای localStorage + مهاجرت از کلیدهای قدیمی)، `guestAccessCode.ts` (نرمال/قالب کد پیگیری مهمان)، `theme.ts`، `seo.ts`، `structuredData.ts`، `price.ts`، `jalali.ts`، `adminPermissions.ts`، `adminNavItems.ts`، `adminSidebarLayout.ts` (چیدمان سایدبار + `ADMIN_SIDEBAR_GROUP_LABELS`)، `adminSearchIndex.ts` (فهرست/جست‌وجوی زیرمنوهای پنل)، `adultGate.ts` (تأیید سن ۱۸+ در localStorage)، `images.ts`، `banner*.ts`، `supportChat.ts`، `analytics.ts` (تنها درگاه رویداد GA4/GTM: `initAnalytics`/`trackEvent`/`trackPageView`؛ بدون `VITE_GA4_ID`/`VITE_GTM_ID` هیچ اسکریپتی بارگذاری نمی‌شود)، `announce.ts` (اعلام پیام به ناحیهٔ زندهٔ صفحه‌خوان)، `confirmAction.ts` (دیالوگ تأیید سراسری Promise-محور؛ جای `window.confirm`) |
 | `src/test/` | `setup.ts` مشترک تست‌ها (jest-dom + پاک‌سازی DOM و localStorage بعد از هر تست) |
 | `src/**/*.test.ts(x)` | تست‌های Vitest کنار همان ماژول: `utils/guestAccessCode`، `utils/storageKeys`، `utils/jalali`، `utils/orderDisplay`، `utils/bannerText`، `utils/adminSearchIndex`، `utils/price`، `utils/adultGate`، `components/Button`، `components/AccountNameMenu`، `services/contactChannels`، `components/StoreChannelsSection`، `pages/AccountOrders`، `services/api`، `components/MobileBottomNav` |
 | `src/index.css` | هستهٔ استایل (۱۰۵ خط): `@import "tailwindcss"`، فونت وزیرمتن و بلوک `@theme` با توکن‌های رنگ/شعاع |
@@ -1444,6 +1444,22 @@ php artisan view:cache
   شناور (نصب PWA، ابزار تم، پشتیبانی) در موبایل همان‌قدر بالا می‌روند؛ پنل با
   دکمه، `Esc`، پس‌زمینهٔ تار و هر تغییر مسیر بسته می‌شود و انیمیشن‌ها
   `prefers-reduced-motion` و دارک‌مود را رعایت می‌کنند.
+- **دسترس‌پذیری پایه:** `hooks/useFocusTrap.ts` فوکوس کیبورد را در
+  `ConfirmDialog` و پاپ‌آپ فروشگاه حبس می‌کند و بعد از بستن به عنصر مبدأ
+  برمی‌گرداند. `utils/announce.ts` + `components/LiveAnnouncer.tsx` (سوار در
+  `Layout`) ناحیهٔ زندهٔ سراسری می‌سازند؛ افزودن/ناموفق‌بودن افزودن به سبد در
+  `CartContext.addToCart` با آن اعلام می‌شود. `utils/confirmAction.ts` +
+  `components/ConfirmActionHost.tsx` (سوار در `Layout` و `AdminLayout`)
+  دیالوگ تأیید Promise-محور جایگزین `window.confirm` است (تغییر وضعیت/حذف
+  محصول، حذف دسته‌بندی و حذف کد تخفیف مهاجرت کرده‌اند؛ در نبود میزبان به
+  `window.confirm` برمی‌گردد). توکن `--color-gold` به `#8a5f18` تیره شد
+  (کنتراست ۵٫۳۷ روی کرم) و استفاده‌های متنی از `brand-400`/`blush-400` به
+  `brand-600`/`blush-600` منتقل شدند؛ آیکن‌های لمسی هدر/فوتر/کارت محصول روی
+  حدود ۴۰–۴۴px هستند (هدر موبایل با ارتفاع کمتر و `-my-2` روی آیکن‌ها).
+- **هدر و فوتر فشرده در موبایل:** هدر موبایل `py-2` و جست‌وجوی هدر
+  `py-2.5` است و فوتر در موبایل با فاصله/تایپوگرافی کوچک‌تر و فهرست
+  «دسترسی سریع» دوستونه (`grid-cols-2`) رندر می‌شود؛ از `sm` به بالا چیدمان
+  قبلی حفظ شده است.
 - **بارگذاری:** صفحه‌های اصلی skeleton دارند (مقالات، جزئیات مقاله، دسته‌ها،
   جست‌وجوی هدر، گالری محصول، اطلاعات ارسال) و شبکهٔ محصولات `/products` هم
   با ۱۲ کارت اسکلتی (`animate-pulse`) و `aria-busy` نمایش داده می‌شود؛

@@ -1,5 +1,7 @@
 import { useEffect, useRef } from "react";
 
+import { useFocusTrap } from "../hooks/useFocusTrap";
+
 type ConfirmDialogProps = {
   open: boolean;
   title: string;
@@ -32,6 +34,10 @@ export default function ConfirmDialog({
   onCancel,
 }: ConfirmDialogProps) {
   const confirmRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+
+  // فوکوس با Tab داخل دیالوگ می‌ماند و پس از بستن به عنصر قبلی برمی‌گردد.
+  useFocusTrap(panelRef, open);
 
   useEffect(() => {
     if (!open) return;
@@ -58,10 +64,12 @@ export default function ConfirmDialog({
       onClick={onCancel}
     >
       <div
+        ref={panelRef}
         role="dialog"
         aria-modal="true"
         aria-labelledby="confirm-dialog-title"
-        className="w-full max-w-sm rounded-2xl bg-surface p-5 shadow-xl"
+        tabIndex={-1}
+        className="w-full max-w-sm rounded-2xl bg-surface p-5 shadow-xl outline-none"
         onClick={(event) => event.stopPropagation()}
       >
         <h2

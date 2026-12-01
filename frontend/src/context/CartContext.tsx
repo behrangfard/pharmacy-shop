@@ -11,6 +11,7 @@ import {
 
 import api from "../services/api";
 import { trackCartChange } from "../utils/analytics";
+import { announce } from "../utils/announce";
 import { calculateProductPrice } from "../utils/price";
 import { STORAGE_KEYS } from "../utils/storageKeys";
 
@@ -222,6 +223,16 @@ function CartProvider({ children }: CartProviderProps) {
         },
       ];
     });
+
+    /*
+     * اعلام به صفحه‌خوان‌ها: تغییر سبد فقط بصری است و بدون این پیام، کاربر
+     * نابینا متوجهٔ موفقیت/شکست افزودن نمی‌شود (ناحیهٔ زندهٔ Layout).
+     */
+    if (product.stock > 0) {
+      announce(`«${product.name}» به سبد خرید اضافه شد.`);
+    } else {
+      announce(`«${product.name}» موجود نیست و به سبد اضافه نشد.`, "assertive");
+    }
   }, []);
 
   // حذف ردیف بر اساس cartKey؛ عدد برای سازگاری با کدهای قبلی است.

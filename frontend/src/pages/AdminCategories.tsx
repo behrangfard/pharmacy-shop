@@ -10,6 +10,7 @@ import {
 import { adminApi } from "../services/api";
 import CategoryProductsPanel from "../components/admin/categories/CategoryProductsPanel";
 import { getStorageUrl } from "../utils/images";
+import { confirmAction } from "../utils/confirmAction";
 
 interface Category {
   id: number;
@@ -357,9 +358,13 @@ export default function AdminCategories() {
   }
 
   async function deleteCategory(category: Category) {
-    const confirmed = window.confirm(
-      `آیا از حذف دسته‌بندی «${category.name}» مطمئن هستید؟\n\nاگر دسته‌بندی دارای محصول یا زیردسته باشد، حذف آن امکان‌پذیر نیست.`,
-    );
+    const confirmed = await confirmAction({
+      title: `حذف دسته‌بندی «${category.name}»`,
+      description:
+        "اگر دسته‌بندی دارای محصول یا زیردسته باشد، حذف آن امکان‌پذیر نیست.",
+      confirmLabel: "حذف دسته‌بندی",
+      tone: "danger",
+    });
 
     if (!confirmed) {
       return;

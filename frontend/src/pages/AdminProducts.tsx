@@ -5,6 +5,7 @@ import AdminProductImportDialog from "../components/AdminProductImportDialog";
 import { adminApi } from "../services/api";
 import { calculateProductPrice } from "../utils/price";
 import { getStorageUrl } from "../utils/images";
+import { confirmAction } from "../utils/confirmAction";
 
 interface Product {
   id: number;
@@ -272,11 +273,13 @@ function AdminProducts() {
     const nextStatus = !product.is_active;
     const action = nextStatus ? "فعال" : "غیرفعال";
 
-    if (
-      !window.confirm(
-        `آیا از ${action} کردن محصول «${product.name}» اطمینان دارید؟`,
-      )
-    ) {
+    const confirmed = await confirmAction({
+      title: `${action} کردن محصول «${product.name}»`,
+      description: `آیا از ${action} کردن این محصول اطمینان دارید؟`,
+      confirmLabel: action,
+    });
+
+    if (!confirmed) {
       return;
     }
 
@@ -306,9 +309,13 @@ function AdminProducts() {
   }
 
   async function deleteProduct(product: Product) {
-    const confirmed = window.confirm(
-      `آیا از حذف کامل محصول «${product.name}» اطمینان دارید؟\n\nاین عملیات قابل بازگشت نیست. اگر محصول در سفارش‌ها استفاده شده باشد، حذف انجام نمی‌شود.`,
-    );
+    const confirmed = await confirmAction({
+      title: `حذف محصول «${product.name}»`,
+      description:
+        "این عملیات قابل بازگشت نیست. اگر محصول در سفارش‌ها استفاده شده باشد، حذف انجام نمی‌شود.",
+      confirmLabel: "حذف محصول",
+      tone: "danger",
+    });
 
     if (!confirmed) {
       return;

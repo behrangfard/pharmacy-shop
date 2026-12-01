@@ -240,7 +240,7 @@ function Articles() {
 
           {!error && !loading && articles.length === 0 && (
             <div className="rounded-3xl border border-dashed border-brand-100 bg-surface px-6 py-14 text-center">
-              <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-brand-50 text-brand-400">
+              <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-brand-50 text-brand-600">
                 <BookOpen size={28} aria-hidden="true" />
               </div>
               <h2 className="mt-4 text-base font-black text-ink">

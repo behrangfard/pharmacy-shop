@@ -4017,6 +4017,55 @@ false) + cast/fillable در `Product`؛ `ProductController@listingQuery` کوئ�
   `calc(100vw-2.5rem)` شد (تقریباً تمام عرض صفحه، وسط‌چین زیر هدر؛ در ۳۲۰px
   حدود ۲۸۰px با حاشیهٔ ۱۲/۲۸px) و منوهای نام‌دار همان `w-72` ماندند.
 - **تست:** ۲ تست جدید در `AccountNameMenu.test.tsx` — «آیتم خروج فقط با
+
+---
+
+## ۲۰۲۶-۱۲-۰۱ — اجرای فازهای ۱–۳ بازبینی UI/UX + فشرده‌سازی هدر/فوتر موبایل
+
+**هدف:** بستن یافته‌های `UX_REVIEW.md` (فاز ۱: کنتراست/تاچ‌تارگت، فاز ۲:
+دسترس‌پذیری، فاز ۳: یکدستی/کارایی) به‌علاوهٔ درخواست مالک: هدر موبایل کوتاه‌تر
+و فوتر جمع‌وجورتر (اسکرول کمتر).
+
+**زیرساخت جدید (۳ فایل + ۲ تست‌شده):**
+- `frontend/src/hooks/useFocusTrap.ts` — حبس فوکوس Tab/Shift+Tab داخل مودال +
+  برگشت فوکوس به عنصر مبدأ. در `ConfirmDialog` و `StorefrontPopup` سوار شد
+  (`tabIndex={-1}` روی ظرف).
+- `frontend/src/utils/announce.ts` + `frontend/src/components/LiveAnnouncer.tsx` —
+  ناحیهٔ زندهٔ سراسری (`role="status"`/`role="alert"`)؛ در `Layout` سوار است و
+  `CartContext.addToCart` افزودن/ناموجودی را اعلام می‌کند.
+- `frontend/src/utils/confirmAction.ts` + `frontend/src/components/ConfirmActionHost.tsx` —
+  دیالوگ تأیید Promise-محور جای `window.confirm` (سوار در `Layout` و
+  `AdminLayout`؛ در نبود میزبان به `window.confirm` برمی‌گردد). مهاجرت‌شده:
+  فعال/غیرفعال و حذف محصول (`AdminProducts`)، حذف دسته‌بندی
+  (`AdminCategories`)، حذف کد تخفیف (`AdminCoupons`).
+- تست: `frontend/src/utils/confirmAction.test.ts` (۵ تست) → کل vitest ۱۱۱ پاس.
+
+**کنتراست:** `--color-gold` از `#96702c` (۴٫۲۸ روی کرم) به `#8a5f18`
+(۵٫۳۷ روی کرم / ۵٫۶۳ روی سفید، هم‌رنگ `theme-preview.css`)؛ ۶ مورد متنی
+`text-brand-400` → `text-brand-600` (`RichTextContent`، `SizeGuide` ×۲،
+`Articles`، `Products`، `ArticleDetail`) و ۲ مورد متنی `text-blush-400` →
+`text-blush-600` (`ArticleDetail`، `Payment`).
+
+**تاچ‌تارگت:** آیکن‌های هدر موبایل `h-11 w-11 -my-2` (۴۴px بدون افزایش ارتفاع)،
+شبکه‌های اجتماعی فوتر `h-9` → `h-11`، دکمه‌های شناور کارت محصول `h-8 w-8` →
+`h-10 w-10`، دکمهٔ سبد کارت `min-h-9` → `min-h-11`، دکمه‌های اشتراک‌گذاری
+جزئیات محصول `h-9` → `h-10`.
+
+**هدر/فوتر موبایل:** هدر `py-3` → `py-2` (و `gap-3` → `gap-2`)، جست‌وجوی هدر
+`py-3` → `py-2.5`؛ فوتر `mt-16/py-10` → `mt-10/py-7`، فاصلهٔ گرید ۹→۶،
+تایپوگرافی `text-sm/leading-8` → `text-xs/leading-6` در موبایل، «دسترسی سریع»
+دوستونه (`grid-cols-2`)، ناحیهٔ نشان‌ها و نوار پایانی فشرده‌تر — همه با
+`sm:` تا دسکتاپ دست‌نخورده بماند.
+
+**اصلاح گزارش:** `UX-06` (alt بنر) و `UX-08` (safe-area) نادرست بودند
+(safe-area از قبل در `storefront-extras.css:287,711,719` بود و `BannerImage`
+از `bannerImageAlt` استفاده می‌کند)؛ `QuickViewModal` هم trap سادهٔ خودش را
+داشت. این‌ها در `UX_REVIEW.md` بخش ۰ تصحیح شدند.
+
+**تأیید:** `npx tsc --noEmit` ۰ خطا · `npm run lint` ۰ خطا (۲۳۰ فایل) ·
+`npm run test` ۱۱۱ پاس (۱۸ فایل) · `npm run build` سبز (چانک اصلی
+۳۷۴٫۷KB / gzip ۱۱۶٫۶KB). بک‌اند تغییر نکرد.
+
   `onLogout`» و «کلیک روی خروج ⇒ فراخوانی یک‌بار + بسته‌شدن منو» (با
   `waitFor`/`vi.fn`). اجرای واقعی ممکن نشد: بلاکر Vitest/Vite (بدهی ۱۶) هنوز
   پابرجاست؛ `tsc --noEmit` تایپ‌ها را تأیید کرد.

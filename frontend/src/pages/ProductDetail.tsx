@@ -1304,7 +1304,7 @@ function ProductDetail() {
                       : "افزودن به علاقه‌مندی‌ها"
                   }
                   className={`
-                    inline-flex h-9 w-9 items-center justify-center rounded-full
+                    inline-flex h-10 w-10 items-center justify-center rounded-full
                     border shadow-sm backdrop-blur transition-all duration-150
                     active:scale-90 disabled:cursor-wait disabled:opacity-60
                     ${
@@ -1327,7 +1327,7 @@ function ProductDetail() {
                     onClick={handleCopyProductLink}
                     title={shareCopied ? "لینک کپی شد" : "کپی لینک محصول"}
                     aria-label={shareCopied ? "لینک کپی شد" : "کپی لینک محصول"}
-                    className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-line bg-surface/95 text-muted shadow-sm backdrop-blur transition-all duration-150 hover:border-brand-300 hover:text-brand-600 active:scale-90"
+                    className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-line bg-surface/95 text-muted shadow-sm backdrop-blur transition-all duration-150 hover:border-brand-300 hover:text-brand-600 active:scale-90"
                   >
                     {shareCopied ? <Check size={15} /> : <Link2 size={15} />}
                   </button>
@@ -1340,7 +1340,7 @@ function ProductDetail() {
                     rel="noopener noreferrer"
                     title="اشتراک‌گذاری در تلگرام"
                     aria-label="اشتراک‌گذاری در تلگرام"
-                    className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-line bg-surface/95 text-muted shadow-sm backdrop-blur transition-all duration-150 hover:border-brand-300 hover:text-brand-600 active:scale-90"
+                    className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-line bg-surface/95 text-muted shadow-sm backdrop-blur transition-all duration-150 hover:border-brand-300 hover:text-brand-600 active:scale-90"
                   >
                     <Send size={15} />
                   </a>
@@ -1353,7 +1353,7 @@ function ProductDetail() {
                     rel="noopener noreferrer"
                     title="اشتراک‌گذاری در واتساپ"
                     aria-label="اشتراک‌گذاری در واتساپ"
-                    className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-line bg-surface/95 text-muted shadow-sm backdrop-blur transition-all duration-150 hover:border-brand-300 hover:text-brand-600 active:scale-90"
+                    className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-line bg-surface/95 text-muted shadow-sm backdrop-blur transition-all duration-150 hover:border-brand-300 hover:text-brand-600 active:scale-90"
                   >
                     <MessageCircle size={15} />
                   </a>

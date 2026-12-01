@@ -236,40 +236,41 @@ function Footer() {
   const showTrustArea = trustBadges.length > 0 || import.meta.env.DEV;
 
   return (
-    <footer className="mt-16 border-t border-brand-100 bg-cream">
-      <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 sm:py-12">
+    <footer className="mt-10 border-t border-brand-100 bg-cream sm:mt-16">
+      <div className="mx-auto max-w-7xl px-4 py-7 sm:px-6 sm:py-12">
         {/* Main footer */}
-        <div className="grid grid-cols-1 gap-9 sm:grid-cols-2 md:grid-cols-4 md:gap-8">
+        <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 sm:gap-9 md:grid-cols-4 md:gap-8">
           {/* Brand */}
           <div>
             <Link
               to="/"
-              className="inline-flex items-center gap-2 text-xl font-black text-brand-600 transition-colors hover:text-brand-700"
+              className="inline-flex items-center gap-2 text-lg font-black text-brand-600 transition-colors hover:text-brand-700 sm:text-xl"
             >
-              <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-brand-100">
-                <ShoppingBag size={21} />
+              <span className="flex h-9 w-9 items-center justify-center rounded-2xl bg-brand-100 sm:h-10 sm:w-10">
+                <ShoppingBag size={20} />
               </span>
               {settings.store_name}
             </Link>
 
-            <p className="mt-4 text-sm leading-8 text-muted-soft">
+            <p className="mt-3 text-xs leading-6 text-muted-soft sm:mt-4 sm:text-sm sm:leading-8">
               {settings.store_slogan}
             </p>
 
-            <div className="mt-4 inline-flex items-center gap-2 rounded-full bg-plum-100 px-3 py-2 text-xs font-medium text-plum-600">
-              <Heart size={14} />
+            <div className="mt-3 inline-flex items-center gap-2 rounded-full bg-plum-100 px-3 py-1.5 text-[11px] font-medium text-plum-600 sm:py-2 sm:text-xs">
+              <Heart size={13} />
               <span>انتخابی برای راحتی شما</span>
             </div>
           </div>
 
           {/* Quick links */}
           <div>
-            <h4 className="mb-5 flex items-center gap-2 font-black text-brand-800">
+            <h4 className="mb-3 flex items-center gap-2 font-black text-brand-800 sm:mb-5">
               <span className="h-6 w-1 rounded-full bg-brand-400" />
               دسترسی سریع
             </h4>
 
-            <div className="space-y-3.5 text-sm text-muted-soft">
+            {/* در موبایل دوستونه تا فوتر کوتاه‌تر شود؛ از sm به بعد ستونی. */}
+            <div className="grid grid-cols-2 gap-x-4 gap-y-2.5 text-sm text-muted-soft sm:block sm:space-y-3.5">
               {/* لینک‌های ستون «دسترسی سریع» از پنل مدیران می‌آیند؛ لینک‌های
                   داخلی با router و لینک‌های خارجی در تب جدید باز می‌شوند. */}
               {headerFooter.footer_quick_links.map((link) => {
@@ -333,12 +334,12 @@ function Footer() {
           */}
           {showServicesColumn && (
             <div>
-              <h4 className="mb-5 flex items-center gap-2 font-black text-brand-800">
+              <h4 className="mb-3 flex items-center gap-2 font-black text-brand-800 sm:mb-5">
                 <span className="h-6 w-1 rounded-full bg-plum-300" />
                 {servicesTitle}
               </h4>
 
-              <div className="space-y-4 text-sm text-muted-soft">
+              <div className="space-y-3 text-sm text-muted-soft sm:space-y-4">
                 {services.map((item, index) => (
                   <ServiceRow
                     key={`${item.title}-${index}`}
@@ -394,7 +395,7 @@ function Footer() {
                         target="_blank"
                         rel="noreferrer"
                         aria-label="اینستاگرام"
-                        className="flex h-9 w-9 items-center justify-center rounded-xl bg-plum-100 text-plum-500 transition-colors hover:bg-plum-200"
+                        className="flex h-11 w-11 items-center justify-center rounded-xl bg-plum-100 text-plum-500 transition-colors hover:bg-plum-200"
                       >
                         <Camera size={17} />
                       </a>
@@ -406,7 +407,7 @@ function Footer() {
                         target="_blank"
                         rel="noreferrer"
                         aria-label="تلگرام"
-                        className="flex h-9 w-9 items-center justify-center rounded-xl bg-info-100 text-info transition-colors hover:bg-info-200"
+                        className="flex h-11 w-11 items-center justify-center rounded-xl bg-info-100 text-info transition-colors hover:bg-info-200"
                       >
                         <Send size={17} />
                       </a>
@@ -418,7 +419,7 @@ function Footer() {
                         target="_blank"
                         rel="noreferrer"
                         aria-label="واتس‌اپ"
-                        className="flex h-9 w-9 items-center justify-center rounded-xl bg-brand-100 text-brand-550 transition-colors hover:bg-brand-250"
+                        className="flex h-11 w-11 items-center justify-center rounded-xl bg-brand-100 text-brand-550 transition-colors hover:bg-brand-250"
                       >
                         <MessageCircle size={17} />
                       </a>
@@ -431,21 +432,21 @@ function Footer() {
 
           {/* About */}
           <div>
-            <h4 className="mb-5 flex items-center gap-2 font-black text-brand-800">
+            <h4 className="mb-3 flex items-center gap-2 font-black text-brand-800 sm:mb-5">
               <span className="h-6 w-1 rounded-full bg-brand-400" />
               {aboutTitle}
             </h4>
 
-            <p className="text-sm leading-8 text-muted-soft">
+            <p className="text-xs leading-6 text-muted-soft sm:text-sm sm:leading-8">
               {headerFooter.footer_about_text}
             </p>
 
-            <div className="mt-5 rounded-2xl border border-line bg-surface p-4">
+            <div className="mt-3 rounded-2xl border border-line bg-surface p-3 sm:mt-5 sm:p-4">
               <div className="flex items-center gap-2 text-sm font-bold text-brand-600">
                 <Sparkles size={17} />
                 <span>{headerFooter.footer_highlight_title}</span>
               </div>
-              <p className="mt-2 text-xs leading-6 text-muted-soft">
+              <p className="mt-1.5 text-xs leading-6 text-muted-soft sm:mt-2">
                 {headerFooter.footer_highlight_text}
               </p>
             </div>
@@ -454,7 +455,7 @@ function Footer() {
 
         {/* Trust badges: اینماد و مجوزهای فروشگاه (سمت چپ پایین صفحه) */}
         {showTrustArea && (
-          <div className="mt-10 flex flex-col gap-5 rounded-3xl border border-line bg-surface px-4 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+          <div className="mt-6 flex flex-col gap-4 rounded-3xl border border-line bg-surface px-4 py-4 sm:mt-10 sm:flex-row sm:items-center sm:justify-between sm:gap-5 sm:px-6 sm:py-5">
             <div className="sm:max-w-sm">
               <h4 className="flex items-center justify-center gap-2 text-sm font-black text-brand-800 sm:justify-start">
                 <ShieldCheck
@@ -497,7 +498,7 @@ function Footer() {
         )}
 
         {/* Bottom bar */}
-        <div className="mt-10 border-t border-brand-100 pt-6">
+        <div className="mt-6 border-t border-brand-100 pt-4 sm:mt-10 sm:pt-6">
           <div className="flex flex-col items-center justify-between gap-3 text-center sm:flex-row sm:text-right">
             <p className="text-xs leading-6 text-muted-soft">
               {headerFooter.footer_copyright ||

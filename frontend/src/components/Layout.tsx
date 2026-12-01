@@ -6,6 +6,8 @@ import Header from "./Header";
 import Footer from "./Footer";
 import CategoryMenu from "./CategoryMenu";
 import MobileBottomNav from "./MobileBottomNav";
+import LiveAnnouncer from "./LiveAnnouncer";
+import ConfirmActionHost from "./ConfirmActionHost";
 import InstallPwaPrompt from "./InstallPwaPrompt";
 import StorefrontPopup from "./StorefrontPopup";
 import SupportWidget from "./SupportWidget";
@@ -126,6 +128,13 @@ function Layout({ children }: LayoutProps) {
       <main>{children}</main>
 
       <Footer />
+
+      {/* ناحیهٔ زندهٔ صفحه‌خوان: هر پیامی که با announce() فرستاده شود این‌جا
+          خوانده می‌شود (افزودن به سبد، خطای فرم و ...). */}
+      <LiveAnnouncer />
+
+      {/* میزبان دیالوگ تأیید سراسری؛ جای window.confirm در فروشگاه و پنل. */}
+      <ConfirmActionHost />
 
       {/* جای خالی زیر محتوا تا نوار ناوبری پایین موبایل روی فوتر/دکمه‌ها نیفتد. */}
       {mobileNavEnabled && (
