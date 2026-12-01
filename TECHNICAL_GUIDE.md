@@ -225,6 +225,7 @@
 | `.vscode/extensions.json` | فهرست افزونه‌های پیشنهادی این مخزن (Tailwind، Cline، Cline RTL) و افزونه‌های بی‌ربط (`unwantedRecommendations`: ESLint در حالی که لینتر پروژه oxlint است، HTMLHint، Code Runner، Blazor/Dotnet، IntelliCode، Bracket Pair Colorizer 2) — فقط پیشنهاد غیرفعال‌سازی، بدون حذف خودکار |
 | `SITE_GUIDE.md` | راهنمای فارسی رفتار سایت و پنل (برای مدیر فروشگاه) |
 | `DEPLOY.md` | چک‌لیست استقرار واقعی (Railway): دو سرویس API/سایت، Volume، Pre-Deploy، Cron، Healthcheck `/up`، نام متغیرها، اسموک تست و عیب‌یابی |
+| `DEPLOY_IRAN.md` | استقرار روی هاست ایرانی: توصیهٔ **VPS KVM ۲ هسته/۴GB**، کانفیگ Nginx (دو ساب‌دامین)، PHP-FPM/MySQL، کران، بکاپ offsite S3 ایرانی، حداقل‌های هاست اشتراکی و چک‌لیست خرید |
 | `Start.txt` | تاریخچهٔ تغییرات و تصمیم‌های اجرایی |
 | `TECHNICAL_GUIDE.md` | همین سند (فنی، مخصوص تحویل/بازبینی) |
 

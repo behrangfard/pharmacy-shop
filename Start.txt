@@ -4120,6 +4120,31 @@ false) + cast/fillable در `Product`؛ `ProductController@listingQuery` کوئ�
 **ثبت:** `AGENTS.md` (نقشهٔ سریع) + بند جدید در `TECHNICAL_GUIDE.md` بخش ۱۰.
 تغییر کد نداشت (فقط مستندات)؛ گیت‌ها بدون تغییر سبزند.
 
+
+### ۲۰۲۶-۱۲-۰۱ — سند `DEPLOY_IRAN.md` (استقرار روی هاست ایرانی)
+
+**پرسش مالک:** «سایت آمادهٔ هاست ایرانی است؟ چه هاستی بهترین است؟»
+
+**یافته‌های بررسی کد (مبنای توصیه):** بکاپ خودکار به `mysqldump` تکیه دارد
+(`DatabaseDumper.php:67`) و آزمون بازیابی `CREATE DATABASE` می‌زند
+(`RestoreVerifier.php:224`) → هاست اشتراکی این دو را نمی‌دهد؛ سقف آپلود کد
+۱۰MB (ویدیو نوار اطلاع‌رسانی) و ۵MB (بنر) → `upload_max_filesize` باید ۱۲M
+باشد؛ هیچ `ShouldQueue` در کل اپ نیست (۰ مورد) و `CACHE_STORE`/`SESSION_DRIVER`/
+`QUEUE_CONNECTION` = `database` → **Redis و worker لازم نیست**؛
+`routes/web.php:29` مسیر `/storage/{path}` را سرو می‌کند → `storage:link`
+اجباری نیست؛ فونت‌ها self-hosted (`@fontsource`) و پیامک کاوه‌نگار/sms.ir و
+هشدار بله/تلگرام؛ `s3` disk موجود است (بکاپ offsite). تنها مانع واقعی:
+چیدمان SPA (Railway دو سرویس است) و `VITE_API_URL` در زمان بیلد.
+
+**توصیهٔ نهایی سند:** VPS ایرانی KVM، ۲ هسته / ۴GB / ۸۰GB NVMe،
+Ubuntu 24.04 + Nginx + **PHP 8.4-FPM** + MySQL 8، دو ساب‌دامین
+(`shop.` = dist، `api.` = Laravel) → **صفر تغییر کد**؛ همراه کانفیگ کامل
+Nginx/PHP/MySQL، کران `schedule:run`، بکاپ روزانهٔ رمزنگاری‌شده + offsite،
+`security:check` بعد از استقرار، هفت حداقل هاست اشتراکی و چک‌لیست خرید.
+
+**ثبت:** `AGENTS.md` (نقشهٔ سریع) + جدول اسناد `TECHNICAL_GUIDE.md` §۴.
+تغییر کد نبود؛ `tsc`/`lint`/`test`/`build` دست‌نخورده و سبز.
+
 **اصلاح سند قدیمی (همان روز):** دو ردیف بخش ۱۴ `TECHNICAL_GUIDE.md` با واقعیت
 هم‌خوان شد — ردیف ۲ (تست فرانت: **۱۹ فایل / ۱۱۳ تست**) و ردیف ۱۶ (بلاکر تست
 فرانت: **رفع شد**؛ با Vitest 5.1.0 + Vite 8.3.0 همهٔ تست‌ها پاس می‌شوند).
