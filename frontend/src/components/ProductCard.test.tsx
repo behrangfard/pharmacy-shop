@@ -1,0 +1,95 @@
+import { render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router-dom";
+import { describe, expect, it, vi } from "vitest";
+
+import ProductCard from "./ProductCard";
+import type { WishlistProduct } from "../services/wishlist";
+
+/**
+ * دکمه‌های شناور کارت محصول (علاقه‌مندی و نمایش سریع).
+ *
+ * این تست یک باگ واقعی را قفل می‌کند: وقتی کلاس `relative` در پایهٔ دکمهٔ
+ * علاقه‌مندی بود، ترتیب خروجی Tailwind (`absolute` پیش از `relative`) باعث
+ * می‌شد `relative` غالب شود و دکمه از جای مطلقش بیرون بیفتد؛ نتیجه اینکه یک
+ * دکمه پایین کارت و دیگری بالا می‌نشست. پس هر دو دکمهٔ شناور باید `absolute`
+ * باشند و `relative` نداشته باشند.
+ */
+
+vi.mock("../context/WishlistContext", () => ({
+  useWishlist: () => ({ isWishlisted: () => false, toggle: vi.fn() }),
+}));
+
+vi.mock("../hooks/useStoreSettings", () => ({
+  useStoreSettings: () => ({ vat_enabled: false, vat_percent: 0 }),
+}));
+
+vi.mock("./QuickViewModal", () => ({
+  default: () => null,
+}));
+
+const product: WishlistProduct = {
+  id: 1,
+  name: "کرم مرطوب‌کننده",
+  slug: "cream",
+  price: 120000,
+  compare_price: null,
+  discount_percent: 10,
+  short_description: "مناسب پوست خشک",
+  stock: 4,
+  thumbnail: null,
+  is_taxable: true,
+  images: [],
+  variants: [{ id: 1, name: "متوسط", size: "M", stock: 2, is_active: true }],
+};
+
+function positionTokens(className: string): string[] {
+  return className
+    .split(/\s+/)
+    .filter((token) =>
+      /^(static|fixed|absolute|relative|sticky)$/.test(token),
+    );
+}
+
+function renderCard() {
+  return render(
+    <MemoryRouter>
+      <ProductCard product={product} />
+    </MemoryRouter>,
+  );
+}
+
+describe("ProductCard overlay buttons", () => {
+  it("keeps both overlay buttons absolutely positioned", () => {
+    renderCard();
+
+    const wishlist = screen.getByRole("button", {
+      name: "افزودن به علاقه‌مندی‌ها",
+    });
+    const quickView = screen.getByRole("button", {
+      name: `نمایش سریع ${product.name}`,
+    });
+
+    // دقیقاً یک توکن موقعیت داشته باشند؛ وجود هر دو یعنی تضاد کلاس‌ها.
+    expect(positionTokens(wishlist.className)).toEqual(["absolute"]);
+    expect(positionTokens(quickView.className)).toEqual(["absolute"]);
+  });
+
+  it("stacks the two overlays in one column with the same left offset", () => {
+    renderCard();
+
+    const wishlist = screen.getByRole("button", {
+      name: "افزودن به علاقه‌مندی‌ها",
+    });
+    const quickView = screen.getByRole("button", {
+      name: `نمایش سریع ${product.name}`,
+    });
+
+    const leftOf = (className: string) =>
+      className
+        .split(/\s+/)
+        .filter((token) => token.startsWith("left-"))
+        .sort();
+
+    expect(leftOf(wishlist.className)).toEqual(leftOf(quickView.className));
+  });
+});

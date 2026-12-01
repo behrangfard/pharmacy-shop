@@ -256,9 +256,15 @@ function WishlistButton({
        * حلقهٔ دیداری دکمه عمداً کوچک است تا روی عکس محصول کمتر را بپوشاند؛
        * ناحیهٔ لمس با شبه‌عنصر `::after` تا ~۴۴px باز می‌شود تا حداقل
        * تاچ‌تارگت (۴۴×۴۴) رعایت شود و ظاهر کارت شلوغ نشود.
+       *
+       * هشدار: این‌جا `relative` نگذارید. ترتیب خروجی Tailwind
+       * (`absolute` پیش از `relative`) باعث می‌شد `relative` بر `absolute`
+       * کارت‌ها غالب شود و دکمه از جای مطلقش بیرون بیفتد. موقعیت را همیشه
+       * فراخوان با `absolute` + `left/top` می‌دهد و همان برای لنگرِ
+       * `::after` کافی است.
        */
       className={`
-        relative flex items-center justify-center rounded-lg border backdrop-blur-sm
+        flex items-center justify-center rounded-lg border backdrop-blur-sm
         after:absolute after:-inset-1.5 after:content-['']
         transition-all disabled:cursor-wait
         ${
@@ -698,7 +704,7 @@ function GridCard({
         onClick={onQuickView}
         aria-label={`نمایش سریع ${product.name}`}
         title="نمایش سریع"
-        className="absolute left-2.5 top-[52px] z-10 flex h-8 w-8 items-center justify-center rounded-lg border border-white bg-surface/90 text-muted-soft backdrop-blur-sm transition-all after:absolute after:-inset-1.5 after:content-[''] hover:border-brand-300 hover:text-brand-600 sm:left-3 sm:top-14"
+        className="absolute left-2.5 top-[54px] z-10 flex h-8 w-8 items-center justify-center rounded-lg border border-white bg-surface/90 text-muted-soft backdrop-blur-sm transition-all after:absolute after:-inset-1.5 after:content-[''] hover:border-brand-300 hover:text-brand-600 sm:left-3 sm:top-14"
       >
         <Eye size={14} />
       </button>
