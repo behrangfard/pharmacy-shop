@@ -4680,3 +4680,34 @@ Nginx/PHP/MySQL، کران `schedule:run`، بکاپ روزانهٔ رمزنگا
     `SITE_GUIDE.md`. بک‌اند تغییر نکرد (بدون `php artisan test`).
   - باقی: بازبینی چشمی چهار تب در ۳۷۵/۷۶۸/۱۲۸۰ با API روشن.
 
+
+## ۱.۶۴ — پیش‌نمایش کامل صفحهٔ محصول در «کارت محصول» (بازخورد مالک)
+
+- **هدف:** رفع گلایهٔ «اطلاعات صفحهٔ محصول و تصویر صفحهٔ محصول ناقص است». تب
+  چهارم پیش‌نمایش پیش‌تر فقط جعبهٔ قیمت را می‌ساخت، در حالی که صفحهٔ واقعی گالری
+  تصویر، برند، دسته، کد کالا، وزن، ویژگی‌ها، رنگ‌ها، تنوع‌ها و نشان‌های اعتماد
+  هم دارد.
+- **انجام‌شده:** تب «صفحهٔ محصول» حالا `iframe` از
+  `/product/{slug}?card-preview=1` است؛ هیچ مارک‌آپ دستی از صفحه باقی نمانده.
+  برای زنده‌بودن پیش از ذخیره: کلید `STORAGE_KEYS.productCardPreview` +
+  `isProductCardPreviewFrame`/`readProductCardPreviewSettings`/
+  `writeProductCardPreviewSettings` در `services/storeSettings.ts`؛
+  `hooks/useStoreSettings.ts` فقط داخل همان فریم (پارامتر `card-preview` +
+  `window.parent !== window`) آن را روی `product_card` سوار می‌کند و رویداد
+  `storage` هم‌زمانش می‌دارد؛ با خروج از تب کلید پاک می‌شود تا سایت بیرون پنل
+  دست‌نخورده بماند. سه دکمهٔ عرض ۳۷۵/۷۶۸/تمام‌عرض (فقط `maxWidth`، بدون لود
+  دوباره) + لینک «باز کردن در تب جدید»؛ در حالت «دادهٔ آزمایشی» که محصول واقعی
+  نیست، فریم رندر نمی‌شود و پیام توضیحی می‌آید.
+- **فایل‌ها:** `frontend/src/components/admin/product-card/AdminProductCardSettingsPreview.tsx`،
+  `frontend/src/hooks/useStoreSettings.ts`، `frontend/src/services/storeSettings.ts`،
+  `frontend/src/utils/storageKeys.ts`،
+  `frontend/src/components/admin/product-card/AdminProductCardSettings.test.tsx`،
+  `TECHNICAL_GUIDE.md` (بخش ۴ + تاریخچه ۱.۶۴)، `APPEARANCE_MAP.md`،
+  `SITE_GUIDE.md`.
+- **تأیید:** `npx tsc --noEmit` پاک، `npm run lint` ۰ خطا (۲۳۶ فایل)،
+  `npm run test` ۱۳۰ تست/۲۱ فایل، `npm run build` سبز (2.35s). بک‌اند
+  دست‌نخورده (بدون `php artisan test`).
+- **باقی:** بازبینی چشمی مالک با API روشن (خصوصاً عرض ۳۷۵px). بعضی بخش‌های صفحهٔ
+  محصول (مثل متن گارانتی/موجودی) هنوز سوییچ تنظیمات ندارند؛ در صورت نیاز تسک
+  جدا شود.
+

@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import AdminProductCardSettings from "./AdminProductCardSettings";
 import { adminApi, api } from "../../../services/api";
 import { DEFAULT_PRODUCT_CARD_SETTINGS } from "../../../services/storeSettings";
+import { STORAGE_KEYS } from "../../../utils/storageKeys";
 import type { WishlistProduct } from "../../../services/wishlist";
 
 /**
@@ -222,7 +223,9 @@ describe("AdminProductCardSettings", () => {
     expect(mockedPut).not.toHaveBeenCalled();
   });
 
-  it("controls the product page price block from its own group", async () => {
+  it("shows the real product page in the preview frame and syncs unsaved settings", async () => {
+    localStorage.removeItem(STORAGE_KEYS.productCardPreview);
+
     renderPanel();
 
     await screen.findByLabelText("تعداد موجودی کنار وضعیت");
@@ -237,22 +240,35 @@ describe("AdminProductCardSettings", () => {
 
     fireEvent.click(screen.getByRole("tab", { name: "صفحهٔ محصول" }));
 
-    // نمای فشردهٔ ردیف قیمت همان محصول انتخاب‌شده.
-    expect(
-      screen.getByRole("heading", { level: 4, name: "پیراهن ابریشمی لینا" }),
-    ).toBeInTheDocument();
-    expect(screen.getByText(/تومان صرفه‌جویی$/)).toBeInTheDocument();
+    // به‌جای بازسازی دستیِ ناقص، خودِ صفحهٔ واقعی محصول داخل فریم لود می‌شود.
+    const frame = screen.getByTitle(/پیش‌نمایش صفحهٔ محصول/);
 
-    // «مبلغ صرفه‌جویی» گروه «صفحهٔ محصول» (چهارمین گروه) خاموش می‌شود.
+    expect(frame).toHaveAttribute(
+      "src",
+      expect.stringContaining("/product/lina-satin-nightgown?card-preview=1"),
+    );
+
+    // «مبلغ صرفه‌جویی» گروه «صفحهٔ محصول» (چهارمین گروه) خاموش می‌شود؛
+    // تنظیم ذخیره‌نشده بلافاصله به فریم پیش‌نمایش می‌رسد و چیزی ذخیره نمی‌شود.
     fireEvent.click(screen.getAllByLabelText("مبلغ صرفه‌جویی")[3]);
 
-    expect(screen.queryByText(/تومان صرفه‌جویی$/)).not.toBeInTheDocument();
+    await waitFor(() => {
+      expect(
+        localStorage.getItem(STORAGE_KEYS.productCardPreview),
+      ).toContain('"savings":false');
+    });
+    expect(mockedPut).not.toHaveBeenCalled();
 
-    // با خاموش‌کردن قیمت، به‌جای ردیف قیمت پیام توضیحی می‌آید.
-    fireEvent.click(screen.getAllByLabelText("قیمت")[3]);
+    // در حالت دادهٔ آزمایشی، فریم صفحهٔ محصول نمایان نمی‌شود (محصول واقعی نیست).
+    fireEvent.click(
+      screen.getByLabelText("نمایش دادهٔ آزمایشی به‌جای محصولات واقعی"),
+    );
 
+    expect(screen.queryByTitle(/پیش‌نمایش صفحهٔ محصول/)).not.toBeInTheDocument();
     expect(
-      screen.getByText(/سوییچ «قیمت» در «صفحهٔ محصول» خاموش است/),
+      screen.getByText(/پیش‌نمایش صفحهٔ محصول با محصول واقعی فروشگاه ساخته می‌شود/),
     ).toBeInTheDocument();
+
+    localStorage.removeItem(STORAGE_KEYS.productCardPreview);
   });
 });
