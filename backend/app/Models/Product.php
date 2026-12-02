@@ -18,6 +18,8 @@ class Product extends Model
         'slug',
         'sku',
         'short_description',
+        'card_title',
+        'card_subtitle',
         'description',
         'price',
         'cost_price',

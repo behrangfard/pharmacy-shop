@@ -104,3 +104,54 @@ describe("ProductCard overlay buttons", () => {
     expect(leftOf(wishlist.className)).toEqual(leftOf(quickView.className));
   });
 });
+
+/**
+ * متن اختصاصی کارت (فاز ۲): عنوان/زیرعنوان ثبت‌شده در فرم محصول بر نام و
+ * توضیح کوتاه اولویت دارد، ولی وقتی خالی است رفتار قبلی سایت برمی‌گردد.
+ */
+describe("ProductCard card text", () => {
+  function renderWith(overrides: Partial<WishlistProduct>) {
+    return render(
+      <MemoryRouter>
+        <ProductCard product={{ ...product, ...overrides }} />
+      </MemoryRouter>,
+    );
+  }
+
+  it("prefers the custom card title and subtitle", () => {
+    renderWith({
+      card_title: "کرم شب ضدچروک",
+      card_subtitle: "مناسب پوست خشک و حساس",
+    });
+
+    expect(
+      screen.getByRole("heading", { name: "کرم شب ضدچروک" }),
+    ).toBeInTheDocument();
+
+    // نام و توضیح اصلی نباید روی کارت ظاهر شوند (سئو/صفحهٔ محصول دست‌نخورده است).
+    expect(screen.queryByText(product.name)).not.toBeInTheDocument();
+    expect(
+      screen.getByText("مناسب پوست خشک و حساس"),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(product.short_description!)).not.toBeInTheDocument();
+  });
+
+  it("falls back to the product name and short description", () => {
+    renderWith({ card_title: null, card_subtitle: null });
+
+    expect(
+      screen.getByRole("heading", { name: product.name }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(product.short_description!)).toBeInTheDocument();
+  });
+
+  it("ignores whitespace-only card text", () => {
+    renderWith({ card_title: "   ", card_subtitle: "  " });
+
+    expect(
+      screen.getByRole("heading", { name: product.name }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(product.short_description!)).toBeInTheDocument();
+  });
+});
+

@@ -38,6 +38,9 @@ export interface WishlistProduct {
   discount_percent?: string | number | null;
   short_description?: string | null;
   description?: string | null;
+  /** متن اختصاصی کارت (پنل → فرم محصول)؛ خالی = نام/توضیح کوتاه محصول. */
+  card_title?: string | null;
+  card_subtitle?: string | null;
   stock: number;
   thumbnail?: string | null;
   is_taxable?: boolean | number | null;

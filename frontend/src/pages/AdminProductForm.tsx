@@ -144,6 +144,10 @@ interface Product {
 
   short_description: string | null;
 
+  card_title: string | null;
+
+  card_subtitle: string | null;
+
   description: string | null;
 
   price: string | number;
@@ -211,6 +215,10 @@ interface ProductFormData {
 
   short_description: string;
 
+  card_title: string;
+
+  card_subtitle: string;
+
   description: string;
 
   price: string;
@@ -264,6 +272,10 @@ const emptyForm: ProductFormData = {
   sku: "",
 
   short_description: "",
+
+  card_title: "",
+
+  card_subtitle: "",
 
   description: "",
 
@@ -401,6 +413,10 @@ function readProduct(product: Product): ProductFormData {
     sku: product.sku ?? "",
 
     short_description: product.short_description ?? "",
+
+    card_title: product.card_title ?? "",
+
+    card_subtitle: product.card_subtitle ?? "",
 
     description: product.description ?? "",
 
@@ -1675,6 +1691,10 @@ function AdminProductForm() {
 
       short_description: form.short_description.trim() || null,
 
+      card_title: form.card_title.trim() || null,
+
+      card_subtitle: form.card_subtitle.trim() || null,
+
       description: form.description.trim() || null,
 
       price,
@@ -1896,6 +1916,8 @@ function AdminProductForm() {
 
       step?: string;
 
+      maxLength?: number;
+
     },
 
   ) {
@@ -1941,6 +1963,8 @@ function AdminProductForm() {
           max={options?.max}
 
           step={options?.step}
+
+          maxLength={options?.maxLength}
 
           style={fieldStyle}
 
@@ -2366,6 +2390,37 @@ function AdminProductForm() {
           <div style={{ marginTop: "18px" }}>
 
             {textAreaField("short_description", "توضیح کوتاه", 2)}
+
+          </div>
+
+
+
+          {/* متن کارت ویترین: نام/توضیح صفحهٔ محصول و سئو را عوض نمی‌کند و
+              فقط روی کارت (صفحهٔ محصولات، صفحهٔ اصلی، ریل و نمایش سریع)
+              دیده می‌شود. خالی = نام و توضیح کوتاه خودِ محصول. */}
+          <div style={{ marginTop: "18px" }}>
+
+            <p style={labelStyle}>متن روی کارت محصول (اختیاری)</p>
+
+            <p style={{ margin: "0 0 8px", fontSize: "12px", color: "#6b7280" }}>
+              اگر خالی بماند، نام محصول و توضیح کوتاه روی کارت نمایش داده
+              می‌شود. نمایش یا پنهان‌بودن هر بلوک کارت از «تنظیمات فروشگاه →
+              کارت محصول» کنترل می‌شود.
+            </p>
+
+            {textField("card_title", "عنوان روی کارت", {
+              maxLength: 60,
+              placeholder: "پیش‌فرض: نام محصول",
+            })}
+
+            <div style={{ marginTop: "10px" }}>
+
+              {textField("card_subtitle", "زیرعنوان روی کارت", {
+                maxLength: 90,
+                placeholder: "پیش‌فرض: توضیح کوتاه",
+              })}
+
+            </div>
 
           </div>
 

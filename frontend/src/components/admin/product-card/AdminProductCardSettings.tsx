@@ -16,6 +16,11 @@ interface ToggleDefinition {
   key: string;
   label: string;
   help?: string;
+  /**
+   * کلید سوییچ دیگری در همین گروه که این مورد بدون آن اثری ندارد؛
+   * در آن حالت چک‌باکس غیرفعال می‌شود تا تنظیم مرده ثبت نشود.
+   */
+  dependsOn?: string;
 }
 
 interface GroupDefinition {
@@ -52,7 +57,8 @@ const GROUPS: GroupDefinition[] = [
       {
         key: "stock_count",
         label: "تعداد موجودی کنار وضعیت",
-        help: "مثلاً «۱۲ عدد»؛ مستقل از سوییچ وضعیت موجودی است.",
+        help: "مثلاً «۱۲ عدد»؛ این عدد فقط وقتی «وضعیت موجودی» روشن باشد دیده می‌شود.",
+        dependsOn: "stock",
       },
       { key: "discount_badge", label: "برچسب درصد تخفیف روی تصویر" },
       { key: "wishlist", label: "دکمهٔ علاقه‌مندی (قلب)" },
@@ -141,6 +147,11 @@ function readFlag(
   return (settings[group] as unknown as Record<string, unknown>)[key] === true;
 }
 
+/** شمارش فارسی برای «۳ از ۹ روشن»؛ اعداد لاتین در متن‌های UI نمی‌آید. */
+function toFa(value: number): string {
+  return value.toLocaleString("fa-IR");
+}
+
 function readLabel(settings: ProductCardSettings, group: GroupKey): string {
   const value = (settings[group] as unknown as Record<string, unknown>).cta_label;
 
@@ -173,6 +184,8 @@ function AdminProductCardSettings() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  /** چیزی تغییر کرده ولی هنوز ذخیره نشده است. */
+  const [dirty, setDirty] = useState(false);
 
   useEffect(() => {
     let active = true;
@@ -202,6 +215,8 @@ function AdminProductCardSettings() {
 
   function toggle(group: GroupKey, key: string, value: boolean) {
     setSettings((current) => withGroup(current, group, { [key]: value }));
+    setDirty(true);
+    setSuccess("");
   }
 
   function changeLabel(group: GroupKey, value: string) {
@@ -210,10 +225,20 @@ function AdminProductCardSettings() {
         cta_label: value.slice(0, PRODUCT_CARD_LABEL_MAX),
       }),
     );
+    setDirty(true);
+    setSuccess("");
+  }
+
+  /** پیش‌فرض‌ها فقط در فرم می‌نشینند؛ تا «ذخیره» زده نشود سایتی عوض نمی‌شود. */
+  function resetToDefaults() {
+    setSettings(DEFAULT_PRODUCT_CARD_SETTINGS);
+    setDirty(true);
+    setError("");
+    setSuccess("");
   }
 
   async function handleSave() {
-    if (saving) return;
+    if (saving || !dirty) return;
 
     setSaving(true);
     setError("");
@@ -226,6 +251,7 @@ function AdminProductCardSettings() {
       );
 
       setSettings(normalizeProductCardSettings(response.data?.data ?? settings));
+      setDirty(false);
       setSuccess(
         response.data?.message ?? "تنظیمات کارت محصول با موفقیت ذخیره شد.",
       );
@@ -250,7 +276,9 @@ function AdminProductCardSettings() {
           <p className="admin-card-desc">
             تعیین کنید روی کارت محصول چه اطلاعاتی نمایش داده شود؛ برای صفحهٔ
             محصولات، صفحهٔ اصلی، ریل افقی و پنجرهٔ نمایش سریع جداگانه. تغییرات
-            پس از ذخیره بلافاصله در سایت اعمال می‌شود.
+            پس از ذخیره بلافاصله در سایت اعمال می‌شود. متن اختصاصی هر محصول
+            (عنوان و زیرعنوان روی کارت) در فرم ویرایش همان محصول، بخش «متن روی
+            کارت محصول»، تعیین می‌شود.
           </p>
         </div>
       </div>
@@ -278,34 +306,74 @@ function AdminProductCardSettings() {
               key={group.key}
               className="mt-4 rounded-xl border border-line/70 p-3 sm:p-4"
             >
-              <h3 className="text-sm font-black text-ink">{group.title}</h3>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h3 className="text-sm font-black text-ink">{group.title}</h3>
+                <span className="rounded-full bg-cream px-2 py-0.5 text-[11px] font-bold text-muted ring-1 ring-line">
+                  {toFa(
+                    group.toggles.filter((item) =>
+                      readFlag(settings, group.key, item.key),
+                    ).length,
+                  )}{" "}
+                  از {toFa(group.toggles.length)} مورد روشن
+                </span>
+              </div>
               <p className="mt-1 text-xs leading-5 text-muted">
                 {group.description}
               </p>
 
               <div className="admin-form-grid mt-3">
-                {group.toggles.map((toggleItem) => (
-                  <div className="admin-field" key={toggleItem.key}>
-                    <label
-                      className="admin-checkbox"
-                      htmlFor={`card-${group.key}-${toggleItem.key}`}
-                    >
-                      <input
-                        id={`card-${group.key}-${toggleItem.key}`}
-                        type="checkbox"
-                        checked={readFlag(settings, group.key, toggleItem.key)}
-                        onChange={(event) =>
-                          toggle(group.key, toggleItem.key, event.target.checked)
-                        }
-                      />
-                      {toggleItem.label}
-                    </label>
+                {group.toggles.map((toggleItem) => {
+                  const parent = toggleItem.dependsOn
+                    ? group.toggles.find(
+                        (item) => item.key === toggleItem.dependsOn,
+                      )
+                    : undefined;
+                  const blockedByParent = Boolean(
+                    parent &&
+                      !readFlag(settings, group.key, toggleItem.dependsOn!),
+                  );
+                  const helpId = toggleItem.help
+                    ? `card-${group.key}-${toggleItem.key}-help`
+                    : undefined;
 
-                    {toggleItem.help && (
-                      <span className="admin-help">{toggleItem.help}</span>
-                    )}
-                  </div>
-                ))}
+                  return (
+                    <div className="admin-field" key={toggleItem.key}>
+                      <label
+                        className="admin-checkbox"
+                        htmlFor={`card-${group.key}-${toggleItem.key}`}
+                      >
+                        <input
+                          id={`card-${group.key}-${toggleItem.key}`}
+                          type="checkbox"
+                          checked={readFlag(settings, group.key, toggleItem.key)}
+                          disabled={saving || blockedByParent}
+                          aria-describedby={helpId}
+                          onChange={(event) =>
+                            toggle(
+                              group.key,
+                              toggleItem.key,
+                              event.target.checked,
+                            )
+                          }
+                        />
+                        {toggleItem.label}
+                      </label>
+
+                      {toggleItem.help && (
+                        <span className="admin-help" id={helpId}>
+                          {toggleItem.help}
+                        </span>
+                      )}
+
+                      {blockedByParent && (
+                        <span className="admin-help">
+                          برای تغییر این مورد، اول «{parent?.label}» را روشن
+                          کنید.
+                        </span>
+                      )}
+                    </div>
+                  );
+                })}
 
                 {group.hasCtaLabel && (
                   <div className="admin-field">
@@ -335,15 +403,34 @@ function AdminProductCardSettings() {
             </div>
           ))}
 
-          <div className="admin-actions">
+          {/*
+            نوار ذخیره چسبیده به پایین: این بخش بلند است و در موبایل (۳۷۵px)
+            بدون آن دکمهٔ ذخیره زیر چند صفحه تنظیم گم می‌شد.
+          */}
+          <div className="sticky bottom-3 z-10 mt-5 flex flex-wrap items-center gap-3 rounded-xl border border-line bg-surface/95 p-3 backdrop-blur">
             <button
               type="button"
-              className="admin-btn"
+              className="admin-btn admin-btn-primary"
               onClick={() => void handleSave()}
-              disabled={saving}
+              disabled={saving || !dirty}
             >
               {saving ? "در حال ذخیره..." : "ذخیرهٔ تنظیمات کارت محصول"}
             </button>
+
+            <button
+              type="button"
+              className="admin-btn"
+              onClick={resetToDefaults}
+              disabled={saving}
+            >
+              بازگردانی پیش‌فرض‌ها
+            </button>
+
+            <span className="admin-help" role="status">
+              {dirty
+                ? "تغییرات ذخیره نشده است."
+                : "همهٔ تغییرات ذخیره شده است."}
+            </span>
           </div>
         </div>
       )}

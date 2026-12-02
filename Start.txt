@@ -4597,4 +4597,36 @@ Nginx/PHP/MySQL، کران `schedule:run`، بکاپ روزانهٔ رمزنگا
   - **باقی‌مانده (فاز ۲):** عنوان/زیرعنوان اختصاصی هر محصول روی کارت — ستون‌های
     `products.card_title`/`card_subtitle` + فیلد در `AdminProductForm`؛ در
     `TECHNICAL_GUIDE.md` بخش ۱۴ ردیف ۱۶ ثبت شد.
+- **فاز ۲ و ۳ — متن اختصاصی کارت هر محصول + UX بخش پنل (۱.۳۵) — کامل شد:**
+  - بک‌اند: مایگریشن `2026_12_07_000000_add_card_text_to_products_table`
+    (`card_title` ۶۰ / `card_subtitle` ۹۰، هر دو nullable)، `$fillable` مدل
+    `Product`، قواعد `card_title|card_subtitle` در
+    `AdminProductController::productRules` و هلپر `blankToNull()` تا «خالی
+    کردن» در فرم واقعاً مقدار را پاک کند و ویرایش جزئی آن را نزند. پاسخ‌های
+    عمومی `GET /products` و `GET /products/{slug}` چون مدل کامل سریالایز
+    می‌شود خودکار این دو ستون را دارند. تست:
+    `tests/Feature/ProductCardTextTest.php` (۶ تست: ذخیره، خالی‌کردن، حفظ در
+    ویرایش جزئی، سقف طول، فهرست عمومی، جزئیات عمومی).
+  - فرانت: `utils/productCardText.ts` با `productCardTitle`/`productCardSubtitle`
+    (فالبک به نام/توضیح کوتاه) و مصرف در سه variant `ProductCard` و
+    `QuickViewModal`؛ تایپ `WishlistProduct` دو فیلد گرفت؛ `AdminProductForm`
+    دو فیلد «متن روی کارت محصول» + پشتیبانی `maxLength` در `textField`.
+    تست: سه کیس جدید در `ProductCard.test.tsx` (متن اختصاصی، فالبک، متن
+    فقط‌فاصله).
+  - فاز ۳ (UX پنل): سوییچ وابسته (`stock_count` ← `stock`) غیرفعال و
+    توضیح‌دار، شمارش فارسی «۳ از ۹ روشن» برای هر گروه، تشخیص «تغییرات
+    ذخیره‌نشده» (دکمهٔ ذخیره تا تغییر واقعی غیرفعال)، «بازگردانی پیش‌فرض‌ها»
+    (فقط فرم، بدون ذخیره)، نوار ذخیرهٔ `sticky bottom-3` و `aria-describedby`
+    روی سوییچ‌های توضیح‌دار. تست جدید
+    `components/admin/product-card/AdminProductCardSettings.test.tsx` (۳ تست
+    با mock روی `adminApi`).
+  - چک‌لیست چشمی: پنل دارک‌مود ندارد (`dark-mode.css` هیچ قاعدهٔ `admin` ندارد)
+    و این بخش فقط از کلاس‌های `admin-*` و توکن‌های `border-line`/`text-ink`/
+    `text-muted` استفاده می‌کند؛ در ۳۷۵px نوار ذخیره با `flex-wrap` به دو خط
+    می‌شکند و در ۷۶۸/۱۲۸۰ کنار هم می‌ماند (گروه‌ها `sm:p-4`).
+  - تأیید: `php artisan test` = ۶۴۷ پاس، `npx tsc --noEmit` پاک،
+    `npm run lint` ۰ خطا (۲۳۵ فایل)، `npm run test` ۲۱ فایل پاس،
+    `npm run build` سبز.
+  - **باقی‌مانده:** جست‌وجوی ویترین `card_title` را نمی‌گردد (در بخش ۱۴ ردیف ۱۶
+    ثبت شد).
 

@@ -13,6 +13,7 @@ import type {
   ProductCardRailSettings,
 } from "../services/storeSettings";
 import { getStorageUrl } from "../utils/images";
+import { productCardSubtitle, productCardTitle } from "../utils/productCardText";
 import { calculateProductPrice, calculateVatAmount } from "../utils/price";
 
 /**
@@ -649,12 +650,12 @@ function GridCard({
           {/* ارتفاع حداقل دو خط برای نام، تا کارت‌های تک‌خطی و دوخطی هم‌تراز
               بمانند (با فاصله‌گذاری بزرگ‌تر متن هم متن روی بلوک بعد نمی‌افتد). */}
           <h3 className="line-clamp-2 min-h-10 text-sm font-black leading-5 text-ink transition-colors group-hover:text-brand-700 sm:min-h-12 sm:text-base sm:leading-6">
-            {product.name}
+            {productCardTitle(product)}
           </h3>
 
-          {card.description && product.short_description && (
+          {card.description && productCardSubtitle(product) && (
             <p className="mt-1 line-clamp-2 text-[10px] leading-4 text-muted sm:text-xs sm:leading-5">
-              {product.short_description}
+              {productCardSubtitle(product)}
             </p>
           )}
 
@@ -828,13 +829,13 @@ function HomeCard({
             sm:min-h-12 sm:text-lg sm:leading-6
           "
         >
-          {product.name}
+          {productCardTitle(product)}
         </h3>
       </Link>
 
       {card.description && (
         <p className="mt-1.5 min-h-8 break-words text-[11px] leading-4 text-muted line-clamp-2 sm:mt-2 sm:min-h-10 sm:text-sm sm:leading-5">
-          {product.short_description || "\u00a0"}
+          {productCardSubtitle(product) || "\u00a0"}
         </p>
       )}
 
@@ -968,7 +969,7 @@ function RailCard({
 
       <Link to={`/product/${product.slug}`} className="mt-2 block">
         <h3 className="line-clamp-2 min-h-10 break-words text-sm font-black leading-5 text-ink transition-colors duration-200 group-hover:text-brand-700">
-          {product.name}
+          {productCardTitle(product)}
         </h3>
       </Link>
 

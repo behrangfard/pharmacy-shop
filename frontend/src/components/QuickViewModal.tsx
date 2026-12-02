@@ -20,6 +20,7 @@ import { useStoreSettings } from "../hooks/useStoreSettings";
 import type { WishlistProduct } from "../services/wishlist";
 import { getStorageUrl } from "../utils/images";
 import { calculateProductPrice } from "../utils/price";
+import { productCardSubtitle, productCardTitle } from "../utils/productCardText";
 
 /**
  * مودال «نمایش سریع» محصول.
@@ -317,12 +318,12 @@ function QuickViewModal({ product, onClose }: Props) {
               id="quickview-title"
               className="break-words text-lg font-black leading-7 text-ink sm:text-xl"
             >
-              {product.name}
+              {productCardTitle(product)}
             </h2>
 
-            {shared.description && product.short_description && (
+            {shared.description && productCardSubtitle(product) && (
               <p className="mt-2 line-clamp-3 text-sm leading-6 text-muted">
-                {product.short_description}
+                {productCardSubtitle(product)}
               </p>
             )}
 

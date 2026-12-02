@@ -496,7 +496,7 @@ php artisan view:cache
 |---|---|
 | `categories` | درختی (`parent_id`)، `slug`، `is_active`، `sort_order` |
 | `brands` | `slug`، `is_active`، `sort_order` |
-| `products` | `category_id` (الزامی، `restrictOnDelete`)، `brand_id` (nullable)، `name`، `slug`، `sku`، `price`، `compare_price`، `discount_percent`، `stock`، `weight`، `thumbnail`، `is_active/is_featured/is_new`، `is_adult` (ویژهٔ بزرگسالان ۱۸+؛ فقط در `/adult` دیده می‌شود)، `views_count`، `sales_count`، `is_taxable`، `cost_price`، `is_returnable`، `meta_title/meta_description` |
+| `products` | `category_id` (الزامی، `restrictOnDelete`)، `brand_id` (nullable)، `name`، `slug`، `sku`، `card_title`/`card_subtitle` (متن اختصاصی کارت، هر دو nullable)، `price`، `compare_price`، `discount_percent`، `stock`، `weight`، `thumbnail`، `is_active/is_featured/is_new`، `is_adult` (ویژهٔ بزرگسالان ۱۸+؛ فقط در `/adult` دیده می‌شود)، `views_count`، `sales_count`، `is_taxable`، `cost_price`، `is_returnable`، `meta_title/meta_description` |
 | `product_images` | چند تصویر برای هر محصول + تصویر اصلی (`alt` قابل ویرایش از پنل) + `width`/`height` ذاتی که هنگام ذخیره از فایل پر می‌شود (رزرو فضا و کاهش CLS) |
 | `product_variants` | تنوع‌ها؛ فیلد `size` برای فیلتر سایز و `is_active` |
 | `product_colors` | پالت رنگ محصول، `is_active`، `sort_order`، `stock` (موجودی اعلامی هر رنگ؛ `NULL` = ثبت نشده و فقط اطلاعاتی است — موجودی رسمی روی محصول/تنوع است) |
@@ -827,6 +827,20 @@ php artisan view:cache
   `PUT /admin/settings/product-card` (`settings.manage`). پیش‌فرض همهٔ فلگ‌ها
   روشن است، پس استقرار رفتار سایت را عوض نمی‌کند. تست‌ها:
   `ProductCardSettingsTest` (بک‌اند) و `storeSettings.test.ts` (فرانت).
+- **متن اختصاصی کارت هر محصول (۱.۳۵):** دو ستون nullable `products.card_title`
+  (۶۰ نویسه) و `card_subtitle` (۹۰ نویسه) — مایگریشن `2026_12_07_000000`؛ در
+  `AdminProductController` با `blankToNull()` رشتهٔ خالی به NULL تبدیل می‌شود و
+  ویرایش جزئی مقدار قبلی را پاک نمی‌کند. رندر در `ProductCard`/`QuickViewModal`
+  با هلپرهای `frontend/src/utils/productCardText.ts`
+  (`productCardTitle`/`productCardSubtitle`) و فالبک به `name`/`short_description`؛
+  نام واقعی محصول، سئو و نام اقلام سبد خرید دست‌نخورده می‌ماند. فیلد پنل در
+  `AdminProductForm` زیر «توضیح کوتاه» («متن روی کارت محصول»). تست:
+  `ProductCardTextTest` (بک‌اند) + سه تست `ProductCard.test.tsx` (فرانت).
+- **UX بخش پنل (۱.۳۵):** سوییچ وابسته (`stock_count` بدون `stock`) غیرفعال و
+  توضیح‌دار، شمارش «۳ از ۹ روشن» برای هر گروه، نشان «تغییرات ذخیره‌نشده» و
+  غیرفعال‌بودن ذخیره تا تغییر واقعی، دکمهٔ «بازگردانی پیش‌فرض‌ها» و نوار ذخیرهٔ
+  چسبیده به پایین (`sticky bottom-3`) برای موبایل. تست:
+  `components/admin/product-card/AdminProductCardSettings.test.tsx`.
 - **نمایش ارزش افزوده روی کارت محصول:** `ProductCard` درصد را از
   `GET /store-settings` (`vat_enabled`/`vat_percent`) با هوک `useStoreSettings`
   می‌خواند و فقط برای کالاهای `is_taxable` خط «ارزش افزوده (٪): مبلغ» را زیر
@@ -1670,7 +1684,7 @@ php artisan view:cache
 | ۱۳ | بدون CAPTCHA در احراز هویت | rate limit (۱۵/دقیقه per IP) و قفل حساب (۵ تلاش ناموفق/۱۵ دقیقه) اضافه شده؛ هنوز CAPTCHA یا محافظت لایهٔ CDN نیست | افزودن CAPTCHA فقط در صورت مشاهدهٔ حملهٔ واقعی |
 | ۱۴ | محدودیت‌های سفارش مهمان | مهمان با شناسهٔ مرورگر سفارش خودش را می‌بیند، فاکتور می‌گیرد و سفارش پرداخت‌نشده را لغو می‌کند؛ مرجوعی و پرداخت آنلاین همچنان فقط برای حساب کاربر است. بازیابی دسترسی با پاک‌شدن `localStorage` حل شد (**۱.۱۱**): `POST /orders/recover` با «شماره سفارش + کد پیگیری» شناسهٔ مرورگر قبلی را برمی‌گرداند. **نردبان ساخت حساب (۱.۱۹):** بعد از ثبت سفارش و در `/track-order` کارت «با همین شماره حساب بسازید» نمایش داده می‌شود و `/register?phone=...` فرم را پیش‌پر می‌کند؛ اتصال خودکار سفارش‌های قبلی به حساب جدید عمداً انجام نمی‌شود چون تأیید مالکیت شماره (OTP) وجود ندارد | افزودن تأیید شماره با OTP تا بتوان سفارش‌های مهمان همان شماره را پس از ثبت‌نام به حساب وصل کرد |
 | ۱۵ | هگز دستی در بقیهٔ صفحات پنل | **بخشی انجام شد (۱.۳۲):** `AdminBanners`، `AdminStories`، `AdminPopups`، `AdminContent` و `AdminPermissionGuard` کاملاً توکنی شدند. باقی‌مانده (تعداد خطوط دارای هگز): `AdminProductForm` ۱۳۲، `dashboardStyles` ۱۲۰، `AdminCustomers` ۱۱۲، `AdminMessaging` ۹۹، `AdminAdmins` ۸۲، `AdminLayout` ۷۲، `accountingUi` ۵۵، `AdminProductImportDialog` ۵۵، `AdminOrders` ۵۳، `AdminCustomerDetail` ۴۰، `AdminProductReviews` ۳۶، `AdminMessagingContactsCard` ۳۵، `AdminWishlist` ۳۳، `AdminProducts` ۳۰، `AdminDashboard` ۲۸ | همان الگوی ۱.۳۲: کلاس‌های `brand-*/cream/line/ink/muted/gold/stock/discount` و `var(--color-*)`؛ رنگ‌های انتخاب کاربر (پالت متن بنر و ادیتور) عمداً هگز می‌مانند |
-| ۱۶ | متن اختصاصی کارت هر محصول (فاز ۲) | مرحلهٔ یکِ «اطلاعات کارت محصول» انجام شد (۱.۳۴): نمایش/عدم‌نمایش هر بلوک + متن دکمه از پنل. هنوز هر محصول نمی‌تواند عنوان/زیرعنوان اختصاصی روی کارت داشته باشد | افزودن ستون‌های `products.card_title` و `card_subtitle` (nullable) + فیلد در `AdminProductForm` + استفاده در `ProductCard` با فالبک به `name`/`short_description` |
+| ۱۶ | متن اختصاصی کارت هر محصول (فاز ۲) | **انجام شد (۱.۳۵):** ستون‌های `products.card_title`/`card_subtitle` + فیلد «متن روی کارت محصول» در `AdminProductForm` + رندر با فالبک در `ProductCard`/`QuickViewModal` (`utils/productCardText.ts`). جست‌وجوی ویترین همچنان فقط نام/SKU/توضیح کوتاه را می‌گردد | اگر لازم شد، `card_title` هم به `ProductController::applySearch` اضافه شود |
 | ۱۶ | بلاکر اجرای تست فرانت | **رفع شد (تأیید ۲۰۲۶-۱۲-۰۱):** با همان جفت نسخهٔ Vitest **5.1.0** + Vite **8.3.0** کل مجموعه اجرا می‌شود (`npm run test` → ۱۱۳ تست در ۱۹ فایل، همه پاس) و نیازی به بازگشت/ارتقای نسخه نیست. اگر خطای `Vitest failed to find the current suite` برگشت، اول `src/test/setup.ts` و ترتیب ایمپورت آن را بررسی کن | — |
 | ۱۷ | پاک‌سازی لوگوی نوار پایین (۱.۵۶) | پوشهٔ `mobile-nav` در نقشهٔ `prune.directories` نیست، چون مسیر فایل در *مقدار* جدول `store_settings` ذخیره می‌شود و `media:prune` فقط ستون‌های جدول‌ها را تطبیق می‌دهد؛ هنگام تعویض یا حذف لوگو خودِ `HeaderFooterController` فایل قبلی را پاک می‌کند، ولی فایلی که مدیر بارگذاری کند و فرم را ذخیره نکند یتیم می‌ماند | اگر پوشه مهم شد، به `PruneMedia` حالت «کلیدهای `store_settings`» اضافه شود؛ یا آپلود لوگو هم مثل بنرها با «حذف آپلود یتیم» همراه شود |
 | ۱۸ | پاک‌سازی تصاویر کارت دسته (۱.۶۰) | پوشهٔ `category-cards` همان وضع `mobile-nav` را دارد: مسیر در مقدار کلید `home_category_cards` جدول `store_settings` است و در `media:prune` نیست؛ `AdminHomeCategoryCardController` فایل قبلی را هنگام تعویض/حذف پاک می‌کند ولی آپلودِ ذخیره‌نشده (بستن تب پیش از آپلود کامل) یتیم می‌ماند | همان راه‌حل بند ۱۷ (حالت «کلیدهای `store_settings`» در کامند یا حذف آپلود یتیم در پنل) |

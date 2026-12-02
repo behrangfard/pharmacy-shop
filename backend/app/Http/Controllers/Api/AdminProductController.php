@@ -150,6 +150,8 @@ class AdminProductController extends Controller
     {
         $validated = $request->validate($this->productRules());
 
+        $validated = $this->blankToNull($validated, ['card_title', 'card_subtitle']);
+
         $variants = $validated['variants'] ?? [];
         unset($validated['variants']);
 
@@ -261,6 +263,8 @@ class AdminProductController extends Controller
     public function update(Request $request, Product $product): JsonResponse
     {
         $validated = $request->validate($this->productRules($product));
+
+        $validated = $this->blankToNull($validated, ['card_title', 'card_subtitle']);
 
         $hasVariants = array_key_exists('variants', $validated);
         $variants = $validated['variants'] ?? [];
@@ -557,6 +561,22 @@ class AdminProductController extends Controller
             'short_description' => [
                 'nullable',
                 'string',
+            ],
+
+            /*
+             * متن اختصاصی کارت ویترین؛ کوتاه‌تر از نام/توضیح صفحهٔ محصول
+             * است چون روی کارت حداکثر دو خط جا دارد.
+             */
+            'card_title' => [
+                'nullable',
+                'string',
+                'max:60',
+            ],
+
+            'card_subtitle' => [
+                'nullable',
+                'string',
+                'max:90',
             ],
 
             'description' => [
@@ -1627,6 +1647,27 @@ class AdminProductController extends Controller
         $trimmed = trim((string) $value);
 
         return $trimmed === '' ? null : $trimmed;
+    }
+
+    /**
+     * رشتهٔ خالی/فاصله‌دار را برای فیلدهای متنی اختیاری به null تبدیل می‌کند.
+     *
+     * فقط کلیدهایی که در درخواست آمده‌اند لمس می‌شوند تا ویرایش جزئی
+     * (بدون ارسال این فیلدها) مقدار قبلی را پاک نکند.
+     *
+     * @param  array<string, mixed>  $data
+     * @param  array<int, string>  $keys
+     * @return array<string, mixed>
+     */
+    private function blankToNull(array $data, array $keys): array
+    {
+        foreach ($keys as $key) {
+            if (array_key_exists($key, $data)) {
+                $data[$key] = $this->nullIfBlank($data[$key]);
+            }
+        }
+
+        return $data;
     }
 
     /**
