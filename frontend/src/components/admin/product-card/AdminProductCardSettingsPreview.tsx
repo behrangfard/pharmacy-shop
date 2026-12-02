@@ -1,17 +1,23 @@
 import { useEffect, useMemo, useState } from "react";
 import type { MouseEvent as ReactMouseEvent, ReactNode } from "react";
+import { ShieldCheck } from "lucide-react";
 
 import ProductCard, { type ProductCardVariant } from "../../ProductCard";
+import ProductPriceSummary from "../../ProductPriceSummary";
 import { api } from "../../../services/api";
-import {
-  PRODUCT_CARD_PREVIEW_PARAM,
-  writeProductCardPreviewSettings,
-  type ProductCardSettings,
+import type {
+  ProductCardDetailSettings,
+  ProductCardSettings,
 } from "../../../services/storeSettings";
 import type {
   WishlistProduct,
   WishlistProductVariant,
 } from "../../../services/wishlist";
+import { useStoreSettings } from "../../../hooks/useStoreSettings";
+import {
+  calculateProductPrice,
+  calculateVatAmount,
+} from "../../../utils/price";
 
 /**
  * پیش‌نمایش زندهٔ «کارت محصول» در پنل.
@@ -21,10 +27,11 @@ import type {
  *    فرمِ ذخیره‌نشده‌اند؛ هیچ مارک‌آپ دستی از کارت این‌جا نیست.
  * ۲) چیدمان و عرض هم همان کلاس‌های صفحه‌های واقعی است (شبکهٔ صفحهٔ محصولات،
  *    شبکهٔ صفحهٔ اول و ریل افقی) تا کارت‌ها دقیقاً به اندازهٔ سایت دیده شوند.
- * ۳) تب «صفحهٔ محصول» خودِ صفحهٔ واقعی سایت را داخل iframe نشان می‌دهد — گالری
- *    تصویر، برند، تنوع‌ها و همه‌چیز عین مشتری. تنظیمات ذخیره‌نشدهٔ فرم با کلید
- *    `STORAGE_KEYS.productCardPreview` و رویداد `storage` به همان فریم سوار
- *    می‌شود (`useStoreSettings` فقط داخل فریم پیش‌نمایش آن را می‌خواند).
+ * ۳) ردیف قیمت صفحهٔ محصول از `ProductPriceSummary` می‌آید — همان کامپوننتی
+ *    که `pages/ProductDetail.tsx` رندر می‌کند — و برای دیدن بقیهٔ صفحه (گالری
+ *    تصویر، تنوع‌ها، ویژگی‌ها) فقط یک دکمهٔ لینک به `/product/{slug}` در تب
+ *    جدید هست. نسخهٔ ۱.۶۴ این صفحه را با iframe کامل نشان می‌داد؛ به‌دلیل
+ *    سنگینی و کلیک‌های واقعی داخل فریم (۱.۶۵) برگشت خورد.
  *
  * محصول‌ها از API عمومی `GET /products` می‌آیند تا دادهٔ واقعی دیده شود؛ اگر
  * API در دسترس نباشد (یا مدیر بخواهد حالت‌های خاص را ببیند) «دادهٔ آزمایشی»
@@ -58,7 +65,7 @@ const PREVIEW_TABS: PreviewTab[] = [
   {
     key: "detail",
     label: "صفحهٔ محصول",
-    hint: "خودِ صفحهٔ اختصاصی محصول — گالری تصویر، برند، تنوع‌ها، جعبهٔ قیمت و خرید و همه‌چیز — عیناً همان چیزی که مشتری می‌بیند؛ سوییچ‌های «صفحهٔ محصول» بلافاصله روی همین صفحه اعمال می‌شوند.",
+    hint: "جعبهٔ قیمت و خرید صفحهٔ اختصاصی محصول — عیناً همان چیزی که مشتری می‌بیند؛ برای دیدن گالری تصویر و بقیهٔ صفحه، دکمهٔ «دیدن صفحهٔ کامل محصول» را بزنید.",
   },
 ];
 
@@ -264,75 +271,98 @@ function blockLinkNavigation(event: ReactMouseEvent<HTMLDivElement>) {
   }
 }
 
-/** عرض‌های پیش‌نمایش صفحهٔ محصول؛ ۰ یعنی تمام عرض بوم پیش‌نمایش. */
-const PAGE_PREVIEW_WIDTHS = [
-  { key: "mobile", label: "موبایل", width: 375 },
-  { key: "tablet", label: "تبلت", width: 768 },
-  { key: "desktop", label: "دسکتاپ (تمام عرض)", width: 0 },
-] as const;
-
-type PagePreviewWidthKey = (typeof PAGE_PREVIEW_WIDTHS)[number]["key"];
-
 /**
- * پیش‌نمایش تب «صفحهٔ محصول»: خودِ صفحهٔ واقعی سایت داخل iframe.
+ * جعبهٔ «قیمت و خرید» صفحهٔ اختصاصی محصول، با همان مارک‌آپ و کلاس‌های
+ * `pages/ProductDetail.tsx`؛ ردیف قیمت از `ProductPriceSummary` می‌آید تا این
+ * پیش‌نمایش با صفحهٔ واقعی یکسان بماند.
  *
- * صفحهٔ محصول فقط جعبهٔ قیمت نیست؛ گالری تصویر، برند، دسته، کد کالا، وزن،
- * ویژگی‌ها، رنگ‌ها، تنوع‌ها و نشان‌های اعتماد هم دارد. بازسازی دستی همهٔ آن‌ها
- * هم ناقص می‌شد و هم از صفحهٔ واقعی فاصله می‌گرفت؛ پس همان `/product/{slug}`
- * با پارامتر `card-preview` لود می‌شود و `useStoreSettings` داخل فریم،
- * تنظیمات ذخیره‌نشدهٔ فرم را روی تنظیمات سایت سوار می‌کند — بدون هیچ درخواست
- * ذخیره به سرور. با تغییر عرض (موبایل/تبلت/دسکتاپ) فقط عرض فریم عوض می‌شود و
- * صفحه دوباره لود نمی‌گردد.
+ * فقط همان چیزی ساخته می‌شود که تنظیمات این گروه کنترل می‌کند (ردیف قیمت)؛
+ * بقیهٔ صفحه (گالری تصویر، برند، تنوع‌ها، ویژگی‌ها) عمداً بازسازی نمی‌شود و
+ * دکمهٔ «دیدن صفحهٔ کامل محصول» آن را در تب جدید باز می‌کند.
  */
-function ProductPagePreview({ product }: { product: WishlistProduct }) {
-  const [widthKey, setWidthKey] = useState<PagePreviewWidthKey>("desktop");
-  const activeWidth =
-    PAGE_PREVIEW_WIDTHS.find((item) => item.key === widthKey) ??
-    PAGE_PREVIEW_WIDTHS[2];
-  const pageUrl = `/product/${product.slug}?${PRODUCT_CARD_PREVIEW_PARAM}=1`;
+function DetailPricePreview({
+  product,
+  settings,
+  usingSample,
+}: {
+  product: WishlistProduct;
+  settings: ProductCardDetailSettings;
+  usingSample: boolean;
+}) {
+  const { vat_enabled, vat_percent } = useStoreSettings();
+  const vatPercent = vat_enabled
+    ? Math.min(Math.max(Number(vat_percent) || 0, 0), 100)
+    : 0;
+
+  const { originalPrice, discountPercent, discountAmount, finalPrice, hasDiscount } =
+    calculateProductPrice(product.price, product.discount_percent ?? undefined);
+
+  const vatAmount = calculateVatAmount(finalPrice, vatPercent);
+  const showVat = vatPercent > 0 && vatAmount > 0 && Boolean(product.is_taxable);
 
   return (
-    <div>
-      <div className="mb-2 flex flex-wrap items-center gap-1.5">
-        {PAGE_PREVIEW_WIDTHS.map((item) => (
-          <button
-            key={item.key}
-            type="button"
-            aria-pressed={widthKey === item.key}
-            className={`rounded-md px-2.5 py-1 text-[11.5px] font-bold transition ${
-              widthKey === item.key
-                ? "bg-surface text-ink shadow-sm ring-1 ring-line"
-                : "text-muted hover:text-ink"
-            }`}
-            onClick={() => setWidthKey(item.key)}
-          >
-            {item.width > 0
-              ? `${item.label} ${item.width.toLocaleString("fa-IR")} پیکسل`
-              : item.label}
-          </button>
-        ))}
+    <div className="mx-auto w-full max-w-[420px]">
+      {settings.price ? (
+        <>
+          <h4 className="line-clamp-1 text-sm font-black text-ink">
+            {product.name}
+          </h4>
 
+          <div className="mt-2 rounded-2xl border border-line bg-cream px-3.5 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted">
+              <span className="inline-flex items-center gap-1.5">
+                <ShieldCheck size={13} className="text-stock" aria-hidden="true" />
+                گارانتی اصالت و سلامت فیزیکی کالا
+              </span>
+
+              {product.stock > 0 && (
+                <span className="font-bold text-stock-700">
+                  {product.stock.toLocaleString("fa-IR")} عدد باقی مانده
+                </span>
+              )}
+            </div>
+
+            <ProductPriceSummary
+              finalPrice={finalPrice}
+              originalPrice={originalPrice}
+              discountPercent={discountPercent}
+              discountAmount={discountAmount}
+              hasDiscount={hasDiscount}
+              vatPercent={vatPercent}
+              vatAmount={vatAmount}
+              showVat={showVat}
+              settings={settings}
+            />
+          </div>
+        </>
+      ) : (
+        <div className="rounded-2xl bg-surface p-4 text-center">
+          <p className="text-xs font-bold text-muted">
+            سوییچ «قیمت» در «صفحهٔ محصول» خاموش است؛ پس از ذخیره، ردیف قیمت صفحهٔ
+            محصول نمایش داده نمی‌شود.
+          </p>
+          <p className="admin-help mt-1">
+            «مبلغ صرفه‌جویی» و «خط ارزش افزوده» زیرمجموعهٔ قیمت‌اند و با آن روشن
+            می‌شوند.
+          </p>
+        </div>
+      )}
+
+      {usingSample ? (
+        <p className="admin-help mt-2 text-center">
+          دادهٔ آزمایشی محصول واقعی ندارد؛ برای دیدن صفحهٔ کامل، یک محصول واقعی
+          انتخاب کنید.
+        </p>
+      ) : (
         <a
-          className="admin-help ms-auto underline decoration-dotted"
-          href={pageUrl}
+          href={`/product/${product.slug}`}
           target="_blank"
           rel="noreferrer"
+          className="admin-btn admin-btn-sm mt-2 w-full justify-center"
         >
-          باز کردن صفحهٔ محصول در تب جدید
+          دیدن صفحهٔ کامل محصول در تب جدید
         </a>
-      </div>
-
-      <iframe
-        key={product.slug}
-        src={pageUrl}
-        title={`پیش‌نمایش صفحهٔ محصول ${product.name}`}
-        className="mx-auto block w-full rounded-xl border border-line bg-surface"
-        style={{
-          height: "min(72vh, 780px)",
-          minHeight: 460,
-          maxWidth: activeWidth.width > 0 ? `${activeWidth.width}px` : "100%",
-        }}
-      />
+      )}
     </div>
   );
 }
@@ -496,23 +526,6 @@ function AdminProductCardSettingsPreview({ settings }: Props) {
   const [sample, setSample] = useState<SampleData>(DEFAULT_SAMPLE);
 
   const sampleProducts = useMemo(() => buildSampleProducts(sample), [sample]);
-
-  /**
-   * تنظیمات ذخیره‌نشدهٔ فرم به فریم پیش‌نمایش داده می‌شود تا صفحهٔ محصولِ
-   * واقعی همان لحظه با همین سوییچ‌ها رندر شود؛ با خروج از تب «صفحهٔ محصول»
-   * کلید پاک می‌شود تا هیچ اثری بیرون پیش‌نمایش نماند.
-   */
-  useEffect(() => {
-    if (variant !== "detail") {
-      writeProductCardPreviewSettings(null);
-
-      return;
-    }
-
-    writeProductCardPreviewSettings(settings);
-
-    return () => writeProductCardPreviewSettings(null);
-  }, [settings, variant]);
 
   useEffect(() => {
     let active = true;
@@ -726,15 +739,11 @@ function AdminProductCardSettingsPreview({ settings }: Props) {
         onClickCapture={blockLinkNavigation}
       >
         {variant === "detail" ? (
-          usingSample ? (
-            <p className="admin-help mx-auto max-w-md py-10 text-center">
-              پیش‌نمایش صفحهٔ محصول با محصول واقعی فروشگاه ساخته می‌شود؛ دادهٔ
-              آزمایشی فقط روی کارت‌ها اثر دارد. محصول را از فهرست بالا انتخاب کنید
-              یا اسلاگ محصول واقعی را وارد کنید.
-            </p>
-          ) : (
-            <ProductPagePreview product={selected} />
-          )
+          <DetailPricePreview
+            product={selected}
+            settings={settings.detail}
+            usingSample={usingSample}
+          />
         ) : (
           <PreviewCanvas variant={cardVariant}>
             {visibleCards.map((item) => (
@@ -758,9 +767,9 @@ function AdminProductCardSettingsPreview({ settings }: Props) {
         </p>
       ) : (
         <p className="admin-help mt-1">
-          این فریم همان صفحهٔ واقعی سایت است و کلیک‌های داخلش واقعی‌اند؛ متن
-          گارانتی و موجودی بخشی از جعبهٔ خرید است و با تنظیمات کارت کنترل
-          نمی‌شود.
+          متن گارانتی و موجودی بخشی از جعبهٔ خرید صفحهٔ محصول است و با تنظیمات
+          کارت کنترل نمی‌شود؛ این تب فقط ردیف قیمت را نشان می‌دهد و بقیهٔ صفحه را
+          دکمهٔ «دیدن صفحهٔ کامل محصول» در تب جدید باز می‌کند.
         </p>
       )}
 

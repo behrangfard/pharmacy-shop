@@ -63,11 +63,6 @@ export const STORAGE_KEYS = {
   attribution: "behrang-shop-attribution",
   /** زمان بستن پیشنهاد نصب اپلیکیشن (PWA) تا دوباره مزاحم نشود. */
   pwaInstallDismissed: "behrang-shop-pwa-install-dismissed",
-  /**
-   * تنظیمات ذخیره‌نشدهٔ «کارت محصول» برای پیش‌نمایش زندهٔ صفحهٔ محصول داخل
-   * iframe پنل؛ با هر تغییر سوییچ نوشته و با بستن پیش‌نمایش پاک می‌شود.
-   */
-  productCardPreview: "behrang-shop-product-card-preview",
 } as const;
 
 const LEGACY_STORAGE_KEYS: Record<string, string> = {
