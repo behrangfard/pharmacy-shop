@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Product;
+use App\Models\ProductColor;
 use App\Models\ProductVariant;
 use Illuminate\Database\Seeder;
 
@@ -16,6 +17,26 @@ use Illuminate\Database\Seeder;
  */
 class StoreSeeder extends Seeder
 {
+    /**
+     * پالت رنگ هر محصول (اسلاگ محصول → فهرست نام رنگ‌ها).
+     *
+     * رنگ‌ها با `ProductColor::PRESETS` ساخته می‌شوند تا صفحهٔ محصول از همان
+     * ابتدا رنگ‌ها را نشان دهد؛ پیش‌تر هیچ رنگی seed نمی‌شد و صفحهٔ محصول تازه
+     * نصب‌شده خالی به‌نظر می‌رسید.
+     *
+     * @var array<string, array<int, string>>
+     */
+    public const COLOR_PALETTE = [
+        'venus-seamless-bra' => ['مشکی', 'زرشکی'],
+        'lina-foam-bra' => ['سفید', 'نود'],
+        'anso-sports-bra' => ['مشکی', 'خاکستری', 'زرشکی'],
+        'behrang-cotton-panties-pack' => ['مشکی', 'سفید', 'نود'],
+        'anso-seamless-panties' => ['مشکی', 'نود', 'بژ', 'قهوه‌ای'],
+        'venus-satin-lingerie-set' => ['مشکی', 'بژ', 'قهوه‌ای'],
+        'lina-satin-nightgown' => ['مشکی', 'زرشکی'],
+        'behrang-shapewear-bodysuit' => ['نود', 'مشکی'],
+    ];
+
     public function run(): void
     {
         /*
@@ -343,6 +364,45 @@ class StoreSeeder extends Seeder
                 ['name' => 'سایز XL', 'sku' => 'BHR-SHP-008-XL', 'stock' => 9],
             ]
         );
+
+        $this->seedColors();
+    }
+
+    /**
+     * رنگ‌های پالت هر محصول (idempotent؛ رنگ‌های دستیِ پنل دست‌نخورده می‌مانند).
+     */
+    private function seedColors(): void
+    {
+        foreach (self::COLOR_PALETTE as $slug => $palette) {
+            $product = Product::query()->where('slug', $slug)->first();
+
+            if ($product === null) {
+                continue;
+            }
+
+            foreach (array_values($palette) as $index => $name) {
+                ProductColor::updateOrCreate(
+                    ['product_id' => $product->id, 'name' => $name],
+                    [
+                        'hex' => $this->presetHex($name),
+                        'sort_order' => $index + 1,
+                        'is_active' => true,
+                    ]
+                );
+            }
+        }
+    }
+
+    /** کد رنگ از فهرست پیشنهادی پنل (`ProductColor::PRESETS`). */
+    private function presetHex(string $name): string
+    {
+        foreach (ProductColor::PRESETS as $preset) {
+            if ($preset['name'] === $name) {
+                return $preset['hex'];
+            }
+        }
+
+        return '#111111';
     }
 
     private function category(

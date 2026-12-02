@@ -262,6 +262,7 @@ php8.4 artisan migrate --force
 php8.4 artisan storage:link                       # اختیاری ولی توصیه‌شده
 php8.4 artisan pages:legal                        # صفحات رسمی فروشگاه
 php8.4 artisan db:seed --class=AdminUserSeeder    # با ADMIN_NAME/EMAIL/PASSWORD
+php8.4 artisan products:fill-missing --dry-run    # مرور فیلدهای خالی محصولات؛ بعد بدون --dry-run
 php8.4 artisan config:cache && php8.4 artisan route:cache && php8.4 artisan view:cache
 chown -R www-data:www-data storage bootstrap/cache
 php8.4 artisan security:check                     # بررسی تنظیمات امنیتی تولید

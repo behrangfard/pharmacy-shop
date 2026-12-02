@@ -62,6 +62,7 @@
 
 ```bash
 php artisan db:seed                 # مدیر + تنظیمات فروشگاه + صفحات رسمی
+php artisan products:fill-missing --dry-run   # مرور فیلدهای خالی محصولات، بعد بدون --dry-run اجرا کنید
 php artisan products:sync-sales-count --dry-run   # فقط گزارش
 php -m | grep -iE 'gd|imagick'      # برای تبدیل WebP لازم است
 ```
