@@ -163,27 +163,63 @@ describe("AdminProductCardSettings", () => {
   it("previews unsaved changes live and switches the card placement", async () => {
     renderPanel();
 
-    const preview = await screen.findByTestId("preview-card");
+    // تا رسیدن پاسخ API، کارت‌های آزمایشی دیده می‌شوند؛ منتظر دادهٔ واقعی می‌مانیم.
+    await waitFor(() =>
+      expect(screen.getAllByTestId("preview-card")[0]).toHaveTextContent(
+        "پیراهن ابریشمی لینا",
+      ),
+    );
+
+    const cards = screen.getAllByTestId("preview-card");
 
     // محصول نمونه از API عمومی آمده است.
     expect(mockedProductsGet).toHaveBeenCalledWith(
       "/products",
       expect.objectContaining({ params: expect.any(Object) }),
     );
-    expect(preview).toHaveTextContent("پیراهن ابریشمی لینا");
-    expect(preview).toHaveTextContent("توضیح کوتاه روشن");
+    expect(cards[0]).toHaveTextContent("پیراهن ابریشمی لینا");
+    expect(cards[0]).toHaveTextContent("توضیح کوتاه روشن");
 
     // «توضیح کوتاه محصول» در گروه «صفحهٔ محصولات» (اولین گروه) خاموش می‌شود.
     fireEvent.click(screen.getAllByLabelText("توضیح کوتاه محصول")[0]);
 
-    expect(screen.getByTestId("preview-card")).toHaveTextContent(
+    expect(screen.getAllByTestId("preview-card")[0]).toHaveTextContent(
       "توضیح کوتاه خاموش",
     );
     expect(mockedPut).not.toHaveBeenCalled();
 
     fireEvent.click(screen.getByRole("tab", { name: "صفحهٔ اصلی" }));
 
-    expect(screen.getByTestId("preview-card")).toHaveTextContent(/^home/);
+    screen.getAllByTestId("preview-card").forEach((card) => {
+      expect(card).toHaveTextContent(/^home/);
+    });
+  });
+
+  it("renders four sample cards and lets the manager edit their data", async () => {
+    renderPanel();
+
+    await screen.findAllByTestId("preview-card");
+
+    // دادهٔ آزمایشی چهار حالت را می‌سازد: تخفیف‌دار، بدون تخفیف، ناموجود، بدون مالیات.
+    fireEvent.click(
+      screen.getByLabelText("نمایش دادهٔ آزمایشی به‌جای محصولات واقعی"),
+    );
+
+    const cards = screen.getAllByTestId("preview-card");
+
+    expect(cards).toHaveLength(4);
+    expect(cards[0]).toHaveTextContent("محصول نمونه");
+    expect(cards[2]).toHaveTextContent("محصول نمونه — ناموجود");
+
+    // ویرایش نام، فوراً روی هر چهار کارت دیده می‌شود (بدون ذخیره).
+    fireEvent.change(screen.getByLabelText("نام محصول آزمایشی"), {
+      target: { value: "کرم آزمایشی" },
+    });
+
+    expect(screen.getAllByTestId("preview-card")[0]).toHaveTextContent(
+      "کرم آزمایشی",
+    );
+    expect(mockedPut).not.toHaveBeenCalled();
   });
 
   it("controls the product page price block from its own group", async () => {

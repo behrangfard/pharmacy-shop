@@ -32,6 +32,7 @@ import {
 import Layout from "../components/Layout";
 import Button from "../components/Button";
 import ProductCard from "../components/ProductCard";
+import ProductPriceSummary from "../components/ProductPriceSummary";
 import RecentlyViewed from "../components/RecentlyViewed";
 import SizeGuideModal from "../components/SizeGuide";
 import ProductSizeGuide from "../components/ProductSizeGuide";
@@ -1836,43 +1837,20 @@ function ProductDetail() {
                 {/*
                  * ردیف قیمت صفحهٔ محصول؛ هر بخش آن (قیمت، صرفه‌جویی، ارزش
                  * افزوده) با تنظیم «صفحهٔ محصول» در پنل خاموش/روشن می‌شود.
+                 * همان کامپوننت در پیش‌نمایش پنل هم رندر می‌شود تا ظاهر این دو
+                 * هرگز از هم جدا نشود.
                  */}
-                {product_card.detail.price && (
-                  <div className="mt-2 flex flex-wrap items-end gap-2" dir="ltr">
-                    <span className="text-2xl font-black leading-8 text-brand-600">
-                      {finalPrice.toLocaleString("fa-IR")}
-                      <span className="mr-1 text-xs font-bold text-muted">
-                        تومان
-                      </span>
-                    </span>
-
-                    {hasDiscount && (
-                      <>
-                        <span className="rounded-md bg-discount px-1.5 py-0.5 text-[11px] font-bold text-white">
-                          {discountPercent}%
-                        </span>
-
-                        <span className="text-sm text-muted-soft line-through">
-                          {originalPrice.toLocaleString("fa-IR")}
-                        </span>
-                      </>
-                    )}
-                  </div>
-                )}
-
-                {product_card.detail.price && product_card.detail.savings && hasDiscount && (
-                  <p className="mt-1 text-[11px] font-bold text-stock">
-                    {discountAmount.toLocaleString("fa-IR")} تومان صرفه‌جویی
-                  </p>
-                )}
-
-                {/* ارزش افزودهٔ همین کالا؛ همان عددی که چک‌اوت محاسبه می‌کند */}
-                {product_card.detail.price && product_card.detail.vat && showVat && (
-                  <p className="mt-1 text-[11px] font-medium text-muted-soft">
-                    ارزش افزوده ({vatPercent.toLocaleString("fa-IR")}٪):{" "}
-                    {vatAmount.toLocaleString("fa-IR")} تومان
-                  </p>
-                )}
+                <ProductPriceSummary
+                  finalPrice={finalPrice}
+                  originalPrice={originalPrice}
+                  discountPercent={discountPercent}
+                  discountAmount={discountAmount}
+                  hasDiscount={hasDiscount}
+                  vatPercent={vatPercent}
+                  vatAmount={vatAmount}
+                  showVat={showVat}
+                  settings={product_card.detail}
+                />
 
                 {/*
                  * موجودی ثبت‌شدهٔ رنگِ انتخابی در این سایز (ماتریس اطلاعاتی

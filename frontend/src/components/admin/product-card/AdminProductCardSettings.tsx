@@ -351,8 +351,7 @@ function AdminProductCardSettings() {
             سوییچ مستقل دارد. تغییرات پس از ذخیره بلافاصله در سایت اعمال می‌شود.
             متن اختصاصی هر محصول (عنوان و زیرعنوان روی کارت) در فرم ویرایش همان
             محصول، بخش «متن روی کارت محصول»، تعیین می‌شود. تا ذخیره نکرده‌اید،
-            نتیجهٔ هر تغییر را در «پیش‌نمایش زنده» ببینید (در موبایل بالای فرم،
-            در رایانه ستون کنار).
+            نتیجهٔ هر تغییر را در «پیش‌نمایش زنده» بالای همین صفحه ببینید.
           </p>
         </div>
       </div>
@@ -374,13 +373,20 @@ function AdminProductCardSettings() {
       {loading ? (
         <p className="admin-empty">در حال دریافت تنظیمات کارت محصول...</p>
       ) : (
-        <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
-          {/* ستون تنظیمات؛ در موبایل بعد از پیش‌نمایش می‌نشیند. */}
-          <div className="order-2 lg:order-1">
+        <div className="mt-4 space-y-4">
+          {/*
+            پیش‌نمایش زنده: تمام‌عرض و بالای فرم. کارت‌ها با همان کامپوننت و
+            چیدمان واقعی سایت رندر می‌شوند تا اندازه و جزئیات دقیقاً همان چیزی
+            باشد که مشتری می‌بیند (قبلاً در ستون ۳۲۰ پیکسلی و ناقص دیده می‌شد).
+          */}
+          <AdminProductCardSettingsPreview settings={settings} />
+
+          {/* فرم تنظیمات؛ زیر پیش‌نمایش، در دو ستون روی نمایشگرهای عریض. */}
+          <div className="grid gap-4 xl:grid-cols-2">
           {GROUPS.map((group) => (
             <div
               key={group.key}
-              className="mt-4 rounded-xl border border-line/70 p-3 sm:p-4"
+              className="rounded-xl border border-line/70 p-3 sm:p-4"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="text-sm font-black text-ink">{group.title}</h3>
@@ -479,6 +485,8 @@ function AdminProductCardSettings() {
             </div>
           ))}
 
+          </div>
+
           {/*
             نوار ذخیره چسبیده به پایین: این بخش بلند است و در موبایل (۳۷۵px)
             بدون آن دکمهٔ ذخیره زیر چند صفحه تنظیم گم می‌شد.
@@ -507,15 +515,11 @@ function AdminProductCardSettings() {
                 ? "تغییرات ذخیره نشده است."
                 : "همهٔ تغییرات ذخیره شده است."}
             </span>
-          </div>
-          </div>
 
-          {/*
-            پیش‌نمایش زنده: در موبایل بالای فرم، در رایانه ستون چپ و چسبیده
-            می‌ماند تا هنگام تغییر سوییچ‌ها دیده شود.
-          */}
-          <div className="order-1 lg:order-2 lg:sticky lg:top-4">
-            <AdminProductCardSettingsPreview settings={settings} />
+            {/* پرش سریع به پیش‌نمایش بالای صفحه (فرم بلند است). */}
+            <a href="#card-preview" className="admin-btn admin-btn-sm">
+              دیدن پیش‌نمایش
+            </a>
           </div>
         </div>
       )}

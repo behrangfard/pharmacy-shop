@@ -1,13 +1,18 @@
-import { useEffect, useState } from "react";
-import type { MouseEvent as ReactMouseEvent } from "react";
+import { useEffect, useMemo, useState } from "react";
+import type { MouseEvent as ReactMouseEvent, ReactNode } from "react";
+import { ShieldCheck } from "lucide-react";
 
 import ProductCard, { type ProductCardVariant } from "../../ProductCard";
+import ProductPriceSummary from "../../ProductPriceSummary";
 import { api } from "../../../services/api";
-import {
-  type ProductCardDetailSettings,
-  type ProductCardSettings,
+import type {
+  ProductCardDetailSettings,
+  ProductCardSettings,
 } from "../../../services/storeSettings";
-import type { WishlistProduct } from "../../../services/wishlist";
+import type {
+  WishlistProduct,
+  WishlistProductVariant,
+} from "../../../services/wishlist";
 import { useStoreSettings } from "../../../hooks/useStoreSettings";
 import {
   calculateProductPrice,
@@ -17,77 +22,226 @@ import {
 /**
  * پیش‌نمایش زندهٔ «کارت محصول» در پنل.
  *
- * چرا این‌جاست: مدیر می‌خواهد پیش از ذخیره ببیند خاموش‌کردن هر بلوک چه اثری
- * دارد. بنابراین همین کارت واقعی سایت (`ProductCard`) با «تنظیمات جایگزین»
- * فرمِ ذخیره‌نشده رندر می‌شود، نه یک کپی دستی از چیدمان؛ پس پیش‌نمایش هرگز از
- * ظاهر واقعی سایت جدا نمی‌شود.
+ * سه قاعده‌ای که این کامپوننت رعایت می‌کند:
+ * ۱) کارت‌ها همان کامپوننت واقعی سایت (`ProductCard`) با «تنظیمات جایگزین»
+ *    فرمِ ذخیره‌نشده‌اند؛ هیچ مارک‌آپ دستی از کارت این‌جا نیست.
+ * ۲) چیدمان و عرض هم همان کلاس‌های صفحه‌های واقعی است (شبکهٔ صفحهٔ محصولات،
+ *    شبکهٔ صفحهٔ اول و ریل افقی) تا کارت‌ها دقیقاً به اندازهٔ سایت دیده شوند.
+ * ۳) ردیف قیمت صفحهٔ محصول از `ProductPriceSummary` می‌آید — همان کامپوننتی
+ *    که `pages/ProductDetail.tsx` رندر می‌کند.
  *
- * محصول‌ها از API عمومی `GET /products` می‌آیند تا همان داده‌ای دیده شود که
- * مشتری می‌بیند (قیمت، تخفیف، سایزها، متن اختصاصی کارت). اگر API در دسترس
- * نباشد، یک محصول نمونهٔ داخلی نمایش داده می‌شود و فرم از کار نمی‌افتد.
+ * محصول‌ها از API عمومی `GET /products` می‌آیند تا دادهٔ واقعی دیده شود؛ اگر
+ * API در دسترس نباشد (یا مدیر بخواهد حالت‌های خاص را ببیند) «دادهٔ آزمایشی»
+ * جای آن را می‌گیرد و همهٔ فیلدهایش از همین فرم قابل ویرایش است.
  */
 
-const PREVIEW_PRODUCTS_PER_PAGE = 24;
+type PreviewTabKey = ProductCardVariant | "detail";
 
-/** محصول نمونهٔ داخلی؛ فقط برای وقتی که فهرست محصولات در دسترس نیست. */
-const SAMPLE_PRODUCT: WishlistProduct = {
-  id: 0,
-  name: "محصول نمونه (بدون اتصال به فروشگاه)",
-  slug: "card-preview-sample",
-  price: 480000,
-  compare_price: 600000,
-  discount_percent: 20,
-  short_description:
-    "این یک محصول نمونه برای دیدن چیدمان کارت است؛ اعداد و متن‌ها واقعی نیستند.",
-  stock: 12,
-  thumbnail: null,
-  is_taxable: true,
-  images: [],
-  variants: [
-    { id: 1, name: "S", size: "S", stock: 4, is_active: true },
-    { id: 2, name: "M", size: "M", stock: 8, is_active: true },
-  ],
-  category: { id: 0, name: "دستهٔ نمونه", slug: "card-preview-category" },
-  brand: { id: 0, name: "برند نمونه", slug: "card-preview-brand" },
-};
-
-interface VariantTab {
+interface PreviewTab {
   key: PreviewTabKey;
   label: string;
-  /** عرض واقعی کارت در همان صفحه، تا نسبت‌ها گمراه‌کننده نباشند. */
-  width: string;
   hint: string;
 }
 
-/** تب‌های پیش‌نمایش؛ سه کارت واقعی + نمای فشردهٔ ردیف قیمت صفحهٔ محصول. */
-type PreviewTabKey = ProductCardVariant | "detail";
-
-const VARIANT_TABS: VariantTab[] = [
+const PREVIEW_TABS: PreviewTab[] = [
   {
     key: "grid",
     label: "صفحهٔ محصولات",
-    width: "max-w-[236px]",
     hint: "همین چیدمان در فهرست محصولات، دسته‌بندی‌ها، نتایج جست‌وجو و «محصولات مشابه» پایین صفحهٔ محصول هم استفاده می‌شود.",
   },
   {
     key: "home",
     label: "صفحهٔ اصلی",
-    width: "max-w-[300px]",
-    hint: "کارت‌های بزرگ‌تر صفحهٔ اصلی با نشان «انتخاب ویژه».",
+    hint: "کارت‌های بزرگ‌تر صفحهٔ اول با نشان «انتخاب ویژه»؛ همان عرض واقعی شبکهٔ صفحهٔ اصلی.",
   },
   {
     key: "rail",
     label: "ریل افقی",
-    width: "max-w-[190px]",
-    hint: "کارت‌های کوتاه کاروسل افقی صفحهٔ اول.",
+    hint: "کارت‌های کوتاه کاروسل افقی صفحهٔ اول؛ در دسکتاپ چهار کارت در دید است.",
   },
   {
     key: "detail",
     label: "صفحهٔ محصول",
-    width: "max-w-[340px]",
-    hint: "نمای فشردهٔ ردیف قیمت صفحهٔ اختصاصی محصول؛ خط ارزش افزوده فقط وقتی دیده می‌شود که مالیات در «تنظیمات فروشگاه» فعال باشد و کالا مشمول باشد.",
+    hint: "جعبهٔ قیمت و خرید صفحهٔ اختصاصی محصول، عیناً همان چیزی که مشتری می‌بیند.",
   },
 ];
+
+/** تعداد کارتی که در هر تب رندر می‌شود تا چیدمان واقعی دیده شود. */
+const CARDS_PER_TAB: Record<ProductCardVariant, number> = {
+  grid: 6,
+  home: 4,
+  rail: 4,
+};
+
+/**
+ * ظرف واقعی هر محل نمایش؛ کلاس‌ها عیناً از صفحات سایت کپی شده‌اند:
+ * - صفحهٔ محصولات: `grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-3`
+ * - صفحهٔ اصلی: `grid grid-cols-2 items-stretch gap-3 sm:gap-6 lg:grid-cols-4`
+ * - ریل افقی: `grid-flow-col … auto-cols-[70%] sm:auto-cols-[44%]
+ *   lg:auto-cols-[calc((100%-3rem)/4)]`
+ */
+function PreviewCanvas({
+  variant,
+  children,
+}: {
+  variant: ProductCardVariant;
+  children: ReactNode;
+}) {
+  if (variant === "home") {
+    return (
+      <div className="grid grid-cols-2 items-stretch gap-3 sm:gap-6 lg:grid-cols-4">
+        {children}
+      </div>
+    );
+  }
+
+  if (variant === "rail") {
+    return (
+      <div
+        className="
+          grid grid-flow-col grid-rows-1 items-stretch
+          auto-cols-[70%] gap-3 overflow-x-auto scroll-smooth
+          snap-x snap-mandatory pb-2 pt-2
+          sm:auto-cols-[44%] sm:gap-4
+          lg:auto-cols-[calc((100%-3rem)/4)]
+          [scrollbar-width:none] [&::-webkit-scrollbar]:hidden
+        "
+      >
+        {children}
+      </div>
+    );
+  }
+
+  return (
+    <div className="grid grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-3">
+      {children}
+    </div>
+  );
+}
+
+/** دادهٔ آزمایشی کارت؛ همهٔ فیلدهای مؤثر بر ظاهر کارت قابل ویرایش‌اند. */
+interface SampleData {
+  name: string;
+  price: string;
+  comparePrice: string;
+  discountPercent: string;
+  stock: string;
+  description: string;
+  category: string;
+  sizes: string;
+  taxable: boolean;
+}
+
+const DEFAULT_SAMPLE: SampleData = {
+  name: "محصول نمونه",
+  price: "480000",
+  comparePrice: "600000",
+  discountPercent: "20",
+  stock: "12",
+  description: "توضیح کوتاه نمونه برای دیدن چینش کارت.",
+  category: "دستهٔ نمونه",
+  sizes: "S, M, L, XL",
+  taxable: true,
+};
+
+/** متن عددی فارسی/لاتین را به عدد تبدیل می‌کند؛ ورودی نامعتبر صفر می‌شود. */
+function numberOrZero(value: string): number {
+  const cleaned = value
+    .replace(/[۰-۹]/g, (digit) => String("۰۱۲۳۴۵۶۷۸۹".indexOf(digit)))
+    .replace(/[^\d.]/g, "");
+
+  const parsed = Number(cleaned);
+
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function parseSizes(value: string): string[] {
+  return value
+    .split(/[,،]/)
+    .map((size) => size.trim())
+    .filter((size) => size.length > 0);
+}
+
+/**
+ * چهار کارت آزمایشی از یک داده ساخته می‌شود تا حالت‌های مؤثر بر کارت یک‌جا دیده
+ * شوند: تخفیف‌دار، بدون تخفیف، ناموجود و بدون ارزش افزوده.
+ */
+function buildSampleProducts(data: SampleData): WishlistProduct[] {
+  const price = numberOrZero(data.price);
+  const comparePrice = numberOrZero(data.comparePrice);
+  const discountPercent = Math.min(numberOrZero(data.discountPercent), 90);
+  const stock = numberOrZero(data.stock);
+  const sizes = parseSizes(data.sizes);
+
+  const variantsFor = (sizeStock: number): WishlistProductVariant[] =>
+    sizes.map((size, index) => ({
+      id: index + 1,
+      name: size,
+      size,
+      stock: sizeStock,
+      is_active: true,
+    }));
+
+  const description = data.description.trim();
+
+  const base = {
+    price,
+    compare_price: comparePrice > 0 ? comparePrice : null,
+    discount_percent: discountPercent > 0 ? discountPercent : null,
+    short_description: description === "" ? null : description,
+    thumbnail: null,
+    images: [],
+    category: data.category.trim()
+      ? { id: 0, name: data.category.trim(), slug: "card-preview-category" }
+      : null,
+    brand: null,
+  };
+
+  const name = data.name.trim() === "" ? "محصول نمونه" : data.name.trim();
+
+  return [
+    {
+      id: -1,
+      slug: "card-preview-sample",
+      name,
+      stock,
+      is_taxable: data.taxable,
+      variants: variantsFor(stock),
+      ...base,
+    },
+    {
+      id: -2,
+      slug: "card-preview-sample-no-discount",
+      name: `${name} — بدون تخفیف`,
+      stock,
+      is_taxable: data.taxable,
+      variants: variantsFor(stock),
+      ...base,
+      compare_price: null,
+      discount_percent: null,
+    },
+    {
+      id: -3,
+      slug: "card-preview-sample-sold-out",
+      name: `${name} — ناموجود`,
+      stock: 0,
+      is_taxable: data.taxable,
+      variants: variantsFor(0),
+      ...base,
+    },
+    {
+      id: -4,
+      slug: "card-preview-sample-no-vat",
+      name: `${name} — بدون ارزش افزوده`,
+      stock,
+      is_taxable: false,
+      variants: variantsFor(stock),
+      ...base,
+    },
+  ];
+}
+
+const FALLBACK_PRODUCT: WishlistProduct = buildSampleProducts(DEFAULT_SAMPLE)[0];
 
 function readProductList(payload: unknown): WishlistProduct[] {
   const data = (payload as { data?: unknown })?.data;
@@ -115,11 +269,9 @@ function blockLinkNavigation(event: ReactMouseEvent<HTMLDivElement>) {
 }
 
 /**
- * نمای فشردهٔ ردیف قیمت صفحهٔ اختصاصی محصول.
- *
- * عمداً همان ساختار و کلاس‌های ردیف قیمت در `pages/ProductDetail.tsx` را
- * تکرار می‌کند تا پیش‌نمایش با صفحهٔ واقعی یکی بماند؛ کل صفحهٔ محصول در پیش‌نمایش
- * جا نمی‌شود و فقط بخشی که این تنظیم‌ها کنترل می‌کنند نمایش داده می‌شود.
+ * جعبهٔ «قیمت و خرید» صفحهٔ اختصاصی محصول، با همان مارک‌آپ و کلاس‌های
+ * `pages/ProductDetail.tsx`؛ ردیف قیمت از `ProductPriceSummary` می‌آید تا این
+ * پیش‌نمایش با صفحهٔ واقعی یکسان بماند.
  */
 function DetailPricePreview({
   product,
@@ -141,7 +293,7 @@ function DetailPricePreview({
 
   if (!settings.price) {
     return (
-      <div className="rounded-2xl bg-surface p-4 text-center">
+      <div className="mx-auto w-full max-w-[420px] rounded-2xl bg-surface p-4 text-center">
         <p className="text-xs font-bold text-muted">
           سوییچ «قیمت» در «صفحهٔ محصول» خاموش است؛ پس از ذخیره، ردیف قیمت صفحهٔ
           محصول نمایش داده نمی‌شود.
@@ -155,45 +307,180 @@ function DetailPricePreview({
   }
 
   return (
-    <div className="rounded-2xl bg-surface p-4">
-      <h4 className="line-clamp-1 text-sm font-black text-ink">
-        {product.name}
-      </h4>
+    <div className="mx-auto w-full max-w-[420px]">
+      <h4 className="line-clamp-1 text-sm font-black text-ink">{product.name}</h4>
 
-      <div className="mt-2 flex flex-wrap items-end gap-2" dir="ltr">
-        <span className="text-2xl font-black leading-8 text-brand-600">
-          {finalPrice.toLocaleString("fa-IR")}
-          <span className="mr-1 text-xs font-bold text-muted">تومان</span>
-        </span>
+      <div className="mt-2 rounded-2xl border border-line bg-cream px-3.5 py-3">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted">
+          <span className="inline-flex items-center gap-1.5">
+            <ShieldCheck size={13} className="text-stock" aria-hidden="true" />
+            گارانتی اصالت و سلامت فیزیکی کالا
+          </span>
 
-        {hasDiscount && (
-          <>
-            <span className="rounded-md bg-discount px-1.5 py-0.5 text-[11px] font-bold text-white">
-              {discountPercent}%
+          {product.stock > 0 && (
+            <span className="font-bold text-stock-700">
+              {product.stock.toLocaleString("fa-IR")} عدد باقی مانده
             </span>
+          )}
+        </div>
 
-            <span className="text-sm text-muted-soft line-through">
-              {originalPrice.toLocaleString("fa-IR")}
-            </span>
-          </>
-        )}
+        <ProductPriceSummary
+          finalPrice={finalPrice}
+          originalPrice={originalPrice}
+          discountPercent={discountPercent}
+          discountAmount={discountAmount}
+          hasDiscount={hasDiscount}
+          vatPercent={vatPercent}
+          vatAmount={vatAmount}
+          showVat={showVat}
+          settings={settings}
+        />
       </div>
-
-      {settings.savings && hasDiscount && (
-        <p className="mt-1 text-[11px] font-bold text-stock">
-          {discountAmount.toLocaleString("fa-IR")} تومان صرفه‌جویی
-        </p>
-      )}
-
-      {settings.vat && showVat && (
-        <p className="mt-1 text-[11px] font-medium text-muted-soft">
-          ارزش افزوده ({vatPercent.toLocaleString("fa-IR")}٪):{" "}
-          {vatAmount.toLocaleString("fa-IR")} تومان
-        </p>
-      )}
     </div>
   );
 }
+
+/** یک فیلد متنی دادهٔ آزمایشی؛ برچسب‌ها با برچسب سوییچ‌ها یکی نیستند. */
+function SampleField({
+  id,
+  label,
+  value,
+  onChange,
+  numeric = false,
+}: {
+  id: string;
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  numeric?: boolean;
+}) {
+  return (
+    <div className="admin-field">
+      <label className="admin-label" htmlFor={id}>
+        {label}
+      </label>
+      <input
+        id={id}
+        type="text"
+        inputMode={numeric ? "numeric" : "text"}
+        className="admin-input"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+      />
+    </div>
+  );
+}
+
+/**
+ * ویرایش کامل دادهٔ نمونه: مدیر می‌تواند قیمت، تخفیف، موجودی، سایزها و متن کارت
+ * را عوض کند و نتیجهٔ همان داده را روی کارت‌های واقعی ببیند. ویرایش هر فیلد،
+ * حالت «دادهٔ آزمایشی» را روشن می‌کند تا تغییر فوراً دیده شود.
+ */
+function SampleDataPanel({
+  data,
+  active,
+  onChange,
+  onToggle,
+}: {
+  data: SampleData;
+  active: boolean;
+  onChange: (patch: Partial<SampleData>) => void;
+  onToggle: (active: boolean) => void;
+}) {
+  return (
+    <details className="mt-3 rounded-xl border border-line bg-cream p-3">
+      <summary className="cursor-pointer text-xs font-black text-ink">
+        دادهٔ آزمایشی کارت (قیمت، تخفیف، موجودی، سایز و متن‌ها)
+      </summary>
+
+      <p className="admin-help mt-1">
+        برای دیدن خط «صرفه‌جویی» و «ارزش افزوده» و حالت ناموجود، این داده را
+        ویرایش کنید. چهار کارت ساخته می‌شود: تخفیف‌دار، بدون تخفیف، ناموجود و
+        بدون ارزش افزوده.
+      </p>
+
+      <label className="admin-checkbox mt-2">
+        <input
+          type="checkbox"
+          checked={active}
+          onChange={(event) => onToggle(event.target.checked)}
+        />
+        نمایش دادهٔ آزمایشی به‌جای محصولات واقعی
+      </label>
+
+      <div className="admin-form-grid mt-2">
+        <SampleField
+          id="card-sample-name"
+          label="نام محصول آزمایشی"
+          value={data.name}
+          onChange={(value) => onChange({ name: value })}
+        />
+        <SampleField
+          id="card-sample-price"
+          label="قیمت آزمایشی (تومان)"
+          value={data.price}
+          numeric
+          onChange={(value) => onChange({ price: value })}
+        />
+        <SampleField
+          id="card-sample-compare"
+          label="قیمت قبل از تخفیف (تومان)"
+          value={data.comparePrice}
+          numeric
+          onChange={(value) => onChange({ comparePrice: value })}
+        />
+        <SampleField
+          id="card-sample-discount"
+          label="درصد تخفیف آزمایشی"
+          value={data.discountPercent}
+          numeric
+          onChange={(value) => onChange({ discountPercent: value })}
+        />
+        <SampleField
+          id="card-sample-stock"
+          label="موجودی آزمایشی"
+          value={data.stock}
+          numeric
+          onChange={(value) => onChange({ stock: value })}
+        />
+        <SampleField
+          id="card-sample-category"
+          label="دسته‌بندی آزمایشی"
+          value={data.category}
+          onChange={(value) => onChange({ category: value })}
+        />
+        <SampleField
+          id="card-sample-sizes"
+          label="سایزهای آزمایشی (با ویرگول)"
+          value={data.sizes}
+          onChange={(value) => onChange({ sizes: value })}
+        />
+        <SampleField
+          id="card-sample-description"
+          label="توضیح کوتاه آزمایشی"
+          value={data.description}
+          onChange={(value) => onChange({ description: value })}
+        />
+
+        <div className="admin-field">
+          <label className="admin-checkbox" htmlFor="card-sample-taxable">
+            <input
+              id="card-sample-taxable"
+              type="checkbox"
+              checked={data.taxable}
+              onChange={(event) => onChange({ taxable: event.target.checked })}
+            />
+            مشمول ارزش افزوده
+          </label>
+          <span className="admin-help">
+            برای دیدن خط ارزش افزوده، مالیات باید در «تنظیمات فروشگاه» فعال باشد.
+          </span>
+        </div>
+      </div>
+    </details>
+  );
+}
+
 
 interface Props {
   /** تنظیمات فعلی فرم؛ همان چیزی که ذخیره خواهد شد. */
@@ -205,9 +492,13 @@ function AdminProductCardSettingsPreview({ settings }: Props) {
   const [products, setProducts] = useState<WishlistProduct[]>([]);
   const [selectedSlug, setSelectedSlug] = useState("");
   const [slug, setSlug] = useState("");
-  const [loading, setLoading] = useState(true);
+  const [loadingProducts, setLoadingProducts] = useState(true);
   const [loadingSlug, setLoadingSlug] = useState(false);
   const [error, setError] = useState("");
+  const [sampleMode, setSampleMode] = useState(false);
+  const [sample, setSample] = useState<SampleData>(DEFAULT_SAMPLE);
+
+  const sampleProducts = useMemo(() => buildSampleProducts(sample), [sample]);
 
   useEffect(() => {
     let active = true;
@@ -215,7 +506,7 @@ function AdminProductCardSettingsPreview({ settings }: Props) {
     const load = async () => {
       try {
         const response = await api.get("/products", {
-          params: { per_page: PREVIEW_PRODUCTS_PER_PAGE },
+          params: { per_page: 12 },
         });
         const list = readProductList(response.data);
 
@@ -226,11 +517,11 @@ function AdminProductCardSettingsPreview({ settings }: Props) {
       } catch {
         if (active) {
           setError(
-            "فهرست محصولات برای پیش‌نمایش دریافت نشد؛ یک محصول نمونه نمایش داده می‌شود.",
+            "فهرست محصولات برای پیش‌نمایش دریافت نشد؛ چهار کارت با دادهٔ آزمایشی نمایش داده می‌شود.",
           );
         }
       } finally {
-        if (active) setLoading(false);
+        if (active) setLoadingProducts(false);
       }
     };
 
@@ -241,13 +532,31 @@ function AdminProductCardSettingsPreview({ settings }: Props) {
     };
   }, []);
 
-  const selected =
-    products.find((item) => item.slug === selectedSlug) ??
-    products[0] ??
-    SAMPLE_PRODUCT;
-
+  /* بدون محصول واقعی (یا در حالت آزمایشی) همان دادهٔ نمونه مبنا است. */
+  const usingSample = sampleMode || products.length === 0;
+  const pool = usingSample ? sampleProducts : products;
+  const cardVariant: ProductCardVariant = variant === "detail" ? "grid" : variant;
+  const visibleCards = pool.slice(0, CARDS_PER_TAB[cardVariant]);
   const activeTab =
-    VARIANT_TABS.find((tab) => tab.key === variant) ?? VARIANT_TABS[0];
+    PREVIEW_TABS.find((tab) => tab.key === variant) ?? PREVIEW_TABS[0];
+  const selected =
+    pool.find((item) => item.slug === selectedSlug) ??
+    pool[0] ??
+    FALLBACK_PRODUCT;
+
+  /** ویرایش دادهٔ نمونه، حالت آزمایشی را روشن می‌کند تا نتیجه فوراً دیده شود. */
+  function applySample(patch: Partial<SampleData>) {
+    setSample((current) => ({ ...current, ...patch }));
+    setSampleMode(true);
+    setSelectedSlug("card-preview-sample");
+    setError("");
+  }
+
+  function toggleSampleMode(next: boolean) {
+    setSampleMode(next);
+    setSelectedSlug(next ? "card-preview-sample" : (products[0]?.slug ?? ""));
+    setError("");
+  }
 
   /**
    * مدیر می‌تواند اسلاگ دقیق محصولی را که در `/product/{slug}` می‌بیند وارد
@@ -261,6 +570,7 @@ function AdminProductCardSettingsPreview({ settings }: Props) {
     const existing = products.find((item) => item.slug === wanted);
 
     if (existing) {
+      setSampleMode(false);
       setSelectedSlug(existing.slug);
       setSlug("");
       setError("");
@@ -282,6 +592,7 @@ function AdminProductCardSettingsPreview({ settings }: Props) {
         item,
         ...current.filter((entry) => entry.slug !== item.slug),
       ]);
+      setSampleMode(false);
       setSelectedSlug(item.slug);
       setSlug("");
     } catch {
@@ -293,72 +604,27 @@ function AdminProductCardSettingsPreview({ settings }: Props) {
     }
   }
 
+
   return (
-    <div className="rounded-xl border border-line bg-surface p-3 sm:p-4">
+    <div
+      id="card-preview"
+      className="rounded-xl border border-line bg-surface p-3 sm:p-4"
+      aria-labelledby="card-preview-title"
+    >
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-black text-ink">پیش‌نمایش زنده</h3>
+        <h3 className="text-sm font-black text-ink" id="card-preview-title">
+          پیش‌نمایش زنده (اندازهٔ واقعی سایت)
+        </h3>
         <span className="rounded-full bg-cream px-2 py-0.5 text-[11px] font-bold text-muted ring-1 ring-line">
           بدون ذخیره هم به‌روز می‌شود
         </span>
       </div>
 
       <p className="admin-help mt-1">
-        تغییر هر سوییچ یا متن دکمه، همین‌جا و پیش از ذخیره دیده می‌شود. لینک‌های
-        کارت در پیش‌نمایش غیرفعال‌اند؛ دکمه‌های قلب و نمایش سریع کار می‌کنند.
-      </p>
-
-      <div className="mt-3">
-        <label className="admin-label" htmlFor="card-preview-product">
-          محصول نمونه
-        </label>
-        <select
-          id="card-preview-product"
-          className="admin-select mt-1"
-          value={selected.slug}
-          onChange={(event) => {
-            setSelectedSlug(event.target.value);
-            setError("");
-          }}
-        >
-          {products.length === 0 ? (
-            <option value={SAMPLE_PRODUCT.slug}>{SAMPLE_PRODUCT.name}</option>
-          ) : (
-            products.map((item) => (
-              <option key={item.id} value={item.slug}>
-                {item.name}
-              </option>
-            ))
-          )}
-        </select>
-      </div>
-
-      <div className="mt-2 flex gap-2">
-        <input
-          type="text"
-          className="admin-input"
-          value={slug}
-          placeholder="یا اسلاگ محصول را بچسبانید"
-          aria-label="اسلاگ محصول برای پیش‌نمایش"
-          onChange={(event) => setSlug(event.target.value)}
-          onKeyDown={(event) => {
-            if (event.key === "Enter") {
-              event.preventDefault();
-              void loadBySlug();
-            }
-          }}
-        />
-        <button
-          type="button"
-          className="admin-btn admin-btn-sm shrink-0"
-          onClick={() => void loadBySlug()}
-          disabled={loadingSlug || slug.trim() === ""}
-        >
-          {loadingSlug ? "..." : "نمایش"}
-        </button>
-      </div>
-
-      <p className="admin-help mt-1" dir="ltr">
-        /product/{selected.slug}
+        کارت‌ها با همان کامپوننت و همان چیدمان صفحه‌های سایت رندر می‌شوند تا عرض و
+        ارتفاع، دقیقاً مثل فروشگاه باشد. تغییر هر سوییچ یا متن دکمه، همین‌جا و پیش
+        از ذخیره دیده می‌شود. لینک‌های کارت غیرفعال‌اند؛ دکمه‌های قلب و نمایش سریع
+        کار می‌کنند.
       </p>
 
       <div
@@ -366,7 +632,7 @@ function AdminProductCardSettingsPreview({ settings }: Props) {
         aria-label="محل نمایش کارت"
         className="mt-3 flex flex-wrap gap-1 rounded-lg bg-cream p-1"
       >
-        {VARIANT_TABS.map((tab) => (
+        {PREVIEW_TABS.map((tab) => (
           <button
             key={tab.key}
             type="button"
@@ -384,34 +650,94 @@ function AdminProductCardSettingsPreview({ settings }: Props) {
         ))}
       </div>
 
+      {variant === "detail" && (
+        <div className="mt-3">
+          <label className="admin-label" htmlFor="card-preview-product">
+            محصولی که در صفحهٔ محصول دیده می‌شود
+          </label>
+          <select
+            id="card-preview-product"
+            className="admin-select mt-1"
+            value={selected.slug}
+            onChange={(event) => {
+              setSelectedSlug(event.target.value);
+              setError("");
+            }}
+          >
+            {pool.map((item) => (
+              <option key={item.id} value={item.slug}>
+                {item.name}
+              </option>
+            ))}
+          </select>
+
+          <div className="mt-2 flex gap-2">
+            <input
+              type="text"
+              className="admin-input"
+              value={slug}
+              placeholder="یا اسلاگ محصول را بچسبانید"
+              aria-label="اسلاگ محصول برای پیش‌نمایش"
+              onChange={(event) => setSlug(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === "Enter") {
+                  event.preventDefault();
+                  void loadBySlug();
+                }
+              }}
+            />
+            <button
+              type="button"
+              className="admin-btn admin-btn-sm shrink-0"
+              onClick={() => void loadBySlug()}
+              disabled={loadingSlug || slug.trim() === ""}
+            >
+              {loadingSlug ? "..." : "نمایش"}
+            </button>
+          </div>
+
+          <p className="admin-help mt-1" dir="ltr">
+            /product/{selected.slug}
+          </p>
+        </div>
+      )}
+
+
+      {/*
+        بوم پیش‌نمایش: پس‌زمینهٔ کرم مثل فروشگاه، بدون محدودکردن عرض (قبلاً یک
+        ستون ۳۲۰ پیکسلی کارت‌ها را کوچک و ناقص نشان می‌داد).
+      */}
       <div
-        className="mt-3 rounded-2xl bg-cream p-3"
+        className="mt-3 rounded-2xl bg-cream p-3 sm:p-4"
         onClickCapture={blockLinkNavigation}
       >
-        <div className={`mx-auto w-full ${activeTab.width}`}>
-          {loading ? (
-            <div
-              className="h-56 animate-pulse rounded-2xl bg-surface"
-              aria-hidden="true"
-            />
-          ) : variant === "detail" ? (
-            <DetailPricePreview product={selected} settings={settings.detail} />
-          ) : (
-            <ProductCard
-              product={selected}
-              variant={variant}
-              settingsOverride={settings}
-            />
-          )}
-        </div>
+        {variant === "detail" ? (
+          <DetailPricePreview product={selected} settings={settings.detail} />
+        ) : (
+          <PreviewCanvas variant={cardVariant}>
+            {visibleCards.map((item) => (
+              <ProductCard
+                key={item.id}
+                product={item}
+                variant={cardVariant}
+                settingsOverride={settings}
+              />
+            ))}
+          </PreviewCanvas>
+        )}
       </div>
 
       <p className="admin-help mt-2">{activeTab.hint}</p>
 
-      {variant !== "detail" && (
+      {variant !== "detail" ? (
         <p className="admin-help mt-1">
           برای دیدن پنجرهٔ «نمایش سریع» با همین تنظیمات ذخیره‌نشده، دکمهٔ چشم روی
           کارت پیش‌نمایش را بزنید.
+        </p>
+      ) : (
+        <p className="admin-help mt-1">
+          متن گارانتی و موجودی، بخشی از جعبهٔ خرید صفحهٔ محصول است و با تنظیمات
+          کارت کنترل نمی‌شود.
         </p>
       )}
 
@@ -420,6 +746,20 @@ function AdminProductCardSettingsPreview({ settings }: Props) {
           {error}
         </p>
       )}
+
+      {!loadingProducts && !usingSample && (
+        <p className="admin-help mt-1">
+          {visibleCards.length.toLocaleString("fa-IR")} محصول واقعی از فروشگاه
+          نمایش داده می‌شود.
+        </p>
+      )}
+
+      <SampleDataPanel
+        data={sample}
+        active={sampleMode}
+        onChange={applySample}
+        onToggle={toggleSampleMode}
+      />
     </div>
   );
 }
