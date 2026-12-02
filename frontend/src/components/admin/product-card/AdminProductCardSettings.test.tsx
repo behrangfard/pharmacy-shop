@@ -3,19 +3,47 @@ import type { AxiosResponse } from "axios";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import AdminProductCardSettings from "./AdminProductCardSettings";
-import { adminApi } from "../../../services/api";
+import { adminApi, api } from "../../../services/api";
 import { DEFAULT_PRODUCT_CARD_SETTINGS } from "../../../services/storeSettings";
+import type { WishlistProduct } from "../../../services/wishlist";
 
 /**
- * بخش «کارت محصول» در پنل (فاز ۳: UX).
+ * بخش «کارت محصول» در پنل (فاز ۳: UX + پیش‌نمایش زنده).
  *
- * تست‌ها سه رفتاری را قفل می‌کنند که مدیر مستقیماً می‌بیند:
+ * تست‌ها رفتاری را قفل می‌کنند که مدیر مستقیماً می‌بیند:
  * ۱) سوییچی که بدون سوییچ والد اثری ندارد غیرفعال و توضیح‌دار است.
  * ۲) تا تغییری ذخیره نشده، دکمهٔ ذخیره غیرفعال است (جلوگیری از ذخیرهٔ بیهوده).
  * ۳) ذخیره، payload همان گروه‌ها را به `PUT /admin/settings/product-card` می‌فرستد.
+ * ۴) پیش‌نمایش زنده، تنظیمات ذخیره‌نشده را همان لحظه نشان می‌دهد.
  */
 vi.mock("../../../services/api", () => ({
+  api: { get: vi.fn() },
   adminApi: { get: vi.fn(), put: vi.fn() },
+}));
+
+/**
+ * کارت واقعی فروشگاه به contextهای سبد/علاقه‌مندی و Router وابسته است؛ اینجا
+ * فقط سیم‌کشی «تنظیمات فرم → کارت پیش‌نمایش» مهم است، پس نمایشِ سبک جایگزین
+ * می‌شود. رفتار واقعی کارت با `settingsOverride` در `ProductCard.test.tsx`
+ * تست می‌شود.
+ */
+vi.mock("../../ProductCard", () => ({
+  default: ({
+    variant,
+    product,
+    settingsOverride,
+  }: {
+    variant: string;
+    product: WishlistProduct;
+    settingsOverride?: { grid: { description: boolean } };
+  }) => (
+    <div data-testid="preview-card">
+      {variant} / {product.name} /{" "}
+      {settingsOverride?.grid.description
+        ? "توضیح کوتاه روشن"
+        : "توضیح کوتاه خاموش"}
+    </div>
+  ),
 }));
 
 vi.mock("../../../services/storeSettings", async (importOriginal) => {
@@ -32,6 +60,7 @@ vi.mock("../../../services/storeSettings", async (importOriginal) => {
 
 const mockedGet = vi.mocked(adminApi.get);
 const mockedPut = vi.mocked(adminApi.put);
+const mockedProductsGet = vi.mocked(api.get);
 
 const loadedSettings = {
   ...DEFAULT_PRODUCT_CARD_SETTINGS,
@@ -52,6 +81,23 @@ describe("AdminProductCardSettings", () => {
 
     mockedPut.mockResolvedValue({
       data: { data: loadedSettings, message: "ذخیره شد." },
+    } as unknown as AxiosResponse);
+
+    // پیش‌نمایش، محصول نمونه را از API عمومی می‌گیرد (بدون شبکه در تست).
+    mockedProductsGet.mockResolvedValue({
+      data: {
+        data: {
+          data: [
+            {
+              id: 7,
+              name: "پیراهن ابریشمی لینا",
+              slug: "lina-satin-nightgown",
+              price: 890000,
+              stock: 5,
+            },
+          ],
+        },
+      },
     } as unknown as AxiosResponse);
   });
 
@@ -110,5 +156,31 @@ describe("AdminProductCardSettings", () => {
     expect(
       screen.getByRole("button", { name: "ذخیرهٔ تنظیمات کارت محصول" }),
     ).toBeEnabled();
+  });
+
+  it("previews unsaved changes live and switches the card placement", async () => {
+    renderPanel();
+
+    const preview = await screen.findByTestId("preview-card");
+
+    // محصول نمونه از API عمومی آمده است.
+    expect(mockedProductsGet).toHaveBeenCalledWith(
+      "/products",
+      expect.objectContaining({ params: expect.any(Object) }),
+    );
+    expect(preview).toHaveTextContent("پیراهن ابریشمی لینا");
+    expect(preview).toHaveTextContent("توضیح کوتاه روشن");
+
+    // «توضیح کوتاه محصول» در گروه «صفحهٔ محصولات» (اولین گروه) خاموش می‌شود.
+    fireEvent.click(screen.getAllByLabelText("توضیح کوتاه محصول")[0]);
+
+    expect(screen.getByTestId("preview-card")).toHaveTextContent(
+      "توضیح کوتاه خاموش",
+    );
+    expect(mockedPut).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("tab", { name: "صفحهٔ اصلی" }));
+
+    expect(screen.getByTestId("preview-card")).toHaveTextContent(/^home/);
   });
 });

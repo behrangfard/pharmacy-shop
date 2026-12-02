@@ -841,6 +841,19 @@ php artisan view:cache
   غیرفعال‌بودن ذخیره تا تغییر واقعی، دکمهٔ «بازگردانی پیش‌فرض‌ها» و نوار ذخیرهٔ
   چسبیده به پایین (`sticky bottom-3`) برای موبایل. تست:
   `components/admin/product-card/AdminProductCardSettings.test.tsx`.
+- **پیش‌نمایش زندهٔ کارت در پنل (۱.۳۵):** کامپوننت
+  `components/admin/product-card/AdminProductCardSettingsPreview.tsx` فرمِ
+  ذخیره‌نشده را به‌صورت زنده روی کارت واقعی سایت نشان می‌دهد؛ برای این کار
+  `ProductCard` و `QuickViewModal` پراپ اختیاری `settingsOverride` گرفتند و
+  وقتی پاس داده شود، تنظیمات سایت نادیده گرفته می‌شود (فقط پنل از آن استفاده
+  می‌کند؛ بقیهٔ صفحات دست‌نخورده‌اند). تب‌ها = سه گروه کارت (شبکهٔ صفحهٔ
+  محصولات، صفحهٔ اصلی، ریل)، محصول نمونه از `GET /products` (۲۴ مورد) یا با
+  چسباندن اسلاگ (`GET /products/{slug}`) انتخاب می‌شود، لینک‌های کارت در
+  پیش‌نمایش با `onClickCapture` غیرفعال می‌شوند و دکمهٔ چشم، پنجرهٔ نمایش سریع
+  را با همان تنظیمات ذخیره‌نشده باز می‌کند. در دسکتاپ ستون چسبیدهٔ کنار فرم و
+  در موبایل بالای فرم است. تست: یک کیس در `ProductCard.test.tsx`
+  (`settingsOverride`) و یک کیس در `AdminProductCardSettings.test.tsx`
+  (به‌روزشدن زنده + جابه‌جایی تب بدون ذخیره).
 - **نمایش ارزش افزوده روی کارت محصول:** `ProductCard` درصد را از
   `GET /store-settings` (`vat_enabled`/`vat_percent`) با هوک `useStoreSettings`
   می‌خواند و فقط برای کالاهای `is_taxable` خط «ارزش افزوده (٪): مبلغ» را زیر

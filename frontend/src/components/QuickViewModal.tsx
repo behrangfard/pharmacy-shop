@@ -17,6 +17,7 @@ import {
 import { useCart } from "../context/CartContext";
 import { useWishlist } from "../context/WishlistContext";
 import { useStoreSettings } from "../hooks/useStoreSettings";
+import type { QuickViewSettings } from "../services/storeSettings";
 import type { WishlistProduct } from "../services/wishlist";
 import { getStorageUrl } from "../utils/images";
 import { calculateProductPrice } from "../utils/price";
@@ -36,6 +37,11 @@ import { productCardSubtitle, productCardTitle } from "../utils/productCardText"
 interface Props {
   product: WishlistProduct;
   onClose: () => void;
+  /**
+   * تنظیمات جایگزین پنجرهٔ نمایش سریع؛ فقط پیش‌نمایش زندهٔ پنل آن را می‌فرستد
+   * تا تغییرهای ذخیره‌نشدهٔ فرم دیده شود.
+   */
+  settingsOverride?: QuickViewSettings;
 }
 
 /** ترتیب تصویرها مثل کارت محصول: is_primary اول، بعد sort_order. */
@@ -71,7 +77,7 @@ function orderedImageUrls(product: WishlistProduct): string[] {
 const FOCUSABLE_SELECTOR =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-function QuickViewModal({ product, onClose }: Props) {
+function QuickViewModal({ product, onClose, settingsOverride }: Props) {
   const { addToCart } = useCart();
   const { isWishlisted, toggle } = useWishlist();
 
@@ -117,7 +123,8 @@ function QuickViewModal({ product, onClose }: Props) {
   const image = images[activeImage] ?? images[0] ?? null;
 
   /* تنظیمات «چه اطلاعاتی در نمایش سریع دیده شود» از پنل مدیران. */
-  const shared = useStoreSettings().product_card.quick_view;
+  const storeQuickView = useStoreSettings().product_card.quick_view;
+  const shared = settingsOverride ?? storeQuickView;
 
   // قفل اسکرول پس‌زمینه + بستن با Esc + تمرکز اولیه روی دکمهٔ بستن.
   useEffect(() => {

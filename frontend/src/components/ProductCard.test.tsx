@@ -3,6 +3,7 @@ import { MemoryRouter } from "react-router-dom";
 import { describe, expect, it, vi } from "vitest";
 
 import ProductCard from "./ProductCard";
+import { DEFAULT_PRODUCT_CARD_SETTINGS } from "../services/storeSettings";
 import type { WishlistProduct } from "../services/wishlist";
 
 /**
@@ -152,6 +153,54 @@ describe("ProductCard card text", () => {
       screen.getByRole("heading", { name: product.name }),
     ).toBeInTheDocument();
     expect(screen.getByText(product.short_description!)).toBeInTheDocument();
+  });
+});
+
+/**
+ * تنظیمات جایگزین کارت: پیش‌نمایش زندهٔ پنل تنظیمات ذخیره‌نشده را با همین prop
+ * می‌فرستد تا مدیر پیش از ذخیره نتیجه را ببیند؛ بدون آن، تنظیمات فروشگاه
+ * (در این تست‌ها همه‌روشن) استفاده می‌شود.
+ */
+describe("ProductCard settings override", () => {
+  it("renders with the given settings instead of the store settings", () => {
+    render(
+      <MemoryRouter>
+        <ProductCard
+          product={product}
+          settingsOverride={{
+            ...DEFAULT_PRODUCT_CARD_SETTINGS,
+            grid: {
+              ...DEFAULT_PRODUCT_CARD_SETTINGS.grid,
+              category: false,
+              description: false,
+              sizes: false,
+              price: false,
+              stock: false,
+              stock_count: false,
+              discount_badge: false,
+              wishlist: false,
+              quick_view: false,
+            },
+          }}
+        />
+      </MemoryRouter>,
+    );
+
+    // همهٔ بلوک‌های گروه «صفحهٔ محصولات» خاموش شده‌اند.
+    expect(
+      screen.queryByText(product.short_description!),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "افزودن به علاقه‌مندی‌ها" }),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: `نمایش سریع ${product.name}` }),
+    ).not.toBeInTheDocument();
+
+    // عنوان کارت همیشه نمایش داده می‌شود.
+    expect(
+      screen.getByRole("heading", { name: product.name }),
+    ).toBeInTheDocument();
   });
 });
 

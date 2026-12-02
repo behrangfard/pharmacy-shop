@@ -11,6 +11,7 @@ import type {
   ProductCardGridSettings,
   ProductCardHomeSettings,
   ProductCardRailSettings,
+  ProductCardSettings,
 } from "../services/storeSettings";
 import { getStorageUrl } from "../utils/images";
 import { productCardSubtitle, productCardTitle } from "../utils/productCardText";
@@ -30,6 +31,11 @@ interface Props {
   variant?: ProductCardVariant;
   className?: string;
   showWishlistButton?: boolean;
+  /**
+   * تنظیمات جایگزین کارت؛ فقط پیش‌نمایش زندهٔ پنل از آن استفاده می‌کند تا
+   * تغییرهای ذخیره‌نشدهٔ فرم دیده شود، بدون دست‌زدن به تنظیمات واقعی سایت.
+   */
+  settingsOverride?: ProductCardSettings;
 }
 
 export function productCardImageUrl(product: WishlistProduct): string | null {
@@ -1025,6 +1031,7 @@ export default function ProductCard({
   variant = "grid",
   className = "",
   showWishlistButton = true,
+  settingsOverride,
 }: Props) {
   const [quickViewOpen, setQuickViewOpen] = useState(false);
 
@@ -1038,6 +1045,9 @@ export default function ProductCard({
     ? Math.min(Math.max(Number(vat_percent) || 0, 0), 100)
     : 0;
 
+  /* پیش‌نمایش پنل تنظیمات ذخیره‌نشده را می‌فرستد؛ بقیهٔ صفحات از تنظیمات سایت. */
+  const card = settingsOverride ?? product_card;
+
   return (
     <>
       {variant === "home" ? (
@@ -1047,7 +1057,7 @@ export default function ProductCard({
           showWishlistButton={showWishlistButton}
           onQuickView={() => setQuickViewOpen(true)}
           vatPercent={vatPercent}
-          card={product_card.home}
+          card={card.home}
         />
       ) : variant === "rail" ? (
         <RailCard
@@ -1056,7 +1066,7 @@ export default function ProductCard({
           showWishlistButton={showWishlistButton}
           onQuickView={() => setQuickViewOpen(true)}
           vatPercent={vatPercent}
-          card={product_card.rail}
+          card={card.rail}
         />
       ) : (
         <GridCard
@@ -1065,7 +1075,7 @@ export default function ProductCard({
           showWishlistButton={showWishlistButton}
           onQuickView={() => setQuickViewOpen(true)}
           vatPercent={vatPercent}
-          card={product_card.grid}
+          card={card.grid}
         />
       )}
 
@@ -1073,6 +1083,7 @@ export default function ProductCard({
         <QuickViewModal
           product={product}
           onClose={() => setQuickViewOpen(false)}
+          settingsOverride={settingsOverride?.quick_view}
         />
       )}
     </>

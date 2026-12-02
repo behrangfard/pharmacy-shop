@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
 import { adminApi } from "../../../services/api";
+import AdminProductCardSettingsPreview from "./AdminProductCardSettingsPreview";
 import {
   DEFAULT_PRODUCT_CARD_SETTINGS,
   PRODUCT_CARD_LABEL_MAX,
@@ -278,7 +279,8 @@ function AdminProductCardSettings() {
             محصولات، صفحهٔ اصلی، ریل افقی و پنجرهٔ نمایش سریع جداگانه. تغییرات
             پس از ذخیره بلافاصله در سایت اعمال می‌شود. متن اختصاصی هر محصول
             (عنوان و زیرعنوان روی کارت) در فرم ویرایش همان محصول، بخش «متن روی
-            کارت محصول»، تعیین می‌شود.
+            کارت محصول»، تعیین می‌شود. تا ذخیره نکرده‌اید، نتیجهٔ هر تغییر را در
+            «پیش‌نمایش زنده» ببینید (در موبایل بالای فرم، در رایانه ستون کنار).
           </p>
         </div>
       </div>
@@ -300,7 +302,9 @@ function AdminProductCardSettings() {
       {loading ? (
         <p className="admin-empty">در حال دریافت تنظیمات کارت محصول...</p>
       ) : (
-        <div>
+        <div className="mt-4 grid gap-4 lg:grid-cols-[minmax(0,1fr)_320px] lg:items-start">
+          {/* ستون تنظیمات؛ در موبایل بعد از پیش‌نمایش می‌نشیند. */}
+          <div className="order-2 lg:order-1">
           {GROUPS.map((group) => (
             <div
               key={group.key}
@@ -431,6 +435,15 @@ function AdminProductCardSettings() {
                 ? "تغییرات ذخیره نشده است."
                 : "همهٔ تغییرات ذخیره شده است."}
             </span>
+          </div>
+          </div>
+
+          {/*
+            پیش‌نمایش زنده: در موبایل بالای فرم، در رایانه ستون چپ و چسبیده
+            می‌ماند تا هنگام تغییر سوییچ‌ها دیده شود.
+          */}
+          <div className="order-1 lg:order-2 lg:sticky lg:top-4">
+            <AdminProductCardSettingsPreview settings={settings} />
           </div>
         </div>
       )}
