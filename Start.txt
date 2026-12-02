@@ -4730,4 +4730,8 @@ Nginx/PHP/MySQL، کران `schedule:run`، بکاپ روزانهٔ رمزنگا
 - **تأیید:** `tsc` پاک، `oxlint` ۰ خطا (۲۳۶ فایل)، تست
   `AdminProductCardSettings` ۶ پاس و `npm run test` ۱۳۰ تست/۲۱ فایل. بک‌اند
   دست‌نخورده.
+- **جزئیات:** گارد `blockLinkNavigation` که لینک کارت‌های پیش‌نمایش را می‌بندد،
+  حالا فقط در تب‌های کارت وصل می‌شود (`variant !== "detail"`) تا دکمهٔ «دیدن
+  صفحهٔ کامل محصول» واقعاً باز شود؛ تست هم با `MouseEvent` بررسی می‌کند
+  `defaultPrevented === false`.
 

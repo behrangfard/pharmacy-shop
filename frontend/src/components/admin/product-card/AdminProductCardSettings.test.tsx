@@ -244,9 +244,17 @@ describe("AdminProductCardSettings", () => {
     expect(screen.getByText(/تومان صرفه‌جویی$/)).toBeInTheDocument();
 
     // بقیهٔ صفحه (گالری، تنوع‌ها، ویژگی‌ها) با لینک تب جدید باز می‌شود.
-    expect(
-      screen.getByRole("link", { name: "دیدن صفحهٔ کامل محصول در تب جدید" }),
-    ).toHaveAttribute("href", "/product/lina-satin-nightgown");
+    const pageLink = screen.getByRole("link", {
+      name: "دیدن صفحهٔ کامل محصول در تب جدید",
+    });
+
+    expect(pageLink).toHaveAttribute("href", "/product/lina-satin-nightgown");
+
+    // کلیک روی لینک نباید توسط گارد لینک‌های کارت بلاک شود.
+    const click = new MouseEvent("click", { bubbles: true, cancelable: true });
+
+    pageLink.dispatchEvent(click);
+    expect(click.defaultPrevented).toBe(false);
 
     // «مبلغ صرفه‌جویی» گروه «صفحهٔ محصول» (چهارمین گروه) خاموش می‌شود.
     fireEvent.click(screen.getAllByLabelText("مبلغ صرفه‌جویی")[3]);

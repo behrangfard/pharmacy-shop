@@ -736,7 +736,8 @@ function AdminProductCardSettingsPreview({ settings }: Props) {
       */}
       <div
         className="mt-3 rounded-2xl bg-cream p-3 sm:p-4"
-        onClickCapture={blockLinkNavigation}
+        /* در تب «صفحهٔ محصول» لینک «دیدن صفحهٔ کامل» باید کار کند. */
+        onClickCapture={variant === "detail" ? undefined : blockLinkNavigation}
       >
         {variant === "detail" ? (
           <DetailPricePreview
