@@ -1,11 +1,11 @@
 import { FormEvent, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 
 import { adminApi } from "../services/api";
 import {
   fetchStoreSettings,
   invalidateStoreSettingsCache,
 } from "../services/storeSettings";
-import AdminProductCardSettings from "../components/admin/product-card/AdminProductCardSettings";
 
 type SettingsForm = {
   store_name: string;
@@ -566,7 +566,17 @@ function AdminSettings() {
         </form>
       )}
 
-      <AdminProductCardSettings />
+      {/* تنظیمات کارت محصول به بخش «محصولات» منتقل شد. */}
+      <p className="admin-help mt-4">
+        تنظیمات نمایش اطلاعات روی کارت محصول (قیمت، مبلغ صرفه‌جویی، ارزش افزوده،
+        بج‌ها و دکمه‌ها) به بخش محصولات منتقل شد:{" "}
+        <Link
+          to="/admin/product-cards"
+          className="font-bold text-brand-600 hover:underline"
+        >
+          کارت محصول
+        </Link>
+      </p>
     </div>
   );
 }

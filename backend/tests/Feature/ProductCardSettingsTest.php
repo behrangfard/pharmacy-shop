@@ -32,6 +32,17 @@ class ProductCardSettingsTest extends TestCase
             ->assertJsonPath('data.product_card.grid.cta_label', 'مشاهده محصول')
             ->assertJsonPath('data.product_card.grid.description', true)
             ->assertJsonPath('data.product_card.grid.stock_count', true)
+            // قیمت، صرفه‌جویی و ارزش افزوده سه سوییچ مستقل‌اند.
+            ->assertJsonPath('data.product_card.grid.price', true)
+            ->assertJsonPath('data.product_card.grid.savings', true)
+            ->assertJsonPath('data.product_card.grid.vat', true)
+            // رفتار قبلی ریل: بدون خط ارزش افزوده.
+            ->assertJsonPath('data.product_card.rail.vat', false)
+            ->assertJsonPath('data.product_card.rail.savings', true)
+            // صفحهٔ اختصاصی محصول هم گروه خودش را دارد.
+            ->assertJsonPath('data.product_card.detail.price', true)
+            ->assertJsonPath('data.product_card.detail.savings', true)
+            ->assertJsonPath('data.product_card.detail.vat', true)
             ->assertJsonPath('data.product_card.rail.price', true)
             ->assertJsonPath('data.product_card.quick_view.brand', true);
     }
@@ -67,6 +78,33 @@ class ProductCardSettingsTest extends TestCase
             ->assertOk()
             ->assertJsonPath('data.product_card.grid.description', false)
             ->assertJsonPath('data.product_card.grid.cta_label', 'خرید محصول');
+    }
+
+    public function test_price_savings_and_vat_toggles_are_independent_per_card(): void
+    {
+        $this->admin();
+
+        $this->putJson('/api/v1/admin/settings/product-card', [
+            'grid' => ['savings' => false, 'vat' => false],
+            'rail' => ['vat' => true],
+            'detail' => ['price' => false],
+        ])
+            ->assertOk()
+            // قیمت روشن می‌ماند و فقط دو خط دیگر خاموش می‌شوند.
+            ->assertJsonPath('data.grid.price', true)
+            ->assertJsonPath('data.grid.savings', false)
+            ->assertJsonPath('data.grid.vat', false)
+            // هر کارت تنظیم خودش را دارد.
+            ->assertJsonPath('data.home.vat', true)
+            ->assertJsonPath('data.rail.vat', true)
+            ->assertJsonPath('data.detail.price', false)
+            ->assertJsonPath('data.detail.savings', true);
+
+        // سایت هم همان مقدار را می‌بیند.
+        $this->getJson('/api/v1/store-settings')
+            ->assertOk()
+            ->assertJsonPath('data.product_card.detail.price', false)
+            ->assertJsonPath('data.product_card.rail.vat', true);
     }
 
     public function test_empty_cta_label_falls_back_to_default(): void

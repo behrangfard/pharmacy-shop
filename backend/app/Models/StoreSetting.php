@@ -51,11 +51,14 @@ class StoreSetting extends Model
 
     /**
      * ساختار مجاز و پیش‌فرض تنظیمات کارت محصول، به تفکیک محل نمایش:
-     * `grid` (صفحهٔ محصولات)، `home` (صفحهٔ اول)، `rail` (ریل افقی) و
-     * `quick_view` (مودال نمایش سریع).
+     * `grid` (صفحهٔ محصولات)، `home` (صفحهٔ اول)، `rail` (ریل افقی)،
+     * `quick_view` (مودال نمایش سریع) و `detail` (صفحهٔ اختصاصی محصول).
      *
-     * پیش‌فرض‌ها همان رفتار امروز سایت‌اند تا اضافه‌شدن این قابلیت هیچ تغییری
-     * در ظاهر فروشگاه ایجاد نکند و مدیر خودش موارد اضافی را خاموش کند.
+     * قیمت، مبلغ صرفه‌جویی و خط ارزش افزوده سه سوییچ مستقل‌اند تا مدیر بتواند
+     * مثلاً قیمت را نگه دارد ولی ارزش افزوده را از کارت حذف کند. در ریل افقی
+     * پیش‌فرض ارزش افزوده خاموش است، چون رفتار امروز سایت همان است (ریل عمداً
+     * کم‌ارتفاع می‌ماند). پیش‌فرض بقیه همان رفتار امروز سایت‌اند تا
+     * اضافه‌شدن این قابلیت هیچ تغییری در ظاهر فروشگاه ایجاد نکند.
      * کلیدهای رشته‌ای برچسب دکمه‌اند و بقیه سوییچ روشن/خاموش.
      */
     public const PRODUCT_CARD_DEFAULTS = [
@@ -64,6 +67,8 @@ class StoreSetting extends Model
             'description' => true,
             'sizes' => true,
             'price' => true,
+            'savings' => true,
+            'vat' => true,
             'stock' => true,
             'stock_count' => true,
             'discount_badge' => true,
@@ -76,6 +81,8 @@ class StoreSetting extends Model
             'description' => true,
             'sizes' => true,
             'price' => true,
+            'savings' => true,
+            'vat' => true,
             'wishlist' => true,
             'quick_view' => true,
             'cta_label' => 'مشاهده محصول',
@@ -83,6 +90,9 @@ class StoreSetting extends Model
         'rail' => [
             'discount_badge' => true,
             'price' => true,
+            'savings' => true,
+            // رفتار فعلی ریل: خط ارزش افزوده نمایش داده نمی‌شود.
+            'vat' => false,
             'stock' => true,
             'wishlist' => true,
             'quick_view' => true,
@@ -94,6 +104,12 @@ class StoreSetting extends Model
             'sizes' => true,
             'stock' => true,
             'discount_badge' => true,
+        ],
+        // صفحهٔ اختصاصی هر محصول (/product/{slug}).
+        'detail' => [
+            'price' => true,
+            'savings' => true,
+            'vat' => true,
         ],
     ];
 

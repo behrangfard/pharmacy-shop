@@ -93,6 +93,8 @@ describe("AdminProductCardSettings", () => {
               name: "پیراهن ابریشمی لینا",
               slug: "lina-satin-nightgown",
               price: 890000,
+              compare_price: 1010000,
+              discount_percent: 12,
               stock: 5,
             },
           ],
@@ -182,5 +184,39 @@ describe("AdminProductCardSettings", () => {
     fireEvent.click(screen.getByRole("tab", { name: "صفحهٔ اصلی" }));
 
     expect(screen.getByTestId("preview-card")).toHaveTextContent(/^home/);
+  });
+
+  it("controls the product page price block from its own group", async () => {
+    renderPanel();
+
+    await screen.findByLabelText("تعداد موجودی کنار وضعیت");
+
+    // قیمت/صرفه‌جویی/ارزش افزوده در سه کارت و «صفحهٔ محصول» مستقل‌اند.
+    const vatToggles = screen.getAllByLabelText("خط ارزش افزوده");
+
+    expect(vatToggles).toHaveLength(4);
+    // پیش‌فرض ریل خاموش است تا کارت کم‌ارتفاع بماند (رفتار امروز سایت).
+    expect(vatToggles[2]).not.toBeChecked();
+    expect(vatToggles[0]).toBeChecked();
+
+    fireEvent.click(screen.getByRole("tab", { name: "صفحهٔ محصول" }));
+
+    // نمای فشردهٔ ردیف قیمت همان محصول انتخاب‌شده.
+    expect(
+      screen.getByRole("heading", { level: 4, name: "پیراهن ابریشمی لینا" }),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/تومان صرفه‌جویی$/)).toBeInTheDocument();
+
+    // «مبلغ صرفه‌جویی» گروه «صفحهٔ محصول» (چهارمین گروه) خاموش می‌شود.
+    fireEvent.click(screen.getAllByLabelText("مبلغ صرفه‌جویی")[3]);
+
+    expect(screen.queryByText(/تومان صرفه‌جویی$/)).not.toBeInTheDocument();
+
+    // با خاموش‌کردن قیمت، به‌جای ردیف قیمت پیام توضیحی می‌آید.
+    fireEvent.click(screen.getAllByLabelText("قیمت")[3]);
+
+    expect(
+      screen.getByText(/سوییچ «قیمت» در «صفحهٔ محصول» خاموش است/),
+    ).toBeInTheDocument();
   });
 });

@@ -3,8 +3,16 @@ import type { MouseEvent as ReactMouseEvent } from "react";
 
 import ProductCard, { type ProductCardVariant } from "../../ProductCard";
 import { api } from "../../../services/api";
-import type { ProductCardSettings } from "../../../services/storeSettings";
+import {
+  type ProductCardDetailSettings,
+  type ProductCardSettings,
+} from "../../../services/storeSettings";
 import type { WishlistProduct } from "../../../services/wishlist";
+import { useStoreSettings } from "../../../hooks/useStoreSettings";
+import {
+  calculateProductPrice,
+  calculateVatAmount,
+} from "../../../utils/price";
 
 /**
  * پیش‌نمایش زندهٔ «کارت محصول» در پنل.
@@ -33,7 +41,7 @@ const SAMPLE_PRODUCT: WishlistProduct = {
     "این یک محصول نمونه برای دیدن چیدمان کارت است؛ اعداد و متن‌ها واقعی نیستند.",
   stock: 12,
   thumbnail: null,
-  is_taxable: false,
+  is_taxable: true,
   images: [],
   variants: [
     { id: 1, name: "S", size: "S", stock: 4, is_active: true },
@@ -44,12 +52,15 @@ const SAMPLE_PRODUCT: WishlistProduct = {
 };
 
 interface VariantTab {
-  key: ProductCardVariant;
+  key: PreviewTabKey;
   label: string;
   /** عرض واقعی کارت در همان صفحه، تا نسبت‌ها گمراه‌کننده نباشند. */
   width: string;
   hint: string;
 }
+
+/** تب‌های پیش‌نمایش؛ سه کارت واقعی + نمای فشردهٔ ردیف قیمت صفحهٔ محصول. */
+type PreviewTabKey = ProductCardVariant | "detail";
 
 const VARIANT_TABS: VariantTab[] = [
   {
@@ -69,6 +80,12 @@ const VARIANT_TABS: VariantTab[] = [
     label: "ریل افقی",
     width: "max-w-[190px]",
     hint: "کارت‌های کوتاه کاروسل افقی صفحهٔ اول.",
+  },
+  {
+    key: "detail",
+    label: "صفحهٔ محصول",
+    width: "max-w-[340px]",
+    hint: "نمای فشردهٔ ردیف قیمت صفحهٔ اختصاصی محصول؛ خط ارزش افزوده فقط وقتی دیده می‌شود که مالیات در «تنظیمات فروشگاه» فعال باشد و کالا مشمول باشد.",
   },
 ];
 
@@ -97,13 +114,94 @@ function blockLinkNavigation(event: ReactMouseEvent<HTMLDivElement>) {
   }
 }
 
+/**
+ * نمای فشردهٔ ردیف قیمت صفحهٔ اختصاصی محصول.
+ *
+ * عمداً همان ساختار و کلاس‌های ردیف قیمت در `pages/ProductDetail.tsx` را
+ * تکرار می‌کند تا پیش‌نمایش با صفحهٔ واقعی یکی بماند؛ کل صفحهٔ محصول در پیش‌نمایش
+ * جا نمی‌شود و فقط بخشی که این تنظیم‌ها کنترل می‌کنند نمایش داده می‌شود.
+ */
+function DetailPricePreview({
+  product,
+  settings,
+}: {
+  product: WishlistProduct;
+  settings: ProductCardDetailSettings;
+}) {
+  const { vat_enabled, vat_percent } = useStoreSettings();
+  const vatPercent = vat_enabled
+    ? Math.min(Math.max(Number(vat_percent) || 0, 0), 100)
+    : 0;
+
+  const { originalPrice, discountPercent, discountAmount, finalPrice, hasDiscount } =
+    calculateProductPrice(product.price, product.discount_percent ?? undefined);
+
+  const vatAmount = calculateVatAmount(finalPrice, vatPercent);
+  const showVat = vatPercent > 0 && vatAmount > 0 && Boolean(product.is_taxable);
+
+  if (!settings.price) {
+    return (
+      <div className="rounded-2xl bg-surface p-4 text-center">
+        <p className="text-xs font-bold text-muted">
+          سوییچ «قیمت» در «صفحهٔ محصول» خاموش است؛ پس از ذخیره، ردیف قیمت صفحهٔ
+          محصول نمایش داده نمی‌شود.
+        </p>
+        <p className="admin-help mt-1">
+          «مبلغ صرفه‌جویی» و «خط ارزش افزوده» زیرمجموعهٔ قیمت‌اند و با آن روشن
+          می‌شوند.
+        </p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="rounded-2xl bg-surface p-4">
+      <h4 className="line-clamp-1 text-sm font-black text-ink">
+        {product.name}
+      </h4>
+
+      <div className="mt-2 flex flex-wrap items-end gap-2" dir="ltr">
+        <span className="text-2xl font-black leading-8 text-brand-600">
+          {finalPrice.toLocaleString("fa-IR")}
+          <span className="mr-1 text-xs font-bold text-muted">تومان</span>
+        </span>
+
+        {hasDiscount && (
+          <>
+            <span className="rounded-md bg-discount px-1.5 py-0.5 text-[11px] font-bold text-white">
+              {discountPercent}%
+            </span>
+
+            <span className="text-sm text-muted-soft line-through">
+              {originalPrice.toLocaleString("fa-IR")}
+            </span>
+          </>
+        )}
+      </div>
+
+      {settings.savings && hasDiscount && (
+        <p className="mt-1 text-[11px] font-bold text-stock">
+          {discountAmount.toLocaleString("fa-IR")} تومان صرفه‌جویی
+        </p>
+      )}
+
+      {settings.vat && showVat && (
+        <p className="mt-1 text-[11px] font-medium text-muted-soft">
+          ارزش افزوده ({vatPercent.toLocaleString("fa-IR")}٪):{" "}
+          {vatAmount.toLocaleString("fa-IR")} تومان
+        </p>
+      )}
+    </div>
+  );
+}
+
 interface Props {
   /** تنظیمات فعلی فرم؛ همان چیزی که ذخیره خواهد شد. */
   settings: ProductCardSettings;
 }
 
 function AdminProductCardSettingsPreview({ settings }: Props) {
-  const [variant, setVariant] = useState<ProductCardVariant>("grid");
+  const [variant, setVariant] = useState<PreviewTabKey>("grid");
   const [products, setProducts] = useState<WishlistProduct[]>([]);
   const [selectedSlug, setSelectedSlug] = useState("");
   const [slug, setSlug] = useState("");
@@ -296,6 +394,8 @@ function AdminProductCardSettingsPreview({ settings }: Props) {
               className="h-56 animate-pulse rounded-2xl bg-surface"
               aria-hidden="true"
             />
+          ) : variant === "detail" ? (
+            <DetailPricePreview product={selected} settings={settings.detail} />
           ) : (
             <ProductCard
               product={selected}
@@ -308,10 +408,12 @@ function AdminProductCardSettingsPreview({ settings }: Props) {
 
       <p className="admin-help mt-2">{activeTab.hint}</p>
 
-      <p className="admin-help mt-1">
-        برای دیدن پنجرهٔ «نمایش سریع» با همین تنظیمات ذخیره‌نشده، دکمهٔ چشم روی
-        کارت پیش‌نمایش را بزنید.
-      </p>
+      {variant !== "detail" && (
+        <p className="admin-help mt-1">
+          برای دیدن پنجرهٔ «نمایش سریع» با همین تنظیمات ذخیره‌نشده، دکمهٔ چشم روی
+          کارت پیش‌نمایش را بزنید.
+        </p>
+      )}
 
       {error && (
         <p className="admin-help mt-2" role="status">

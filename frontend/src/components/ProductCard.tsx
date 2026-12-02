@@ -406,9 +406,14 @@ function CardMedia({
 function GridPrice({
   product,
   vatPercent,
+  showSavings = true,
+  showVat = true,
 }: {
   product: WishlistProduct;
   vatPercent: number;
+  /* «صرفه‌جویی» و «ارزش افزوده» مستقل از قیمت خاموش می‌شوند (تنظیمات پنل). */
+  showSavings?: boolean;
+  showVat?: boolean;
 }) {
   const {
     originalPrice,
@@ -442,9 +447,11 @@ function GridPrice({
             </span>
           </div>
 
-          <div className="mt-1 truncate text-[10px] font-medium text-save sm:text-xs">
-            صرفه‌جویی {discountAmount.toLocaleString("fa-IR")} تومان
-          </div>
+          {showSavings && (
+            <div className="mt-1 truncate text-[10px] font-medium text-save sm:text-xs">
+              صرفه‌جویی {discountAmount.toLocaleString("fa-IR")} تومان
+            </div>
+          )}
         </>
       ) : (
         product.compare_price &&
@@ -456,7 +463,7 @@ function GridPrice({
       )}
 
       {/* ارزش افزوده همین‌جا روی کارت دیده می‌شود، نه فقط در مرحلهٔ پرداخت */}
-      {vatPercent > 0 && Boolean(product.is_taxable) && (
+      {showVat && vatPercent > 0 && Boolean(product.is_taxable) && (
         <div className="mt-1 text-[10px] font-medium text-muted-soft sm:text-xs">
           ارزش افزوده ({vatPercent.toLocaleString("fa-IR")}٪):{" "}
           {calculateVatAmount(finalPrice, vatPercent).toLocaleString("fa-IR")}{" "}
@@ -470,11 +477,14 @@ function GridPrice({
 function HomePrice({
   product,
   vatPercent,
+  showSavings = true,
   showVat = true,
   compact = false,
 }: {
   product: WishlistProduct;
   vatPercent: number;
+  /* خط «صرفه‌جویی»؛ در همهٔ کارت‌ها قابل خاموش‌کردن است. */
+  showSavings?: boolean;
   /* در کارت کاروسل، خط ارزش افزوده پنهان می‌شود تا ارتفاع کارت کم بماند. */
   showVat?: boolean;
   /* حالت فشرده: بدون ارتفاع رزروشده تا ارتفاع کارت از محتوا بیاید. */
@@ -528,9 +538,11 @@ function HomePrice({
             {finalPrice.toLocaleString("fa-IR")} تومان
           </div>
 
-          <div className="mt-1 w-full text-left text-xs font-medium text-save">
-            صرفه‌جویی {discountAmount.toLocaleString("fa-IR")} تومان
-          </div>
+          {showSavings && (
+            <div className="mt-1 w-full text-left text-xs font-medium text-save">
+              صرفه‌جویی {discountAmount.toLocaleString("fa-IR")} تومان
+            </div>
+          )}
         </>
       ) : (
         <>
@@ -673,7 +685,12 @@ function GridCard({
 
           {card.price && (
             <div className="pt-1.5">
-              <GridPrice product={product} vatPercent={vatPercent} />
+              <GridPrice
+                product={product}
+                vatPercent={vatPercent}
+                showSavings={card.savings}
+                showVat={card.vat}
+              />
             </div>
           )}
 
@@ -852,7 +869,12 @@ function HomeCard({
       )}
 
       {card.price && (
-        <HomePrice product={product} vatPercent={vatPercent} />
+        <HomePrice
+          product={product}
+          vatPercent={vatPercent}
+          showSavings={card.savings}
+          showVat={card.vat}
+        />
       )}
 
       <Link
@@ -980,7 +1002,13 @@ function RailCard({
       </Link>
 
       {card.price && (
-        <HomePrice product={product} vatPercent={vatPercent} showVat={false} compact />
+        <HomePrice
+          product={product}
+          vatPercent={vatPercent}
+          showSavings={card.savings}
+          showVat={card.vat}
+          compact
+        />
       )}
 
       {card.stock && (

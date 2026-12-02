@@ -19,6 +19,10 @@ export interface ProductCardGridSettings {
   description: boolean;
   sizes: boolean;
   price: boolean;
+  /** خط «X تومان صرفه‌جویی» (فقط وقتی تخفیف دارد). */
+  savings: boolean;
+  /** خط «ارزش افزوده (٪): مبلغ». */
+  vat: boolean;
   stock: boolean;
   stock_count: boolean;
   discount_badge: boolean;
@@ -32,6 +36,8 @@ export interface ProductCardHomeSettings {
   description: boolean;
   sizes: boolean;
   price: boolean;
+  savings: boolean;
+  vat: boolean;
   wishlist: boolean;
   quick_view: boolean;
   cta_label: string;
@@ -40,10 +46,20 @@ export interface ProductCardHomeSettings {
 export interface ProductCardRailSettings {
   discount_badge: boolean;
   price: boolean;
+  savings: boolean;
+  /** پیش‌فرض خاموش است تا ریل مثل امروز کم‌ارتفاع بماند. */
+  vat: boolean;
   stock: boolean;
   wishlist: boolean;
   quick_view: boolean;
   cta_label: string;
+}
+
+/** ردیف قیمت صفحهٔ اختصاصی هر محصول (`/product/{slug}`). */
+export interface ProductCardDetailSettings {
+  price: boolean;
+  savings: boolean;
+  vat: boolean;
 }
 
 export interface QuickViewSettings {
@@ -59,6 +75,7 @@ export interface ProductCardSettings {
   home: ProductCardHomeSettings;
   rail: ProductCardRailSettings;
   quick_view: QuickViewSettings;
+  detail: ProductCardDetailSettings;
 }
 
 /** حداکثر طول برچسب دکمهٔ کارت (هم‌راستا با StoreSetting::PRODUCT_CARD_LABEL_MAX). */
@@ -71,6 +88,8 @@ export const DEFAULT_PRODUCT_CARD_SETTINGS: ProductCardSettings = {
     description: true,
     sizes: true,
     price: true,
+    savings: true,
+    vat: true,
     stock: true,
     stock_count: true,
     discount_badge: true,
@@ -83,6 +102,8 @@ export const DEFAULT_PRODUCT_CARD_SETTINGS: ProductCardSettings = {
     description: true,
     sizes: true,
     price: true,
+    savings: true,
+    vat: true,
     wishlist: true,
     quick_view: true,
     cta_label: "مشاهده محصول",
@@ -90,6 +111,9 @@ export const DEFAULT_PRODUCT_CARD_SETTINGS: ProductCardSettings = {
   rail: {
     discount_badge: true,
     price: true,
+    savings: true,
+    // رفتار امروز ریل: خط ارزش افزوده ندارد.
+    vat: false,
     stock: true,
     wishlist: true,
     quick_view: true,
@@ -101,6 +125,11 @@ export const DEFAULT_PRODUCT_CARD_SETTINGS: ProductCardSettings = {
     sizes: true,
     stock: true,
     discount_badge: true,
+  },
+  detail: {
+    price: true,
+    savings: true,
+    vat: true,
   },
 };
 
@@ -159,6 +188,7 @@ export function normalizeProductCardSettings(raw: unknown): ProductCardSettings 
   const home = group("home");
   const rail = group("rail");
   const quickView = group("quick_view");
+  const detail = group("detail");
 
   return {
     grid: {
@@ -166,6 +196,8 @@ export function normalizeProductCardSettings(raw: unknown): ProductCardSettings 
       description: flag(grid, "description", true),
       sizes: flag(grid, "sizes", true),
       price: flag(grid, "price", true),
+      savings: flag(grid, "savings", true),
+      vat: flag(grid, "vat", true),
       stock: flag(grid, "stock", true),
       stock_count: flag(grid, "stock_count", true),
       discount_badge: flag(grid, "discount_badge", true),
@@ -178,6 +210,8 @@ export function normalizeProductCardSettings(raw: unknown): ProductCardSettings 
       description: flag(home, "description", true),
       sizes: flag(home, "sizes", true),
       price: flag(home, "price", true),
+      savings: flag(home, "savings", true),
+      vat: flag(home, "vat", true),
       wishlist: flag(home, "wishlist", true),
       quick_view: flag(home, "quick_view", true),
       cta_label: label(home, DEFAULT_PRODUCT_CARD_SETTINGS.home.cta_label),
@@ -185,6 +219,9 @@ export function normalizeProductCardSettings(raw: unknown): ProductCardSettings 
     rail: {
       discount_badge: flag(rail, "discount_badge", true),
       price: flag(rail, "price", true),
+      savings: flag(rail, "savings", true),
+      // پیش‌فرض ریل «خاموش» است؛ کش قدیمی بدون این کلید هم همین را می‌گیرد.
+      vat: flag(rail, "vat", false),
       stock: flag(rail, "stock", true),
       wishlist: flag(rail, "wishlist", true),
       quick_view: flag(rail, "quick_view", true),
@@ -196,6 +233,11 @@ export function normalizeProductCardSettings(raw: unknown): ProductCardSettings 
       sizes: flag(quickView, "sizes", true),
       stock: flag(quickView, "stock", true),
       discount_badge: flag(quickView, "discount_badge", true),
+    },
+    detail: {
+      price: flag(detail, "price", true),
+      savings: flag(detail, "savings", true),
+      vat: flag(detail, "vat", true),
     },
   };
 }

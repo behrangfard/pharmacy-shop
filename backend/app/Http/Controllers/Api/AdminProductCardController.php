@@ -44,12 +44,13 @@ class AdminProductCardController extends Controller
             'home' => ['sometimes', 'array'],
             'rail' => ['sometimes', 'array'],
             'quick_view' => ['sometimes', 'array'],
+            'detail' => ['sometimes', 'array'],
             'grid.cta_label' => ['sometimes', 'nullable', 'string', 'max:'.$labelMax],
             'home.cta_label' => ['sometimes', 'nullable', 'string', 'max:'.$labelMax],
         ]);
 
         $saved = StoreSetting::saveProductCardSettings(
-            $request->only(['grid', 'home', 'rail', 'quick_view'])
+            $request->only(['grid', 'home', 'rail', 'quick_view', 'detail'])
         );
 
         return response()->json([

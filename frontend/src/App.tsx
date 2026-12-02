@@ -44,6 +44,7 @@ const AdminDashboard = lazy(() => import("./pages/AdminDashboard"));
 const AdminProducts = lazy(() => import("./pages/AdminProducts"));
 const AdminInventory = lazy(() => import("./pages/AdminInventory"));
 const AdminProductForm = lazy(() => import("./pages/AdminProductForm"));
+const AdminProductCards = lazy(() => import("./pages/AdminProductCards"));
 const AdminProductReviews = lazy(() => import("./pages/AdminProductReviews"));
 const AdminAdmins = lazy(() => import("./pages/AdminAdmins"));
 const AdminMessaging = lazy(() => import("./pages/AdminMessaging"));
@@ -182,6 +183,18 @@ function App() {
                         section="محصولات"
                       >
                         <AdminProductForm />
+                      </AdminPermissionGuard>
+                    }
+                  />
+
+                  <Route
+                    path="product-cards"
+                    element={
+                      <AdminPermissionGuard
+                        permission={ADMIN_PERMISSIONS.settings}
+                        section="کارت محصول"
+                      >
+                        <AdminProductCards />
                       </AdminPermissionGuard>
                     }
                   />

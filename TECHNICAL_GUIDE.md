@@ -817,15 +817,25 @@ php artisan view:cache
 - مبالغ سفارش: `subtotal` از اقلام، `discount` از کد تخفیف، `shipping_cost`
   از قواعد ارسال، مالیات بر اساس تنظیمات فروشگاه و `is_taxable` محصول، و
   `total` نهایی — همه در سمت سرور محاسبه می‌شوند (قیمت فرانت اعتماد نمی‌شود).
-- **اطلاعات کارت محصول از پنل (۱.۳۴):** چه اطلاعاتی روی کارت دیده شود (دسته،
-  توضیح، سایز، قیمت، موجودی، تعداد موجودی، بج تخفیف، قلب، نمایش سریع) و متن
-  دکمهٔ پایین کارت، در `store_settings` زیر کلید `product_card` ذخیره می‌شود
-  (`StoreSetting::PRODUCT_CARD_DEFAULTS` با چهار گروه `grid`/`home`/`rail`/
-  `quick_view`، متن دکمه حداکثر ۴۰ کاراکتر و خالی = «مشاهده محصول»). خواندن در
-  سایت از `GET /store-settings` → `useStoreSettings().product_card` و رندر
-  شرطی در `ProductCard` (هر سه variant) و `QuickViewModal`؛ نوشتن با
+- **اطلاعات کارت محصول از پنل (۱.۳۴، توسعه ۱.۶۲):** چه اطلاعاتی روی کارت دیده
+  شود (دسته، توضیح، سایز، قیمت، صرفه‌جویی، ارزش افزوده، موجودی، تعداد موجودی،
+  بج تخفیف، قلب، نمایش سریع) و متن دکمهٔ پایین کارت، در `store_settings` زیر
+  کلید `product_card` ذخیره می‌شود (`StoreSetting::PRODUCT_CARD_DEFAULTS` با پنج
+  گروه `grid`/`home`/`rail`/`quick_view`/`detail`، متن دکمه حداکثر ۴۰ کاراکتر و
+  خالی = «مشاهده محصول»). **قیمت (`price`)، مبلغ صرفه‌جویی (`savings`) و خط ارزش
+  افزوده (`vat`) در هر گروه سوییچ مستقل دارند** (خاموش‌کردن `savings`/`vat` تنها
+  همان خط را حذف می‌کند، نه کل ردیف قیمت؛ در پنل با `dependsOn: "price"` قفل
+  می‌شوند) و گروه `detail` ردیف قیمت صفحهٔ اختصاصی محصول (`/product/{slug}`) را
+  کنترل می‌کند. خواندن در سایت از `GET /store-settings` →
+  `useStoreSettings().product_card` و رندر شرطی در `ProductCard` (هر سه variant)،
+  `QuickViewModal` و `pages/ProductDetail.tsx`؛ نوشتن با
   `PUT /admin/settings/product-card` (`settings.manage`). پیش‌فرض همهٔ فلگ‌ها
-  روشن است، پس استقرار رفتار سایت را عوض نمی‌کند. تست‌ها:
+  روشن است (تنها استثنا `rail.vat` که برای حفظ رفتار امروز ریل خاموش است)، پس
+  استقرار ظاهر سایت را عوض نمی‌کند. صفحهٔ پنل از انتهای «تنظیمات فروشگاه» به
+  بخش محصولات منتقل شد: `/admin/product-cards` (`pages/AdminProductCards.tsx`،
+  کامپوننت مشترک `components/admin/product-card/AdminProductCardSettings.tsx`)،
+  با آیتم سایدبار «کارت محصول» در گروه فروشگاه (`adminNavItems.ts` +
+  `adminSidebarLayout.ts`) و دکمهٔ میان‌بر در سرصفحهٔ `AdminProducts`. تست‌ها:
   `ProductCardSettingsTest` (بک‌اند) و `storeSettings.test.ts` (فرانت).
 - **متن اختصاصی کارت هر محصول (۱.۳۵):** دو ستون nullable `products.card_title`
   (۶۰ نویسه) و `card_subtitle` (۹۰ نویسه) — مایگریشن `2026_12_07_000000`؛ در
@@ -841,27 +851,32 @@ php artisan view:cache
   غیرفعال‌بودن ذخیره تا تغییر واقعی، دکمهٔ «بازگردانی پیش‌فرض‌ها» و نوار ذخیرهٔ
   چسبیده به پایین (`sticky bottom-3`) برای موبایل. تست:
   `components/admin/product-card/AdminProductCardSettings.test.tsx`.
-- **پیش‌نمایش زندهٔ کارت در پنل (۱.۳۵):** کامپوننت
+- **پیش‌نمایش زندهٔ کارت در پنل (۱.۳۵، توسعه ۱.۶۲):** کامپوننت
   `components/admin/product-card/AdminProductCardSettingsPreview.tsx` فرمِ
   ذخیره‌نشده را به‌صورت زنده روی کارت واقعی سایت نشان می‌دهد؛ برای این کار
   `ProductCard` و `QuickViewModal` پراپ اختیاری `settingsOverride` گرفتند و
   وقتی پاس داده شود، تنظیمات سایت نادیده گرفته می‌شود (فقط پنل از آن استفاده
   می‌کند؛ بقیهٔ صفحات دست‌نخورده‌اند). تب‌ها = سه گروه کارت (شبکهٔ صفحهٔ
-  محصولات، صفحهٔ اصلی، ریل)، محصول نمونه از `GET /products` (۲۴ مورد) یا با
-  چسباندن اسلاگ (`GET /products/{slug}`) انتخاب می‌شود، لینک‌های کارت در
-  پیش‌نمایش با `onClickCapture` غیرفعال می‌شوند و دکمهٔ چشم، پنجرهٔ نمایش سریع
-  را با همان تنظیمات ذخیره‌نشده باز می‌کند. در دسکتاپ ستون چسبیدهٔ کنار فرم و
-  در موبایل بالای فرم است. تست: یک کیس در `ProductCard.test.tsx`
-  (`settingsOverride`) و یک کیس در `AdminProductCardSettings.test.tsx`
-  (به‌روزشدن زنده + جابه‌جایی تب بدون ذخیره).
+  محصولات، صفحهٔ اصلی، ریل) + تب «صفحهٔ محصول» که نمای فشردهٔ همان ردیف قیمت
+  (`DetailPricePreview`) را با کلیدهای `detail` نشان می‌دهد؛ محصول نمونه از
+  `GET /products` (۲۴ مورد) یا با چسباندن اسلاگ (`GET /products/{slug}`)
+  انتخاب می‌شود، لینک‌های کارت در پیش‌نمایش با `onClickCapture` غیرفعال می‌شوند
+  و دکمهٔ چشم، پنجرهٔ نمایش سریع را با همان تنظیمات ذخیره‌نشده باز می‌کند. در
+  دسکتاپ ستون چسبیدهٔ کنار فرم و در موبایل بالای فرم است. تست: یک کیس در
+  `ProductCard.test.tsx` (`settingsOverride`) و یک کیس در
+  `AdminProductCardSettings.test.tsx` (به‌روزشدن زنده + جابه‌جایی تب بدون ذخیره
+  + گروه صفحهٔ محصول).
 - **نمایش ارزش افزوده روی کارت محصول:** `ProductCard` درصد را از
   `GET /store-settings` (`vat_enabled`/`vat_percent`) با هوک `useStoreSettings`
   می‌خواند و فقط برای کالاهای `is_taxable` خط «ارزش افزوده (٪): مبلغ» را زیر
   قیمت نشان می‌دهد (`utils/price.ts::calculateVatAmount` با همان فرمول
   `round(مبلغ × درصد ÷ ۱۰۰)` چک‌اوت). این عدد فقط نمایشی است؛ مبنای سفارش
-  همچنان محاسبهٔ سرور است. استثنا: کارت ریل «محصولات ویژهٔ» صفحهٔ اصلی
-  (`variant="rail"`) این خط و چیپ سایزها را نشان نمی‌دهد تا ریل یک‌ردیفه و
-  کم‌ارتفاع بماند (`HomePrice` با `showVat={false}` و `compact`).
+  همچنان محاسبهٔ سرور است. کارت ریل «محصولات ویژهٔ» صفحهٔ اصلی
+  (`variant="rail"`) چیپ سایز و به‌طور پیش‌فرض خط ارزش افزوده را نشان نمی‌دهد تا
+  یک‌ردیفه و کم‌ارتفاع بماند؛ این خط حالا با سوییچ `product_card.rail.vat`
+  (پیش‌فرض خاموش) کنترل می‌شود و `HomePrice` آن را از `showVat={card.vat}`
+  می‌گیرد. ردیف قیمت صفحهٔ اختصاصی محصول هم از `product_card.detail` می‌آید
+  (`ProductDetail` با `useStoreSettings().product_card.detail`).
 - **موجودی رنگ اطلاعاتی است:** ستون `product_colors.stock` (nullable) را مدیر
   در فرم محصول وارد می‌کند تا معلوم باشد از هر رنگ چند عدد دارد؛ `NULL` یعنی
   «ثبت نشده» و `0` یعنی «تمام شده». ثبت سفارش، لغو و
@@ -1833,6 +1848,7 @@ node -p "require('./package.json').dependencies.react"
 | 1.44 | 2026-11-23 | **حذف فلشِ «هدر» در برگشت با Back:** بعد از اصلاح ۱.۴۳ موقعیت درست بود ولی کاربر «کسری از ثانیه» بالای صفحه را می‌دید، چون `Home` همهٔ داده را در `useEffect` می‌گرفت و رندر اول تقریباً خالی بود (ارتفاع ۴۰۵۳ در برابر ۵۶۸۶). حالا آخرین دادهٔ صفحهٔ اصلی در `homeSnapshot` (سطح ماژول، فقط حافظهٔ همین نشست) کش می‌شود و `useState`ها از آن مقدار اولیه می‌گیرند؛ برگشت با Back همان محتوا را فوراً رندر می‌کند، ارتفاع از رندر اول درست است و بازگردانیِ `ScrollToTop` پیش از اولین paint انجام می‌شود (بدون فلش و بدون نیاز به اصلاح). درخواست‌ها مثل قبل اجرا و کش را تازه می‌کنند |
 | 1.45 | 2026-11-23 | **پایهٔ آنالیتیکس (GA4/GTM):** `utils/analytics.ts` تنها درگاه رویداد شد (`initAnalytics`, `trackEvent`, `trackPageView`) و `components/AnalyticsTracker.tsx` داخل `BrowserRouter` با هر تغییر مسیر `page_view` می‌فرستد؛ در `initAnalytics` مقدار `send_page_view:false` است تا بازدید اولیه دوبار شمرده نشود و مسیرهای `/admin` ثبت نمی‌شوند. شناسه‌ها از `VITE_GA4_ID`/`VITE_GTM_ID` می‌آیند: بدون شناسه هیچ اسکریپتی دانلود و هیچ درخواستی ارسال نمی‌شود؛ اگر GTM تنظیم شده باشد GA4 مستقیم بارگذاری نمی‌شود (رویدادها به `dataLayer`) تا شمارش دوباره رخ ندهد. نقشهٔ راه سئو/آنالیتیکس/ادز/انبار در `SEO_ANALYTICS_PLAN.md` ثبت شد |
 | 1.61 | 2026-11-29 | **آماده‌سازی استقرار واقعی (Railway) — بخش کد:** `trustProxies(at: '*')` به `backend/bootstrap/app.php` اضافه شد تا پشت پروکسی ابری، اسکیم `https` و IP واقعی کلاینت درست تشخیص داده شود (بدون آن آدرس‌های مطلق http ساخته می‌شد و rate limit همهٔ کاربران را یک IP می‌دید)؛ قفل‌شده با دو تست جدید در `TrustedProxyTest`. اسکریپت `frontend/scripts/generate-sitemap.mjs` اصلاح شد: `robots.txt` و `dist/_redirects` حالا **همیشه** ساخته می‌شوند (قبلاً بدون `VITE_SITE_URL` هیچ‌کدام نوشته نمی‌شد و سایت زنده robots نداشت) و `_redirects` علاوه بر ریدایرکت‌های ۳۰۱ خط fallback اسپا `/*  /index.html  200` را دارد تا رفرش مسیرهای عمیق ۴۰۴ ندهد؛ `sitemap.xml` مثل قبل فقط با `VITE_SITE_URL` ساخته می‌شود و ارجاع `Sitemap:` در robots هم شرطی شد. سند جدید `DEPLOY.md` (دو سرویس API/سایت با Root Directory درست، Volume روی `backend/storage/app/public`، Pre-Deploy شامل `migrate --force` + `storage:link` + `optimize`، Healthcheck `/up`، سرویس Cron برای `schedule:run`، نام متغیرهای هر سرویس، هشدار «`db:seed` فقط یک‌بار»، اسموک تست ۱۰ موردی و جدول عیب‌یابی) + ردیف آن در نقشهٔ `AGENTS.md` و §۴ سند. تولید اسکریپت: `_redirects`=۱ فایل، `robots.txt`=۱ فایل؛ کل تست بک‌اند ۶۰۰ تست/۳۰۲۷ assertion سبز، `npm run build` سبز (2.16s) و `oxlint` ۰ خطا/۲۲۴ فایل |
+| 1.62 | 2026-12-02 | **انتقال «کارت محصول» به بخش محصولات + تفکیک قیمت/صرفه‌جویی/ارزش افزوده + صفحهٔ محصول:** بخش تنظیمات کارت از انتهای «تنظیمات فروشگاه» به صفحهٔ جدید `/admin/product-cards` (`pages/AdminProductCards.tsx`) منتقل شد؛ مسیر با گارد `settings.manage`، آیتم سایدبار «کارت محصول» بعد از «محصولات» (`adminNavItems.ts` + `adminSidebarLayout.ts`، گروه فروشگاه) و دکمهٔ میان‌بر در سرصفحهٔ `AdminProducts`؛ در `AdminSettings` فقط یک لینک راهنما ماند. سه سوییچ مستقل `savings` و `vat` به گروه‌های `grid`/`home`/`rail` بک‌اند (`StoreSetting::PRODUCT_CARD_DEFAULTS` + `AdminProductCardController`) و فرانت (`services/storeSettings.ts`: اینترفیس، پیش‌فرض، نرمال‌سازی) اضافه شد و گروه پنجم `detail` (ردیف قیمت صفحهٔ `/product/{slug}`) با گیت `product_card.detail` در `ProductDetail` اعمال می‌شود؛ `ProductCard` (`GridPrice`/`HomePrice`) پراپ‌های `showSavings`/`showVat` گرفت و ریل با `showVat={card.vat}` کار می‌کند (پیش‌فرض `rail.vat=false` برای حفظ رفتار امروز)؛ پیش‌نمایش زنده تب چهارم «صفحهٔ محصول» با نمای فشردهٔ ردیف قیمت (`DetailPricePreview`) گرفت. تست: ۱ تست جدید بک‌اند در `ProductCardSettingsTest`، ۲ تست جدید `ProductCard.test.tsx` و ۱ تست جدید `AdminProductCardSettings.test.tsx`؛ کل بک‌اند ۶۴۸ پاس (۳۲۰۹ assertion)، فرانت ۱۲۹ تست/۲۱ فایل، `tsc` پاک، `oxlint` ۰ خطا/۲۳۷ فایل، `build` سبز (2.15s) |
 | 1.60 | 2026-11-29 | **تصویر پشت متن کارت‌های «دسته‌بندی محصولات» + مدیریتش در محتوا + هم‌ترازی سرصفحهٔ بخش:** پنج کارت ثابت صفحهٔ اول حالا می‌توانند تصویر پس‌زمینه داشته باشند؛ کلید `home_category_cards` در `store_settings` (JSON: slug → مسیر فایل، اسلاگ‌های مجاز `HOME_CATEGORY_CARD_SLUGS`: bra/panties/lingerie-sets/sleepwear/shapewear) با متدهای `StoreSetting::homeCategoryCardImages`/`saveHomeCategoryCardImages` و کنترلر جدید `AdminHomeCategoryCardController` (`GET/POST /admin/content/category-cards[/image]` + `DELETE /admin/content/category-cards/{slug}`، مجوز همان `banners.manage`) — آپلود در پوشهٔ `category-cards` (WebP مثل بقیه)، فایل قبلی هنگام تعویض/حذف پاک می‌شود و کش تنظیمات عمومی تازه؛ `GET /store-settings` همان نقشه را برمی‌گرداند و `services/storeSettings.ts` آن را در `StorefrontSettings.home_category_cards` نرمال می‌کند (شیء یا JSON رشته از کش قدیمی). تب جدید «کارت‌های دسته‌بندی» در `pages/AdminContent.tsx` + `components/AdminHomeCategoryCardsPanel.tsx` (پیش‌نمایش، افزودن/تغییر/حذف، نام کارت از دستهٔ هم‌اسلاگ) و در `Home.tsx` کارت `CategoryCard` با `backgroundImage` تصویر + لایهٔ گرادیان و متن سفید رندر می‌شود (بدون تصویر، همان کارت سادهٔ قبلی). هم‌ترازی: تیتر «دسته‌بندی محصولات» و لینک «همه محصولات» در یک ردیف `flex` قرار گرفتند (قبلاً لینک نسبت به کل بلوک شامل خط «استایل زنانه» وسط‌چین بود و هم‌راستا دیده نمی‌شد). ۱۰ تست بک‌اند جدید در `AdminHomeCategoryCardTest` (شامل بررسی نقشه در `GET /store-settings`؛ کل ۵۹۸ تست/۳۰۲۱ assertion سبز)؛ `tsc` سبز، `oxlint` ۰ خطا/۲۲۴ فایل و `build` سبز (1.73s) |
 | 1.59 | 2026-11-28 | **خروج داخل منوی حساب + انتقال منو به لبهٔ چپ هدر + رفع بیرون‌زدن منوی موبایل:** «خروج از حساب کاربری» از هدر حذف و به **تهٔ منوی حساب** منتقل شد (prop اختیاری `onLogout` در `components/AccountNameMenu.tsx`، آیتم `role="menuitem"` با آیکن `LogOut`، حالت `disabled`/«در حال خروج…» تا پایان درخواست و بسته‌شدن منو بعد از خروج؛ صفحهٔ `/account` که دکمهٔ خروج خودش را دارد این prop را نمی‌گیرد) تا هدر خلوت‌تر شود؛ ترتیب نوارهای هدر هم عوض شد: منوی حساب **آخرین آیتم و بعد از سبد خرید** است (موبایل و دسکتاپ) و دکمهٔ «ورود» نیز همان‌جا برای مهمان می‌نشیند. چون دکمه از لبهٔ راست به لبهٔ چپ رفت، قاعدهٔ لنگر منو یک‌دست شد: `start-0` فقط برای دکمهٔ نام‌دار سربرگ کارت `/account` (باز شدن به چپ) و `end-0` برای دکمه‌های هدر (باز شدن به راست، داخل صفحه) — همان جابه‌جایی که باعث می‌شد منو در موبایل از لبهٔ راست بیرون بزند؛ عرض منوی آیکنی موبایل `calc(100vw-2.5rem)` شد تا تقریباً تمام عرض صفحه را بگیرد و وسط‌چین زیر هدر دیده شود (منوهای نام‌دار همان `w-72`). ۲ تست جدید در `AccountNameMenu.test.tsx` (آیتم خروج فقط با `onLogout` و فراخوانی/بسته‌شدن)؛ `tsc` سبز و `oxlint` ۰ خطا/۲۲۰ فایل؛ کل تست فرانت همچنان به بلاکر Vitest/Vite (§۱۴ بند ۱۶) نمی‌رسد |
 | 1.58 | 2026-11-28 | **رفع سرریز افقی کارت‌ها در موبایل (ثبت‌نام/حساب) + جای‌گیری منوی حساب:** ریشه با اندازه‌گیری headless پیدا شد: شبکهٔ بیرونی `Register.tsx` ستون صریح نداشت، پس در موبایل ستون «خودکار» می‌ساخت و عرض آن از **min-content** محتوا می‌آمد؛ کارت `StoreChannelsSection` متن `truncate` (یعنی `white-space: nowrap`) دارد و ستون را در ویوپورت ۳۹۰px به ۴۲۳px می‌رساند (سند: `scrollWidth=404`، `body.scrollWidth=439`) — هر دو کارت ۳۳px از صفحه بیرون می‌زدند و `min-w-0` روی فرزندان کافی نبود چون سهم min-content کاهش نمی‌یابد. اصلاح: `grid-cols-1` (یعنی `repeat(1, minmax(0,1fr))`) در به‌علاوهٔ `grid-cols-1` روی شبکه‌های داخلی فرم‌ها و شبکهٔ کارت‌های سفارش (`AccountOrders`)، و در `Account.tsx` `grid-cols-1` + `min-w-0`/`shrink-0` روی ردیف‌های آیکن‌دار + `break-words` نام و `break-all` ایمیل/موبایل؛ منوی نام حساب هم در حالت راست‌به‌چپ برعکس لنگر می‌شد (`end-0` برای دکمهٔ نام‌دار = رشد به راست و بیرون‌زدن از کارت/صفحه): حالا `start-0` برای حالت‌های نام‌دار و `end-0` برای آیکن هدر موبایل، عرض `w-72` (۲۸۸px، داخل کارت ۳۰۳px در ۳۷۵px) و توضیح‌های میان‌بر از `truncate` به `leading-5` تغییر کرد تا کامل دیده شوند؛ نام هم در صورت بلندبودن می‌شکند؛ `tsc` سبز، `oxlint` ۰ خطا/۲۲۲ فایل و `build` سبز (1.99s)؛ اندازه‌گیری دوباره در ۳۲۰/۳۷۵/۳۹۰px: `scrollWidth == clientWidth` (بدون سرریز) | 

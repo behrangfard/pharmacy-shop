@@ -1,6 +1,6 @@
 import { render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 
 import ProductCard from "./ProductCard";
 import { DEFAULT_PRODUCT_CARD_SETTINGS } from "../services/storeSettings";
@@ -20,6 +20,9 @@ vi.mock("../context/WishlistContext", () => ({
   useWishlist: () => ({ isWishlisted: () => false, toggle: vi.fn() }),
 }));
 
+/** وضعیت مالیات در تست‌ها؛ فقط تست «ارزش افزوده» آن را روشن می‌کند. */
+const storeVat = vi.hoisted(() => ({ enabled: false, percent: 0 }));
+
 vi.mock("../hooks/useStoreSettings", async () => {
   // تنظیمات پیش‌فرض کارت محصول: همهٔ بلوک‌ها روشن‌اند (رفتار فعلی سایت).
   const { DEFAULT_PRODUCT_CARD_SETTINGS } = await import(
@@ -28,11 +31,16 @@ vi.mock("../hooks/useStoreSettings", async () => {
 
   return {
     useStoreSettings: () => ({
-      vat_enabled: false,
-      vat_percent: 0,
+      vat_enabled: storeVat.enabled,
+      vat_percent: storeVat.percent,
       product_card: DEFAULT_PRODUCT_CARD_SETTINGS,
     }),
   };
+});
+
+afterEach(() => {
+  storeVat.enabled = false;
+  storeVat.percent = 0;
 });
 
 vi.mock("./QuickViewModal", () => ({
@@ -201,6 +209,45 @@ describe("ProductCard settings override", () => {
     expect(
       screen.getByRole("heading", { name: product.name }),
     ).toBeInTheDocument();
+  });
+
+  it("hides the savings and VAT lines when their switches are off", () => {
+    storeVat.enabled = true;
+    storeVat.percent = 10;
+
+    render(
+      <MemoryRouter>
+        <ProductCard
+          product={product}
+          settingsOverride={{
+            ...DEFAULT_PRODUCT_CARD_SETTINGS,
+            grid: {
+              ...DEFAULT_PRODUCT_CARD_SETTINGS.grid,
+              savings: false,
+              vat: false,
+            },
+          }}
+        />
+      </MemoryRouter>,
+    );
+
+    // قیمت و تخفیف سر جایشان‌اند؛ فقط این دو خط مستقل حذف شده‌اند.
+    expect(screen.queryByText(/صرفه‌جویی/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/ارزش افزوده/)).not.toBeInTheDocument();
+  });
+
+  it("shows the savings and VAT lines when their switches are on", () => {
+    storeVat.enabled = true;
+    storeVat.percent = 10;
+
+    render(
+      <MemoryRouter>
+        <ProductCard product={product} />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByText(/صرفه‌جویی/)).toBeInTheDocument();
+    expect(screen.getByText(/ارزش افزوده/)).toBeInTheDocument();
   });
 });
 

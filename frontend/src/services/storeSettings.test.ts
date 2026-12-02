@@ -40,6 +40,17 @@ describe("normalizeProductCardSettings", () => {
     ).toEqual(DEFAULT_PRODUCT_CARD_SETTINGS);
   });
 
+  it("keeps the rail VAT line off, matching today's storefront", () => {
+    const result = normalizeProductCardSettings(null);
+
+    // قیمت، صرفه‌جویی و ارزش افزوده برای هر کارت مستقل‌اند.
+    expect(result.grid.vat).toBe(true);
+    expect(result.rail.vat).toBe(false);
+    expect(result.rail.savings).toBe(true);
+    // گروه «صفحهٔ محصول» با پیش‌فرض روشن اضافه شده است.
+    expect(result.detail).toEqual({ price: true, savings: true, vat: true });
+  });
+
   it("coerces numeric flags and trims the cta label", () => {
     const result = normalizeProductCardSettings({
       grid: { price: 1, wishlist: 0, cta_label: "  بخر  " },

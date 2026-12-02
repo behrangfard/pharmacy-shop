@@ -2,7 +2,12 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { Upload } from "lucide-react";
 import AdminProductImportDialog from "../components/AdminProductImportDialog";
+import { useAuth } from "../context/AuthContext";
 import { adminApi } from "../services/api";
+import {
+  ADMIN_PERMISSIONS,
+  hasAdminPermission,
+} from "../utils/adminPermissions";
 import { calculateProductPrice } from "../utils/price";
 import { getStorageUrl } from "../utils/images";
 import { confirmAction } from "../utils/confirmAction";
@@ -127,6 +132,12 @@ const tableCellStyle = {
 function AdminProducts() {
   const navigate = useNavigate();
   const location = useLocation();
+  /** میان‌بر «کارت محصول» فقط برای کسی که مجوز تنظیمات دارد (API همان را می‌خواهد). */
+  const { user } = useAuth();
+  const canManageCardSettings = hasAdminPermission(
+    user,
+    ADMIN_PERMISSIONS.settings,
+  );
 
   const [products, setProducts] = useState<Product[]>([]);
   const [pagination, setPagination] = useState<Pagination>({
@@ -633,6 +644,21 @@ function AdminProducts() {
             <Upload size={15} aria-hidden="true" />
             ورود از اکسل
           </button>
+
+          {canManageCardSettings && (
+            <Link
+              to="/admin/product-cards"
+              className="products-button"
+              style={{
+                ...buttonStyle,
+                background: colors.cream,
+                color: colors.ink,
+              }}
+            >
+              <span aria-hidden="true">▤</span>
+              کارت محصول
+            </Link>
+          )}
 
           <Link
             to="/admin/products/create"

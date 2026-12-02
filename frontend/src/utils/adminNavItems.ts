@@ -69,6 +69,14 @@ export const ADMIN_NAV_ITEMS: AdminNavItem[] = [
     keywords: "کالا موجودی قیمت افزودن محصول",
   },
   {
+    to: "/admin/product-cards",
+    permission: ADMIN_PERMISSIONS.settings,
+    label: "کارت محصول",
+    icon: LayoutTemplate,
+    keywords:
+      "کارت محصول چیدمان قیمت صرفه جویی ارزش افزوده تخفیف پیش نمایش صفحه محصول",
+  },
+  {
     to: "/admin/inventory",
     permission: ADMIN_PERMISSIONS.inventory,
     label: "موجودی و انبار",

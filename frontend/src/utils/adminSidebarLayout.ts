@@ -78,6 +78,7 @@ export const ADMIN_SIDEBAR_DEFAULT_GROUPS: Record<
   general: ["/admin"],
   store: [
     "/admin/products",
+    "/admin/product-cards",
     "/admin/inventory",
     "/admin/categories",
     "/admin/brands",
