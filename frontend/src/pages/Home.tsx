@@ -443,6 +443,11 @@ interface CategoryCardProps {
    * نبودن آن یعنی همان کارت سادهٔ قبلی بدون عکس.
    */
   backgroundImage?: string;
+  /**
+   * کلاس‌های چیدمان اختصاصی همان کارت (مثلاً `lg:col-span-2 lg:row-span-2`
+   * برای کارت بزرگ چیدمان بنتو در دسکتاپ).
+   */
+  className?: string;
 }
 
 /**
@@ -460,6 +465,7 @@ function CategoryCard({
   iconClassName,
   hoverClassName = "",
   backgroundImage,
+  className = "",
 }: CategoryCardProps) {
   const hasImage = Boolean(backgroundImage);
 
@@ -467,13 +473,15 @@ function CategoryCard({
     <Link
       to={to}
       className={`
-        group relative flex aspect-[3/4] min-w-0 flex-col items-start
-        justify-between gap-3 overflow-hidden rounded-2xl border border-line
-        bg-surface p-4 text-right transition-all duration-200 hover:shadow-lg
+        group relative flex min-w-0 flex-col items-start justify-between
+        gap-4 overflow-hidden rounded-2xl border border-line bg-surface p-5
+        text-right transition-all duration-200 hover:shadow-lg
         active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2
         focus-visible:ring-brand-400 focus-visible:ring-offset-2
-        sm:gap-4 sm:p-5
+        ${hasImage ? "min-h-[176px]" : ""}
+        lg:aspect-square lg:min-h-0
         ${hoverClassName}
+        ${className}
       `}
     >
       {backgroundImage && (
@@ -496,14 +504,14 @@ function CategoryCard({
 
       <span
         aria-hidden="true"
-        className={`relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition sm:h-11 sm:w-11 ${iconClassName}`}
+        className={`relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition ${iconClassName}`}
       >
         {icon}
       </span>
 
       <span className="relative block w-full min-w-0">
         <span
-          className={`block line-clamp-2 break-words text-[15px] font-black leading-6 sm:text-base sm:leading-7 ${
+          className={`block line-clamp-2 break-words font-black leading-7 ${
             hasImage ? "text-white" : "text-ink"
           }`}
         >
@@ -511,7 +519,7 @@ function CategoryCard({
         </span>
 
         <span
-          className={`mt-1.5 block line-clamp-2 break-words text-xs font-normal leading-5 sm:mt-2 sm:text-sm sm:leading-6 ${
+          className={`mt-2 block line-clamp-2 break-words text-sm font-normal leading-6 ${
             hasImage ? "text-white/85" : "text-muted"
           }`}
         >
@@ -1286,7 +1294,7 @@ function Home() {
                 to="/products"
                 variant="ghost"
                 size="sm"
-                className="hidden shrink-0 text-brand-500 transition hover:text-brand-700 active:scale-95 lg:inline-flex"
+                className="hidden shrink-0 text-brand-500 transition hover:text-brand-700 active:scale-95 sm:inline-flex"
               >
                 همه محصولات
                 <ArrowLeft size={18} />
@@ -1294,14 +1302,33 @@ function Home() {
             </div>
           </div>
 
+          {/* در موبایل این لینک از سرصفحه بیرون می‌آید و یک ردیف تمام‌عرض
+              هم‌عرض کارت‌های دسته‌بندی می‌شود (در `sm` به بالا خودِ سرصفحه
+              دکمه را دارد). */}
+          <Link
+            to="/products"
+            className="
+              mb-4 flex w-full items-center justify-between gap-3
+              rounded-2xl border border-line bg-surface px-4 py-3
+              text-sm font-black text-brand-600 transition
+              hover:border-brand-300 hover:bg-brand-50
+              focus-visible:outline-none focus-visible:ring-2
+              focus-visible:ring-brand-400 sm:hidden
+            "
+          >
+            همه محصولات
+            <ArrowLeft size={18} aria-hidden="true" />
+          </Link>
+
           {/*
-           * کارت‌ها نسبت ثابت ۳:۴ دارند تا برش عکس در موبایل و دسکتاپ یکی
-           * باشد. تعداد ستون‌ها طوری انتخاب شده که با این نسبت ارتفاع کارت در
-           * هر اندازه معقول بماند: ۲ (موبایل) → ۳ (تبلت) → ۵ (دسکتاپ). کاشی
-           * «همهٔ محصولات» از `lg` به بالا پنهان می‌شود چون آنجا پنج کارت
-           * دقیقاً یک ردیف را پر می‌کنند.
+           * موبایل و تبلت: کارت‌های تمام‌عرض/باریک و عریض (ارتفاع از محتوا،
+           * مثل بنر) تا عکس در صفحهٔ کوچک بزرگ و خوانا باشد.
+           * دسکتاپ (`lg`): چیدمان «بنتو» — کارت اول بزرگ و مربع (دو ستون × دو
+           * ردیف) و چهار کارت دیگر مربع. `lg:aspect-square` روی کارت‌ها ردیف‌ها
+           * را هم‌اندازه می‌کند و چون کارت بزرگ دو ردیف را می‌گیرد، دقیقاً مربع
+           * می‌ماند (۴۸۰×۴۸۰ در ۱۰۲۴px و ۶۰۸×۶۰۸ در ۱۲۸۰px).
            */}
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4 lg:grid-rows-2">
             <CategoryCard
               to="/products?category=bra"
               backgroundImage={
@@ -1312,6 +1339,7 @@ function Home() {
               icon={<Heart size={21} />}
               iconClassName="bg-blush-100 text-blush-400 group-hover:bg-blush-200"
               hoverClassName="hover:border-blush-200"
+              className="lg:col-span-2 lg:row-span-2"
             />
 
             <CategoryCard
@@ -1361,39 +1389,6 @@ function Home() {
               iconClassName="bg-plum-100 text-plum-500 group-hover:bg-plum-200"
               hoverClassName="hover:border-plum-200"
             />
-
-            {/*
-             * کاشی «همهٔ محصولات»: پنج دسته با چیدمان دوستونه در موبایل یک
-             * خانهٔ خالی باقی می‌گذاشت؛ این کاشی همان خانه را پر می‌کند و
-             * مسیر «همهٔ محصولات» را هم داخل خودِ گرید می‌آورد. از `lg` پنهان
-             * است چون آنجا پنج کارت دقیقاً یک ردیف را پر می‌کنند.
-             */}
-            <Link
-              to="/products"
-              className="
-                group flex aspect-[3/4] min-w-0 flex-col items-center justify-center
-                gap-3 overflow-hidden rounded-2xl border border-dashed border-brand-200
-                bg-brand-50/70 p-4 text-center transition-all duration-200
-                hover:border-brand-400 hover:bg-brand-50 active:scale-[0.98]
-                focus-visible:outline-none focus-visible:ring-2
-                focus-visible:ring-brand-400 focus-visible:ring-offset-2 lg:hidden
-              "
-            >
-              <span
-                aria-hidden="true"
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-100 text-brand-600 transition group-hover:bg-brand-200 sm:h-11 sm:w-11"
-              >
-                <ArrowLeft size={21} />
-              </span>
-
-              <span className="block text-sm font-black text-brand-700">
-                همهٔ محصولات
-              </span>
-
-              <span className="hidden text-xs text-muted-soft sm:block">
-                همهٔ دسته‌ها یک‌جا
-              </span>
-            </Link>
           </div>
         </div>
       </section>

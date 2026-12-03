@@ -89,7 +89,7 @@ npm run build        # بیلد واقعی + بررسی حجم چانک
 |---|---|---|
 | عرض محتوای صفحه‌ها | `max-w-7xl` در هدر/فوتر/صفحه‌ها | `max-w-7xl` |
 | فاصلهٔ عمودی بخش‌های صفحهٔ اصلی | `src/pages/Home.tsx` (بخش‌ها `py-12 sm:py-14`) | `py-12 sm:py-14` |
-| اندازه/نسبت کارت‌های «دسته‌بندی محصولات» | `src/pages/Home.tsx` — گرید `grid-cols-2 sm:grid-cols-3 lg:grid-cols-5` و کارت `aspect-[3/4]` | `aspect-[3/4]` (نسبت ثابت، عکس در موبایل و دسکتاپ یکسان برش می‌خورد) |
+| اندازه/چیدمان کارت‌های «دسته‌بندی محصولات» | `src/pages/Home.tsx` — موبایل: تک‌ستونه تمام‌عرض (`grid-cols-1` + `min-h-[176px]`)؛ دسکتاپ: بنتو با `lg:grid-cols-4 lg:grid-rows-2` و کارت بزرگ `lg:col-span-2 lg:row-span-2` | `lg:aspect-square` |
 | فاصلهٔ بالای فوتر | `src/components/Footer.tsx:239` (`mt-10 sm:mt-16`) | `mt-10` |
 | فاصلهٔ افقی موبایل | `px-3`/`px-4` در همان صفحه | `px-4 sm:px-6` |
 
