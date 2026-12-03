@@ -1936,7 +1936,7 @@ function ProductDetail() {
                       loading={addingToCart}
                       disabled={addingToCart}
                       variant={addedToCart ? "success" : "primary"}
-                      size="md"
+                      size="sm"
                       fullWidth
                       className="h-12"
                       icon={
@@ -1949,9 +1949,16 @@ function ProductDetail() {
                         </span>
                       }
                     >
-                      {addedToCart
-                        ? "به سبد خرید اضافه شد"
-                        : "افزودن به سبد خرید"}
+                      {/*
+                       * برچسب در یک `whitespace-nowrap` می‌نشیند تا در موبایل
+                       * به خط دوم نشکند؛ وسط‌چینی افقی/عمودی از `items-center`
+                       * و `justify-center` خودِ `Button` می‌آید.
+                       */}
+                      <span className="whitespace-nowrap break-keep">
+                        {addedToCart
+                          ? "به سبد خرید اضافه شد"
+                          : "افزودن به سبد خرید"}
+                      </span>
                     </Button>
                   </div>
                 </div>
