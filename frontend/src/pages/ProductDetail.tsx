@@ -5,6 +5,8 @@ import { trackViewItem } from "../utils/analytics";
 import {
   ArrowRight,
   ShoppingCart,
+  Minus,
+  Plus,
   CheckCircle2,
   Package,
   ChevronLeft,
@@ -600,7 +602,9 @@ function ProductDetail() {
 
         if (cancelled) return;
 
-        setRelatedProducts(withoutCurrent(list).slice(0, RELATED_PRODUCTS_LIMIT));
+        setRelatedProducts(
+          withoutCurrent(list).slice(0, RELATED_PRODUCTS_LIMIT),
+        );
       } catch (error) {
         if (cancelled) return;
 
@@ -709,11 +713,11 @@ function ProductDetail() {
    */
   const selectedColorStock =
     selectedVariant && selectedColor
-      ? product?.variant_colors?.find(
+      ? (product?.variant_colors?.find(
           (row) =>
             row.variant_id === selectedVariant.id &&
             row.color_id === selectedColor.id,
-        )?.stock ?? null
+        )?.stock ?? null)
       : null;
 
   const combinationSoldOut = selectedColorStock === 0;
@@ -938,9 +942,10 @@ function ProductDetail() {
         is_taxable: Boolean(product.is_taxable),
         // رنگ محصول ساده یا رنگ قطعات پک، همراه با قلم سبد خرید ذخیره می‌شود.
         color_name: hasPack ? null : selectedColorName || null,
-        pack_colors: hasPack && selectedPackColorList.length > 0
-          ? selectedPackColorList
-          : null,
+        pack_colors:
+          hasPack && selectedPackColorList.length > 0
+            ? selectedPackColorList
+            : null,
         ...(selectedVariant
           ? {
               variant_id: selectedVariant.id,
@@ -1192,7 +1197,11 @@ function ProductDetail() {
             خانه
           </Link>
 
-          <ChevronLeft size={14} className="text-line-strong" aria-hidden="true" />
+          <ChevronLeft
+            size={14}
+            className="text-line-strong"
+            aria-hidden="true"
+          />
 
           <Link to="/products" className="transition hover:text-brand-600">
             فروشگاه
@@ -1215,7 +1224,11 @@ function ProductDetail() {
             </>
           )}
 
-          <ChevronLeft size={14} className="text-line-strong" aria-hidden="true" />
+          <ChevronLeft
+            size={14}
+            className="text-line-strong"
+            aria-hidden="true"
+          />
 
           <span className="line-clamp-1 font-bold text-ink-soft">
             {product.name}
@@ -1412,138 +1425,139 @@ function ProductDetail() {
 
           {/* اطلاعات خرید */}
           <div className="flex min-w-0 flex-col gap-3.5">
-              {/* برند، دسته‌بندی و موجودی */}
-              <div className="flex flex-wrap items-center gap-1.5">
-                {product.brand && (
-                  <span className="rounded-lg bg-line px-2.5 py-1 text-[11.5px] font-bold text-muted">
-                    {product.brand.name}
-                  </span>
-                )}
-
-                {product.category && (
-                  <Link
-                    to={`/products?category=${product.category.slug}`}
-                    className="rounded-lg bg-brand-50 px-2.5 py-1 text-[11.5px] font-bold text-brand-600 transition hover:bg-brand-100"
-                  >
-                    {product.category.name}
-                  </Link>
-                )}
-
-                <span
-                  className={`rounded-lg px-2.5 py-1 text-[11.5px] font-bold ${
-                    currentStock > 0
-                      ? "bg-brand-50 text-stock-700"
-                      : "bg-blush-50 text-discount"
-                  }`}
-                >
-                  {currentStock > 0
-                    ? `${currentStock.toLocaleString("fa-IR")} عدد موجود`
-                    : "ناموجود"}
+            {/* برند، دسته‌بندی و موجودی */}
+            <div className="flex flex-wrap items-center gap-1.5">
+              {product.brand && (
+                <span className="rounded-lg bg-line px-2.5 py-1 text-[11.5px] font-bold text-muted">
+                  {product.brand.name}
                 </span>
-              </div>
-
-              <div>
-                <h1 className="text-lg font-black leading-7 text-ink sm:text-xl lg:text-2xl lg:leading-9">
-                  {product.name}
-                </h1>
-
-                {product.short_description && (
-                  <p className="mt-1.5 line-clamp-2 text-xs leading-6 text-muted">
-                    {product.short_description}
-                  </p>
-                )}
-              </div>
-
-              {/* امتیاز، کد کالا و وزن در یک ردیف فشرده */}
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11.5px] text-muted-soft">
-                <span className="inline-flex items-center gap-1.5">
-                  {renderStars(Math.round(averageRating), 14)}
-
-                  <b className="font-bold text-ink-soft">
-                    {averageRating > 0
-                      ? averageRating.toLocaleString("fa-IR", {
-                          maximumFractionDigits: 1,
-                        })
-                      : "بدون امتیاز"}
-                  </b>
-
-                  <a
-                    href="#product-reviews"
-                    className="font-bold text-brand-600 transition hover:text-brand-700"
-                  >
-                    ({reviewsCount.toLocaleString("fa-IR")} نظر)
-                  </a>
-                </span>
-
-                <span>
-                  کد کالا:{" "}
-                  <b className="font-bold text-ink-soft">
-                    {selectedVariant?.sku || product.sku}
-                  </b>
-                </span>
-
-                {product.weight && (
-                  <span>
-                    وزن: <b className="font-bold text-ink-soft">{product.weight}</b>
-                  </span>
-                )}
-              </div>
-
-              {/* ویژگی‌های محصول؛ خلاصهٔ مشخصات در دو ستون */}
-              {highlightSpecs.length > 0 && (
-                <div className="rounded-2xl border border-line bg-cream px-3.5 py-3">
-                  <div className="mb-2 flex items-center gap-1.5 text-[11.5px] font-bold text-ink">
-                    <Sparkles
-                      size={14}
-                      className="text-brand-600"
-                      aria-hidden="true"
-                    />
-                    ویژگی‌های محصول
-                  </div>
-
-                  <ul className="grid grid-cols-1 gap-x-4 gap-y-1.5 sm:grid-cols-2">
-                    {highlightSpecs.map((spec) => (
-                      <li
-                        key={spec.label}
-                        className="flex min-w-0 items-center gap-1.5 text-[11.5px]"
-                      >
-                        <CheckCircle2
-                          size={13}
-                          className="shrink-0 text-brand-500"
-                          aria-hidden="true"
-                        />
-
-                        <span className="shrink-0 text-muted-soft">
-                          {spec.label}:
-                        </span>
-
-                        <span
-                          className="truncate font-bold text-ink-soft"
-                          title={spec.value}
-                        >
-                          {spec.value}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
               )}
 
-              {/* انتخاب تنوع (سایز/مدل) */}
-              {hasVariants && (
-                <div>
-                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-1.5">
-                      <Layers size={15} className="text-brand-600" />
-                      <h2 className="text-[11.5px] font-bold text-ink">
-                        انتخاب تنوع محصول
-                      </h2>
-                    </div>
+              {product.category && (
+                <Link
+                  to={`/products?category=${product.category.slug}`}
+                  className="rounded-lg bg-brand-50 px-2.5 py-1 text-[11.5px] font-bold text-brand-600 transition hover:bg-brand-100"
+                >
+                  {product.category.name}
+                </Link>
+              )}
 
-                    <button
-                      type="button"
-                      onClick={() => setSizeGuideOpen(true)}
-                      className="
+              <span
+                className={`rounded-lg px-2.5 py-1 text-[11.5px] font-bold ${
+                  currentStock > 0
+                    ? "bg-brand-50 text-stock-700"
+                    : "bg-blush-50 text-discount"
+                }`}
+              >
+                {currentStock > 0
+                  ? `${currentStock.toLocaleString("fa-IR")} عدد موجود`
+                  : "ناموجود"}
+              </span>
+            </div>
+
+            <div>
+              <h1 className="text-lg font-black leading-7 text-ink sm:text-xl lg:text-2xl lg:leading-9">
+                {product.name}
+              </h1>
+
+              {product.short_description && (
+                <p className="mt-1.5 line-clamp-2 text-xs leading-6 text-muted">
+                  {product.short_description}
+                </p>
+              )}
+            </div>
+
+            {/* امتیاز، کد کالا و وزن در یک ردیف فشرده */}
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-[11.5px] text-muted-soft">
+              <span className="inline-flex items-center gap-1.5">
+                {renderStars(Math.round(averageRating), 14)}
+
+                <b className="font-bold text-ink-soft">
+                  {averageRating > 0
+                    ? averageRating.toLocaleString("fa-IR", {
+                        maximumFractionDigits: 1,
+                      })
+                    : "بدون امتیاز"}
+                </b>
+
+                <a
+                  href="#product-reviews"
+                  className="font-bold text-brand-600 transition hover:text-brand-700"
+                >
+                  ({reviewsCount.toLocaleString("fa-IR")} نظر)
+                </a>
+              </span>
+
+              <span>
+                کد کالا:{" "}
+                <b className="font-bold text-ink-soft">
+                  {selectedVariant?.sku || product.sku}
+                </b>
+              </span>
+
+              {product.weight && (
+                <span>
+                  وزن:{" "}
+                  <b className="font-bold text-ink-soft">{product.weight}</b>
+                </span>
+              )}
+            </div>
+
+            {/* ویژگی‌های محصول؛ خلاصهٔ مشخصات در دو ستون */}
+            {highlightSpecs.length > 0 && (
+              <div className="rounded-2xl border border-line bg-cream px-3.5 py-3">
+                <div className="mb-2 flex items-center gap-1.5 text-[11.5px] font-bold text-ink">
+                  <Sparkles
+                    size={14}
+                    className="text-brand-600"
+                    aria-hidden="true"
+                  />
+                  ویژگی‌های محصول
+                </div>
+
+                <ul className="grid grid-cols-1 gap-x-4 gap-y-1.5 sm:grid-cols-2">
+                  {highlightSpecs.map((spec) => (
+                    <li
+                      key={spec.label}
+                      className="flex min-w-0 items-center gap-1.5 text-[11.5px]"
+                    >
+                      <CheckCircle2
+                        size={13}
+                        className="shrink-0 text-brand-500"
+                        aria-hidden="true"
+                      />
+
+                      <span className="shrink-0 text-muted-soft">
+                        {spec.label}:
+                      </span>
+
+                      <span
+                        className="truncate font-bold text-ink-soft"
+                        title={spec.value}
+                      >
+                        {spec.value}
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+
+            {/* انتخاب تنوع (سایز/مدل) */}
+            {hasVariants && (
+              <div>
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5">
+                    <Layers size={15} className="text-brand-600" />
+                    <h2 className="text-[11.5px] font-bold text-ink">
+                      انتخاب تنوع محصول
+                    </h2>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setSizeGuideOpen(true)}
+                    className="
                         inline-flex items-center gap-1.5 rounded-xl
                         border border-brand-250 bg-brand-50 px-3 py-2
                         text-xs font-bold text-brand-600 transition-colors
@@ -1551,27 +1565,27 @@ function ProductDetail() {
                         focus-visible:outline-none focus-visible:ring-2
                         focus-visible:ring-brand-400
                       "
-                    >
-                      <Ruler size={15} aria-hidden="true" />
-                      {productSizeGuide
-                        ? "راهنمای سایز این محصول"
-                        : "راهنمای انتخاب سایز"}
-                    </button>
-                  </div>
+                  >
+                    <Ruler size={15} aria-hidden="true" />
+                    {productSizeGuide
+                      ? "راهنمای سایز این محصول"
+                      : "راهنمای انتخاب سایز"}
+                  </button>
+                </div>
 
-                  <div className="flex flex-wrap gap-2">
-                    {activeVariants.map((variant) => {
-                      const isSelected = selectedVariantId === variant.id;
-                      const isAvailable = Number(variant.stock) > 0;
+                <div className="flex flex-wrap gap-2">
+                  {activeVariants.map((variant) => {
+                    const isSelected = selectedVariantId === variant.id;
+                    const isAvailable = Number(variant.stock) > 0;
 
-                      return (
-                        <button
-                          key={variant.id}
-                          type="button"
-                          disabled={!isAvailable}
-                          onClick={() => handleSelectVariant(variant)}
-                          aria-pressed={isSelected}
-                          className={`
+                    return (
+                      <button
+                        key={variant.id}
+                        type="button"
+                        disabled={!isAvailable}
+                        onClick={() => handleSelectVariant(variant)}
+                        aria-pressed={isSelected}
+                        className={`
                             rounded-lg border px-3 py-2 text-xs font-bold
                             transition
                             ${
@@ -1585,96 +1599,95 @@ function ProductDetail() {
                                 : ""
                             }
                           `}
-                        >
-                          {variant.name}
-                          {!isAvailable && (
-                            <span className="mr-1 text-xs">(ناموجود)</span>
-                          )}
-                        </button>
-                      );
-                    })}
+                      >
+                        {variant.name}
+                        {!isAvailable && (
+                          <span className="mr-1 text-xs">(ناموجود)</span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {availableVariants.length === 0 ? (
+                  <p className="mt-2 text-[11.5px] text-discount">
+                    تمام تنوع‌های این محصول در حال حاضر ناموجود هستند.
+                  </p>
+                ) : !selectedVariant ? (
+                  <p className="mt-2 text-[11.5px] text-discount">
+                    لطفاً یکی از تنوع‌های موجود را انتخاب کن.
+                  </p>
+                ) : null}
+
+                {/* خلاصهٔ اندازه‌های سایز انتخاب‌شده از راهنمای سایز خود محصول */}
+                {productSizeGuide && selectedVariant && (
+                  <div className="mt-3 rounded-2xl border border-brand-100 bg-brand-50 px-4 py-3">
+                    <p className="text-[11.5px] font-bold text-brand-700">
+                      اندازه‌های سایز «{selectedVariant.name}» در این محصول
+                    </p>
+
+                    {matchedSizeRow && productSizeGuide.columns.length > 1 ? (
+                      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1.5 text-[11px] text-muted">
+                        {productSizeGuide.columns
+                          .slice(1)
+                          .map((column, index) => (
+                            <span key={`${column}-${index}`}>
+                              {column}:{" "}
+                              <b className="text-ink">
+                                {matchedSizeRow[index + 1] || "—"}
+                              </b>
+                            </span>
+                          ))}
+                      </div>
+                    ) : (
+                      <p className="mt-1.5 text-[11px] leading-6 text-muted-soft">
+                        برای دیدن اندازه‌های دقیق، جدول راهنمای سایز این محصول
+                        را باز کنید.
+                      </p>
+                    )}
+
+                    <button
+                      type="button"
+                      onClick={() => setSizeGuideOpen(true)}
+                      className="mt-2 text-[11px] font-bold text-brand-600 underline underline-offset-4 hover:text-brand-700"
+                    >
+                      مشاهدهٔ راهنمای کامل این مدل
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* پالت رنگ محصول */}
+            {hasColors && !hasPack && (
+              <div>
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-1.5">
+                    <Palette size={15} className="text-brand-600" />
+                    <h2 className="text-[11.5px] font-bold text-ink">
+                      انتخاب رنگ
+                    </h2>
                   </div>
 
-                  {availableVariants.length === 0 ? (
-                    <p className="mt-2 text-[11.5px] text-discount">
-                      تمام تنوع‌های این محصول در حال حاضر ناموجود هستند.
-                    </p>
-                  ) : !selectedVariant ? (
-                    <p className="mt-2 text-[11.5px] text-discount">
-                      لطفاً یکی از تنوع‌های موجود را انتخاب کن.
-                    </p>
-                  ) : null}
-
-                  {/* خلاصهٔ اندازه‌های سایز انتخاب‌شده از راهنمای سایز خود محصول */}
-                  {productSizeGuide && selectedVariant && (
-                    <div className="mt-3 rounded-2xl border border-brand-100 bg-brand-50 px-4 py-3">
-                      <p className="text-[11.5px] font-bold text-brand-700">
-                        اندازه‌های سایز «{selectedVariant.name}» در این محصول
-                      </p>
-
-                      {matchedSizeRow &&
-                      productSizeGuide.columns.length > 1 ? (
-                        <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1.5 text-[11px] text-muted">
-                          {productSizeGuide.columns
-                            .slice(1)
-                            .map((column, index) => (
-                              <span key={`${column}-${index}`}>
-                                {column}:{" "}
-                                <b className="text-ink">
-                                  {matchedSizeRow[index + 1] || "—"}
-                                </b>
-                              </span>
-                            ))}
-                        </div>
-                      ) : (
-                        <p className="mt-1.5 text-[11px] leading-6 text-muted-soft">
-                          برای دیدن اندازه‌های دقیق، جدول راهنمای سایز این
-                          محصول را باز کنید.
-                        </p>
-                      )}
-
-                      <button
-                        type="button"
-                        onClick={() => setSizeGuideOpen(true)}
-                        className="mt-2 text-[11px] font-bold text-brand-600 underline underline-offset-4 hover:text-brand-700"
-                      >
-                        مشاهدهٔ راهنمای کامل این مدل
-                      </button>
-                    </div>
+                  {selectedColorName && (
+                    <span className="rounded-lg bg-brand-50 px-2 py-1 text-[11px] font-bold text-brand-700">
+                      رنگ انتخاب‌شده: {selectedColorName}
+                    </span>
                   )}
                 </div>
-              )}
 
-              {/* پالت رنگ محصول */}
-              {hasColors && !hasPack && (
-                <div>
-                  <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-1.5">
-                      <Palette size={15} className="text-brand-600" />
-                      <h2 className="text-[11.5px] font-bold text-ink">
-                        انتخاب رنگ
-                      </h2>
-                    </div>
+                <div className="flex flex-wrap gap-2">
+                  {activeColors.map((color) => {
+                    const isSelected = selectedColorName === color.name;
 
-                    {selectedColorName && (
-                      <span className="rounded-lg bg-brand-50 px-2 py-1 text-[11px] font-bold text-brand-700">
-                        رنگ انتخاب‌شده: {selectedColorName}
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="flex flex-wrap gap-2">
-                    {activeColors.map((color) => {
-                      const isSelected = selectedColorName === color.name;
-
-                      return (
-                        <button
-                          key={color.id}
-                          type="button"
-                          onClick={() => handleSelectColor(color)}
-                          aria-pressed={isSelected}
-                          title={color.name}
-                          className={`
+                    return (
+                      <button
+                        key={color.id}
+                        type="button"
+                        onClick={() => handleSelectColor(color)}
+                        aria-pressed={isSelected}
+                        title={color.name}
+                        className={`
                             flex items-center gap-1.5 rounded-lg border
                             px-2.5 py-1.5 text-xs font-bold transition
                             ${
@@ -1683,95 +1696,94 @@ function ProductDetail() {
                                 : "border-line bg-surface text-ink-soft hover:border-brand-400"
                             }
                           `}
-                        >
-                          <span
-                            aria-hidden="true"
-                            className="h-4 w-4 rounded-full border border-black/10 shadow-inner"
-                            style={{ backgroundColor: colorSwatchValue(color) }}
-                          />
-                          {color.name}
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  {!selectedColorName && (
-                    <p className="mt-2 text-[11.5px] text-discount">
-                      برای ادامه، رنگ موردنظرت را انتخاب کن.
-                    </p>
-                  )}
+                      >
+                        <span
+                          aria-hidden="true"
+                          className="h-4 w-4 rounded-full border border-black/10 shadow-inner"
+                          style={{ backgroundColor: colorSwatchValue(color) }}
+                        />
+                        {color.name}
+                      </button>
+                    );
+                  })}
                 </div>
-              )}
 
-              {/* رنگ اجزای پک چندعددی */}
-              {hasPack && (
-                <div>
-                  <div className="mb-2 flex items-center gap-1.5">
-                    <Layers size={15} className="text-brand-600" />
-                    <h2 className="text-[11.5px] font-bold text-ink">
-                      انتخاب رنگ اجزای پک
-                    </h2>
-                  </div>
-
-                  <p className="mb-2 text-[11px] leading-6 text-muted-soft">
-                    این محصول یک پک چندعددی است؛ رنگ هر قطعه را جداگانه انتخاب
-                    کن.
+                {!selectedColorName && (
+                  <p className="mt-2 text-[11.5px] text-discount">
+                    برای ادامه، رنگ موردنظرت را انتخاب کن.
                   </p>
+                )}
+              </div>
+            )}
 
-                  <div className="space-y-2">
-                    {packItems.map((item) => {
-                      const allowed = (item.colors ?? []).filter(Boolean);
-                      const chosen = selectedPackColors[item.id] ?? "";
+            {/* رنگ اجزای پک چندعددی */}
+            {hasPack && (
+              <div>
+                <div className="mb-2 flex items-center gap-1.5">
+                  <Layers size={15} className="text-brand-600" />
+                  <h2 className="text-[11.5px] font-bold text-ink">
+                    انتخاب رنگ اجزای پک
+                  </h2>
+                </div>
 
-                      return (
-                        <div
-                          key={item.id}
-                          className="rounded-xl border border-line bg-surface p-3"
-                        >
-                          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-                            <div className="text-xs font-bold text-ink">
-                              {item.name}
-                              {item.quantity > 1 && (
-                                <span className="mr-1 text-[11px] font-medium text-muted">
-                                  × {item.quantity.toLocaleString("fa-IR")}
-                                </span>
-                              )}
-                            </div>
+                <p className="mb-2 text-[11px] leading-6 text-muted-soft">
+                  این محصول یک پک چندعددی است؛ رنگ هر قطعه را جداگانه انتخاب کن.
+                </p>
 
-                            {chosen ? (
-                              <span className="text-[11px] font-bold text-brand-700">
-                                رنگ: {chosen}
-                              </span>
-                            ) : allowed.length > 0 ? (
-                              <span className="text-[11px] font-bold text-discount">
-                                انتخاب نشده
-                              </span>
-                            ) : (
-                              <span className="text-[11px] text-muted-soft">
-                                بدون انتخاب رنگ
+                <div className="space-y-2">
+                  {packItems.map((item) => {
+                    const allowed = (item.colors ?? []).filter(Boolean);
+                    const chosen = selectedPackColors[item.id] ?? "";
+
+                    return (
+                      <div
+                        key={item.id}
+                        className="rounded-xl border border-line bg-surface p-3"
+                      >
+                        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                          <div className="text-xs font-bold text-ink">
+                            {item.name}
+                            {item.quantity > 1 && (
+                              <span className="mr-1 text-[11px] font-medium text-muted">
+                                × {item.quantity.toLocaleString("fa-IR")}
                               </span>
                             )}
                           </div>
 
-                          {allowed.length > 0 && (
-                            <div className="flex flex-wrap gap-2">
-                              {allowed.map((colorName) => {
-                                const color =
-                                  activeColors.find(
-                                    (entry) => entry.name === colorName,
-                                  ) ?? null;
+                          {chosen ? (
+                            <span className="text-[11px] font-bold text-brand-700">
+                              رنگ: {chosen}
+                            </span>
+                          ) : allowed.length > 0 ? (
+                            <span className="text-[11px] font-bold text-discount">
+                              انتخاب نشده
+                            </span>
+                          ) : (
+                            <span className="text-[11px] text-muted-soft">
+                              بدون انتخاب رنگ
+                            </span>
+                          )}
+                        </div>
 
-                                const isSelected = chosen === colorName;
+                        {allowed.length > 0 && (
+                          <div className="flex flex-wrap gap-2">
+                            {allowed.map((colorName) => {
+                              const color =
+                                activeColors.find(
+                                  (entry) => entry.name === colorName,
+                                ) ?? null;
 
-                                return (
-                                  <button
-                                    key={`${item.id}-${colorName}`}
-                                    type="button"
-                                    onClick={() =>
-                                      handleSelectPackColor(item.id, colorName)
-                                    }
-                                    aria-pressed={isSelected}
-                                    className={`
+                              const isSelected = chosen === colorName;
+
+                              return (
+                                <button
+                                  key={`${item.id}-${colorName}`}
+                                  type="button"
+                                  onClick={() =>
+                                    handleSelectPackColor(item.id, colorName)
+                                  }
+                                  aria-pressed={isSelected}
+                                  className={`
                                       flex items-center gap-1.5 rounded-lg border
                                       px-2.5 py-1.5 text-xs font-bold transition
                                       ${
@@ -1780,116 +1792,129 @@ function ProductDetail() {
                                           : "border-line bg-surface text-ink-soft hover:border-brand-400"
                                       }
                                     `}
-                                  >
-                                    <span
-                                      aria-hidden="true"
-                                      className="h-4 w-4 rounded-full border border-black/10"
-                                      style={{
-                                        backgroundColor: color
-                                          ? colorSwatchValue(color)
-                                          : "#e5e7eb",
-                                      }}
-                                    />
-                                    {colorName}
-                                  </button>
-                                );
-                              })}
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
+                                >
+                                  <span
+                                    aria-hidden="true"
+                                    className="h-4 w-4 rounded-full border border-black/10"
+                                    style={{
+                                      backgroundColor: color
+                                        ? colorSwatchValue(color)
+                                        : "#e5e7eb",
+                                    }}
+                                  />
+                                  {colorName}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
                 </div>
+              </div>
+            )}
+
+            {/* جعبهٔ قیمت و خرید؛ همهٔ اقدام‌های خرید در یک بلوک هم‌تراز */}
+            <div className="mt-auto rounded-2xl border border-line bg-cream px-3.5 py-3">
+              <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted">
+                <span className="inline-flex items-center gap-1.5">
+                  <ShieldCheck
+                    size={13}
+                    className="text-stock"
+                    aria-hidden="true"
+                  />
+                  گارانتی اصالت و سلامت فیزیکی کالا
+                </span>
+
+                {currentStock > 0 && (
+                  <span className="font-bold text-stock-700">
+                    {currentStock.toLocaleString("fa-IR")} عدد باقی مانده
+                  </span>
+                )}
+              </div>
+
+              {/* کالای بدون مرجوعی (بهداشتی) صریح به خریدار اعلام می‌شود. */}
+              {!isReturnable && (
+                <p className="mt-1.5 flex items-start gap-1.5 text-[11px] font-bold leading-5 text-discount">
+                  <RotateCcw
+                    size={13}
+                    className="mt-0.5 shrink-0"
+                    aria-hidden="true"
+                  />
+                  این کالا بهداشتی است و امکان مرجوعی ندارد.
+                </p>
               )}
 
-              {/* جعبهٔ قیمت و خرید؛ همهٔ اقدام‌های خرید در یک بلوک هم‌تراز */}
-              <div className="mt-auto rounded-2xl border border-line bg-cream px-3.5 py-3">
-                <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted">
-                  <span className="inline-flex items-center gap-1.5">
-                    <ShieldCheck
-                      size={13}
-                      className="text-stock"
-                      aria-hidden="true"
-                    />
-                    گارانتی اصالت و سلامت فیزیکی کالا
-                  </span>
+              {/*
+               * ردیف قیمت صفحهٔ محصول؛ هر بخش آن (قیمت، صرفه‌جویی، ارزش
+               * افزوده) با تنظیم «صفحهٔ محصول» در پنل خاموش/روشن می‌شود.
+               * همان کامپوننت در پیش‌نمایش پنل هم رندر می‌شود تا ظاهر این دو
+               * هرگز از هم جدا نشود.
+               */}
+              <ProductPriceSummary
+                finalPrice={finalPrice}
+                originalPrice={originalPrice}
+                discountPercent={discountPercent}
+                discountAmount={discountAmount}
+                hasDiscount={hasDiscount}
+                vatPercent={vatPercent}
+                vatAmount={vatAmount}
+                showVat={showVat}
+                settings={product_card.detail}
+              />
 
-                  {currentStock > 0 && (
-                    <span className="font-bold text-stock-700">
-                      {currentStock.toLocaleString("fa-IR")} عدد باقی مانده
-                    </span>
-                  )}
-                </div>
+              {/*
+               * موجودی ثبت‌شدهٔ رنگِ انتخابی در این سایز (ماتریس اطلاعاتی
+               * پنل)؛ فقط وقتی مدیر عددی برای این ترکیب ثبت کرده باشد
+               * نمایش داده می‌شود.
+               */}
+              {selectedColorStock !== null && (
+                <p className="mt-1 text-[11px] font-medium text-muted-soft">
+                  موجودی رنگ «{selectedColor?.name ?? selectedColorName}» در این
+                  سایز:{" "}
+                  {selectedColorStock > 0
+                    ? `${selectedColorStock.toLocaleString("fa-IR")} عدد`
+                    : "تمام شده"}
+                </p>
+              )}
 
-                {/* کالای بدون مرجوعی (بهداشتی) صریح به خریدار اعلام می‌شود. */}
-                {!isReturnable && (
-                  <p className="mt-1.5 flex items-start gap-1.5 text-[11px] font-bold leading-5 text-discount">
-                    <RotateCcw
-                      size={13}
-                      className="mt-0.5 shrink-0"
-                      aria-hidden="true"
-                    />
-                    این کالا بهداشتی است و امکان مرجوعی ندارد.
-                  </p>
-                )}
+              {combinationSoldOut && (
+                <p className="mt-1.5 rounded-lg bg-blush-50 px-2.5 py-1.5 text-[11px] font-bold text-discount">
+                  این رنگ در این سایز موجود نیست؛ رنگ یا سایز دیگری را انتخاب
+                  کنید.
+                </p>
+              )}
 
-                {/*
-                 * ردیف قیمت صفحهٔ محصول؛ هر بخش آن (قیمت، صرفه‌جویی، ارزش
-                 * افزوده) با تنظیم «صفحهٔ محصول» در پنل خاموش/روشن می‌شود.
-                 * همان کامپوننت در پیش‌نمایش پنل هم رندر می‌شود تا ظاهر این دو
-                 * هرگز از هم جدا نشود.
-                 */}
-                <ProductPriceSummary
-                  finalPrice={finalPrice}
-                  originalPrice={originalPrice}
-                  discountPercent={discountPercent}
-                  discountAmount={discountAmount}
-                  hasDiscount={hasDiscount}
-                  vatPercent={vatPercent}
-                  vatAmount={vatAmount}
-                  showVat={showVat}
-                  settings={product_card.detail}
-                />
-
-                {/*
-                 * موجودی ثبت‌شدهٔ رنگِ انتخابی در این سایز (ماتریس اطلاعاتی
-                 * پنل)؛ فقط وقتی مدیر عددی برای این ترکیب ثبت کرده باشد
-                 * نمایش داده می‌شود.
-                 */}
-                {selectedColorStock !== null && (
-                  <p className="mt-1 text-[11px] font-medium text-muted-soft">
-                    موجودی رنگ «{selectedColor?.name ?? selectedColorName}» در
-                    این سایز:{" "}
-                    {selectedColorStock > 0
-                      ? `${selectedColorStock.toLocaleString("fa-IR")} عدد`
-                      : "تمام شده"}
-                  </p>
-                )}
-
-                {combinationSoldOut && (
-                  <p className="mt-1.5 rounded-lg bg-blush-50 px-2.5 py-1.5 text-[11px] font-bold text-discount">
-                    این رنگ در این سایز موجود نیست؛ رنگ یا سایز دیگری را انتخاب
-                    کنید.
-                  </p>
-                )}
-
-              {/* تعداد و افزودن به سبد در یک ردیف هم‌تراز */}
+              {/*
+               * ردیف «تعداد + افزودن به سبد»: هر دو ستون دقیقاً ۴۸ پیکسل
+               * ارتفاع دارند (h-12) تا لبه‌های بالا/پایین یکی باشد؛ متن‌های
+               * +/− با آیکنِ برداری جایگزین شدند تا وسط‌چینِ نوری درست باشد
+               * و عدد با `tabular-nums` پرش نکند.
+               */}
               {canAddToCart && (
-                <div className="mt-3 flex items-stretch gap-2">
-                  <div className="flex items-stretch overflow-hidden rounded-xl border border-line bg-surface">
+                <div className="mt-4 flex items-stretch gap-2">
+                  <div
+                    role="group"
+                    aria-label="تعداد"
+                    className="flex h-12 shrink-0 items-stretch overflow-hidden rounded-xl border border-line bg-surface"
+                  >
                     <button
                       type="button"
                       onClick={() => setQuantity(Math.max(1, quantity - 1))}
                       disabled={quantity <= 1}
-                      className="flex h-11 w-9 items-center justify-center text-lg transition-all duration-150 hover:bg-brand-75 hover:text-brand-700 active:scale-90 disabled:opacity-40"
+                      aria-label="کاهش تعداد"
+                      className="flex w-9 shrink-0 cursor-pointer items-center justify-center text-ink-soft transition-colors duration-150 enabled:hover:bg-brand-75 enabled:hover:text-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-400 disabled:cursor-not-allowed disabled:opacity-30"
                     >
-                      −
+                      <Minus size={16} strokeWidth={3} aria-hidden="true" />
                     </button>
 
-                    <div className="flex w-10 select-none items-center justify-center text-sm font-bold">
+                    <span
+                      aria-live="polite"
+                      className="flex min-w-10 items-center justify-center border-x border-line bg-cream/60 px-1 text-sm font-black tabular-nums text-ink"
+                    >
                       {quantity.toLocaleString("fa-IR")}
-                    </div>
+                    </span>
 
                     <button
                       type="button"
@@ -1897,9 +1922,10 @@ function ProductDetail() {
                         setQuantity(Math.min(currentStock, quantity + 1))
                       }
                       disabled={quantity >= currentStock}
-                      className="flex h-11 w-9 items-center justify-center text-lg transition-all duration-150 hover:bg-brand-75 hover:text-brand-700 active:scale-90 disabled:opacity-40"
+                      aria-label="افزایش تعداد"
+                      className="flex w-9 shrink-0 cursor-pointer items-center justify-center text-ink-soft transition-colors duration-150 enabled:hover:bg-brand-75 enabled:hover:text-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-400 disabled:cursor-not-allowed disabled:opacity-30"
                     >
-                      +
+                      <Plus size={16} strokeWidth={3} aria-hidden="true" />
                     </button>
                   </div>
 
@@ -1912,12 +1938,15 @@ function ProductDetail() {
                       variant={addedToCart ? "success" : "primary"}
                       size="md"
                       fullWidth
+                      className="h-12"
                       icon={
-                        addedToCart ? (
-                          <CheckCircle2 size={18} />
-                        ) : (
-                          <ShoppingCart size={18} />
-                        )
+                        <span className="hidden min-[360px]:inline-flex">
+                          {addedToCart ? (
+                            <CheckCircle2 size={18} />
+                          ) : (
+                            <ShoppingCart size={18} />
+                          )}
+                        </span>
                       }
                     >
                       {addedToCart
@@ -1928,48 +1957,48 @@ function ProductDetail() {
                 </div>
               )}
 
-                {currentStock <= 0 && (
-                  <div className="mt-3 rounded-xl bg-blush-50 px-3 py-2.5 text-center text-xs font-bold text-discount">
-                    {hasVariants &&
-                    availableVariants.length > 0 &&
-                    !selectedVariant
-                      ? "برای مشاهده موجودی، یک تنوع انتخاب کن."
-                      : "این محصول در حال حاضر موجود نیست."}
-                  </div>
-                )}
+              {currentStock <= 0 && (
+                <div className="mt-3 rounded-xl bg-blush-50 px-3 py-2.5 text-center text-xs font-bold text-discount">
+                  {hasVariants &&
+                  availableVariants.length > 0 &&
+                  !selectedVariant
+                    ? "برای مشاهده موجودی، یک تنوع انتخاب کن."
+                    : "این محصول در حال حاضر موجود نیست."}
+                </div>
+              )}
 
-                {/*
-                 * «افزودن به علاقه‌مندی» روی خود تصویر محصول است (حتی در حالت
-                 * ناموجود هم در دسترس می‌ماند)؛ اینجا فقط کارت «مشاهدهٔ فهرست
-                 * علاقه‌مندی‌ها» می‌آید: تأییدِ ذخیره‌شدن محصول به‌همراه دکمهٔ
-                 * پررنگ و شمارندهٔ تعداد، تا مسیر رفتن به فهرست علاقه‌مندی‌ها
-                 * واضح و قابل‌دیدن باشد.
-                 */}
-                {wishlisted && (
-                  <div
-                    role="status"
-                    aria-live="polite"
-                    className="mt-3 rounded-xl border border-blush-200 bg-blush-50 p-2.5"
-                  >
-                    <div className="flex items-center gap-2">
-                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-blush-600 text-white shadow-sm">
-                        <Check size={13} strokeWidth={3} aria-hidden="true" />
-                      </span>
+              {/*
+               * «افزودن به علاقه‌مندی» روی خود تصویر محصول است (حتی در حالت
+               * ناموجود هم در دسترس می‌ماند)؛ اینجا فقط کارت «مشاهدهٔ فهرست
+               * علاقه‌مندی‌ها» می‌آید: تأییدِ ذخیره‌شدن محصول به‌همراه دکمهٔ
+               * پررنگ و شمارندهٔ تعداد، تا مسیر رفتن به فهرست علاقه‌مندی‌ها
+               * واضح و قابل‌دیدن باشد.
+               */}
+              {wishlisted && (
+                <div
+                  role="status"
+                  aria-live="polite"
+                  className="mt-3 rounded-xl border border-blush-200 bg-blush-50 p-2.5"
+                >
+                  <div className="flex items-center gap-2">
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-blush-600 text-white shadow-sm">
+                      <Check size={13} strokeWidth={3} aria-hidden="true" />
+                    </span>
 
-                      <div className="min-w-0">
-                        <p className="truncate text-xs font-black text-blush-600">
-                          در فهرست علاقه‌مندی‌های شماست
-                        </p>
+                    <div className="min-w-0">
+                      <p className="truncate text-xs font-black text-blush-600">
+                        در فهرست علاقه‌مندی‌های شماست
+                      </p>
 
-                        <p className="truncate text-[10.5px] text-muted-soft">
-                          هر زمان بخواهید از فهرست علاقه‌مندی‌ها پیدایش می‌کنید
-                        </p>
-                      </div>
+                      <p className="truncate text-[10.5px] text-muted-soft">
+                        هر زمان بخواهید از فهرست علاقه‌مندی‌ها پیدایش می‌کنید
+                      </p>
                     </div>
+                  </div>
 
-                    <Link
-                      to="/wishlist"
-                      className="
+                  <Link
+                    to="/wishlist"
+                    className="
                         mt-2 flex h-10 w-full items-center justify-center gap-2
                         rounded-xl bg-blush-600 text-xs font-black text-white
                         shadow-sm transition-all duration-200
@@ -1977,28 +2006,28 @@ function ProductDetail() {
                         focus-visible:outline-none focus-visible:ring-2
                         focus-visible:ring-blush-400 focus-visible:ring-offset-1
                       "
-                    >
-                      <Heart size={15} fill="currentColor" aria-hidden="true" />
+                  >
+                    <Heart size={15} fill="currentColor" aria-hidden="true" />
 
-                      <span className="whitespace-nowrap">
-                        مشاهدهٔ فهرست علاقه‌مندی‌ها
+                    <span className="whitespace-nowrap">
+                      مشاهدهٔ فهرست علاقه‌مندی‌ها
+                    </span>
+
+                    {wishlistCount > 0 && (
+                      <span className="rounded-full bg-surface/25 px-1.5 py-px text-[10px] font-black leading-4">
+                        {wishlistCount.toLocaleString("fa-IR")}
                       </span>
+                    )}
+                  </Link>
+                </div>
+              )}
 
-                      {wishlistCount > 0 && (
-                        <span className="rounded-full bg-surface/25 px-1.5 py-px text-[10px] font-black leading-4">
-                          {wishlistCount.toLocaleString("fa-IR")}
-                        </span>
-                      )}
-                    </Link>
-                  </div>
-                )}
-
-                {/* اگر این محصول ذخیره نشده ولی فهرست خالی هم نیست، میان‌بر آرام
+              {/* اگر این محصول ذخیره نشده ولی فهرست خالی هم نیست، میان‌بر آرام
                     به فهرست علاقه‌مندی‌ها نمایش داده می‌شود. */}
-                {!wishlisted && wishlistCount > 0 && (
-                  <Link
-                    to="/wishlist"
-                    className="
+              {!wishlisted && wishlistCount > 0 && (
+                <Link
+                  to="/wishlist"
+                  className="
                       group mt-2 flex h-10 w-full items-center justify-center gap-2
                       rounded-xl border border-line bg-surface text-xs font-bold
                       text-ink-soft shadow-sm transition-all duration-200
@@ -2007,66 +2036,63 @@ function ProductDetail() {
                       focus-visible:outline-none focus-visible:ring-2
                       focus-visible:ring-blush-400 focus-visible:ring-offset-1
                     "
-                  >
-                    <Heart size={15} className="shrink-0" aria-hidden="true" />
-
-                    مشاهدهٔ فهرست علاقه‌مندی‌ها
-
-                    <span
-                      className="
+                >
+                  <Heart size={15} className="shrink-0" aria-hidden="true" />
+                  مشاهدهٔ فهرست علاقه‌مندی‌ها
+                  <span
+                    className="
                         rounded-full bg-blush-100 px-1.5 text-[10px] font-black
                         leading-4 text-blush-600 transition-colors duration-200
                         group-hover:bg-blush-200
                       "
-                    >
-                      {wishlistCount.toLocaleString("fa-IR")}
-                    </span>
+                  >
+                    {wishlistCount.toLocaleString("fa-IR")}
+                  </span>
+                  <ChevronLeft
+                    size={14}
+                    className="shrink-0 transition-transform duration-200 group-hover:-translate-x-0.5"
+                    aria-hidden="true"
+                  />
+                </Link>
+              )}
+            </div>
 
-                    <ChevronLeft
-                      size={14}
-                      className="shrink-0 transition-transform duration-200 group-hover:-translate-x-0.5"
+            {/* نشان‌های اعتماد */}
+            <div
+              className={`grid grid-cols-2 gap-2 border-t border-line pt-3 ${
+                trustItems.length >= 4 ? "sm:grid-cols-4" : "sm:grid-cols-3"
+              }`}
+            >
+              {trustItems.map((item) => {
+                const Icon = item.icon;
+
+                return (
+                  <div key={item.key} className="flex items-center gap-1.5">
+                    <Icon
+                      size={16}
+                      className="shrink-0 text-brand-600"
                       aria-hidden="true"
                     />
-                  </Link>
-                )}
-              </div>
 
-              {/* نشان‌های اعتماد */}
-              <div
-                className={`grid grid-cols-2 gap-2 border-t border-line pt-3 ${
-                  trustItems.length >= 4 ? "sm:grid-cols-4" : "sm:grid-cols-3"
-                }`}
-              >
-                {trustItems.map((item) => {
-                  const Icon = item.icon;
+                    <div className="min-w-0">
+                      <div className="truncate text-[11px] font-bold text-ink-soft">
+                        {item.label}
+                      </div>
 
-                  return (
-                    <div key={item.key} className="flex items-center gap-1.5">
-                      <Icon
-                        size={16}
-                        className="shrink-0 text-brand-600"
-                        aria-hidden="true"
-                      />
-
-                      <div className="min-w-0">
-                        <div className="truncate text-[11px] font-bold text-ink-soft">
-                          {item.label}
-                        </div>
-
-                        <div className="truncate text-[10.5px] text-muted-soft">
-                          {item.hint}
-                        </div>
+                      <div className="truncate text-[10.5px] text-muted-soft">
+                        {item.hint}
                       </div>
                     </div>
-                  );
-                })}
-              </div>
+                  </div>
+                );
+              })}
             </div>
           </div>
+        </div>
 
         {/* Product Description */}
         {product.description && (
-          <div className="mt-4 rounded-3xl border border-line bg-surface p-5 sm:p-6">
+          <div className="mt-4 rounded-3xl border border-line bg-surface p-5 sm:p-6 text-justify">
             <h2 className="mb-4 text-lg font-black text-ink">توضیحات محصول</h2>
 
             <div className="whitespace-pre-line leading-8 text-muted">
@@ -2106,9 +2132,7 @@ function ProductDetail() {
             <div>
               <div className="flex items-center gap-2">
                 <MessageSquare className="text-brand-600" size={23} />
-                <h2 className="text-2xl font-black text-ink">
-                  نظرات کاربران
-                </h2>
+                <h2 className="text-2xl font-black text-ink">نظرات کاربران</h2>
               </div>
 
               <p className="text-sm text-muted mt-2">
@@ -2224,7 +2248,7 @@ function ProductDetail() {
               </h3>
             </div>
 
-            <p className="text-sm text-muted leading-7 mb-6">
+            <p className="text-sm text-muted leading-7 mb-6 text-justify">
               ثبت نظر فقط برای سفارش‌های پرداخت‌شده و تحویل‌شده امکان‌پذیر است.
               نظر شما پس از بررسی مدیر در صفحه محصول نمایش داده می‌شود.
             </p>
@@ -2253,7 +2277,7 @@ function ProductDetail() {
 
             {isLoggedIn && !ordersLoading && eligibleOrders.length === 0 && (
               <div className="rounded-2xl bg-cream border border-line p-5">
-                <p className="text-sm text-muted leading-7">
+                <p className="text-sm text-muted leading-7 text-justify">
                   در حال حاضر سفارش پرداخت‌شده و تحویل‌شده‌ای شامل این محصول
                   برای ثبت نظر پیدا نشد.
                 </p>
