@@ -4856,3 +4856,30 @@ Nginx/PHP/MySQL، کران `schedule:run`، بکاپ روزانهٔ رمزنگا
 - **تأیید:** `tsc` پاک، `oxlint` ۰ خطا (۲۳۸ فایل)، ۱۳۰ تست/۲۱ فایل، `build`
   2.53s؛ `aspect-ratio:1` و `grid-template-rows:repeat(2` در CSS بیلد چک شد.
 
+### ۱.۷۲ — تصویر جدا برای موبایل و دسکتاپ کارت‌های دسته‌بندی (گزینهٔ «اختیاری» ۱.۷۱ انجام شد)
+
+- **هدف:** حذف کراپ اجباری؛ موبایل کارت عریض ۲:۱ و دسکتاپ مربع ۱:۱ است، پس هر
+  کارت حالا می‌تواند دو فایل داشته باشد (مثل بنرهای صفحهٔ اصلی: `image` +
+  `mobile_image`).
+- **بک‌اند:** کلید دوم `home_category_cards_mobile` در `store_settings`؛
+  `StoreSetting::homeCategoryCardImages($variant)` و
+  `saveHomeCategoryCardImages($images, $variant)` (مقدار ناشناخته = دسکتاپ)؛
+  `POST /admin/content/category-cards/image` فیلد اختیاری `variant`
+  (`desktop|mobile`) و `DELETE /admin/content/category-cards/{slug}?variant=mobile`
+  فقط نسخهٔ موبایل را پاک می‌کند؛ پاسخ `index` حالا `mobile_image`/`mobile_url`
+  دارد و `GET /store-settings` هر دو نقشه را برمی‌گرداند. فایل نسخهٔ دیگر پاک
+  نمی‌شود.
+- **پنل:** تب «کارت‌های دسته‌بندی» برای هر کارت دو کادر مستقل (پیش‌نمایش مربع
+  برای دسکتاپ ۱۶۰۰×۱۶۰۰ و پیش‌نمایش عریض برای موبایل ۱۲۰۰×۶۰۰) با آپلود/حذف
+  جدا و حالت «در حال بارگذاری» مستقل.
+- **سایت:** `CategoryCard` پراپ `mobileBackgroundImage` گرفت و با `<picture>` +
+  `<source media="(min-width: 1024px)">` رندر می‌شود تا مرورگر فقط فایل همان
+  اندازه را دانلود کند؛ خالی‌بودن تصویر موبایل = همان تصویر دسکتاپ (سازگاری با
+  تنظیم فعلی).
+- **تست:** ۷ تست جدید `AdminHomeCategoryCardTest` و ۴ تست جدید فرانت
+  (`normalizeCategoryCardImages`)؛ کل بک‌اند ۶۶۰ تست/۳۲۷۷ assertion، فرانت ۱۳۴
+  تست/۲۱ فایل، `tsc` پاک، `oxlint` ۰ خطا (۲۳۸ فایل)، `build` 2.05s؛ وجود
+  `.aspect-[2/1]` در CSS بیلد چک شد.
+- **باقی‌مانده:** مالک باید عکس‌های واقعی را در دو اندازه آپلود کند (مربع
+  ۱۶۰۰×۱۶۰۰ برای دسکتاپ، نوار ۱۲۰۰×۶۰۰ برای موبایل).
+

@@ -61,6 +61,13 @@ class StoreSettingController extends Controller
                 'home_category_cards' => StoreSetting::homeCategoryCardImages(),
 
                 /*
+                 * تصویر مخصوص موبایل/تبلت همان کارت‌ها. کارت در موبایل عریض
+                 * (~۲:۱) و در دسکتاپ مربع رندر می‌شود؛ اسلاگ بدون تصویر موبایل
+                 * یعنی همان تصویر دسکتاپ استفاده شود (سازگاری با نصب قبلی).
+                 */
+                'home_category_cards_mobile' => StoreSetting::homeCategoryCardImages('mobile'),
+
+                /*
                  * آیا پرداخت آنلاین در این نصب فعال است؟ (`PAYMENT_MODE` در
                  * محیط production به‌صورت سخت‌گیرانه `disabled` می‌شود.) چک‌اوت
                  * با این فلگ گزینهٔ «پرداخت آنلاین» را غیرفعال و «پرداخت در

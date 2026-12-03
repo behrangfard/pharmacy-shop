@@ -23,6 +23,19 @@ class StoreSetting extends Model
     public const HOME_CATEGORY_CARDS_KEY = 'home_category_cards';
 
     /**
+     * کلید تصویر مخصوص نمایش موبایل همان کارت‌ها (JSON: slug → مسیر فایل).
+     *
+     * چرا جدا: در موبایل و تبلت کارت‌ها تمام‌عرض و کوتاه (~۲:۱) و در دسکتاپ
+     * مربع (۱:۱) رندر می‌شوند؛ یک فایل نمی‌تواند در هر دو نسبت کادر درستی بدهد.
+     * خالی‌بودن نسخهٔ موبایل یعنی همان تصویر دسکتاپ در موبایل هم استفاده شود،
+     * پس نصب‌های فعلی بدون تنظیم اضافه همان رفتار قبلی را دارند.
+     */
+    public const HOME_CATEGORY_CARDS_MOBILE_KEY = 'home_category_cards_mobile';
+
+    /** نسخه‌های مجاز تصویر هر کارت (دسکتاپ مربع، موبایل عریض). */
+    public const HOME_CATEGORY_CARD_VARIANTS = ['desktop', 'mobile'];
+
+    /**
      * اسلاگ کارت‌های دستهٔ صفحهٔ اول که تصویر پشت متنشان از بخش «مدیریت محتوا»
      * تنظیم می‌شود (همان کارت‌های ثابت `pages/Home.tsx`).
      */
@@ -206,6 +219,7 @@ class StoreSetting extends Model
          * سادهٔ قبلی (بدون عکس) نمایش داده شود.
          */
         'home_category_cards' => '{}',
+        'home_category_cards_mobile' => '{}',
 
         /*
          * نوار اطلاع‌رسانی بالای هدر (تبلیغات و تخفیف‌های روزانه).
@@ -283,13 +297,24 @@ class StoreSetting extends Model
      *
      * @return array<string, string>
      */
-    public static function homeCategoryCardImages(): array
+    public static function homeCategoryCardImages(string $variant = 'desktop'): array
     {
         $settings = static::publicSettings();
+        $key = static::homeCategoryCardImagesKey($variant);
 
         return static::decodeHomeCategoryCards(
-            (string) ($settings[self::HOME_CATEGORY_CARDS_KEY] ?? '{}')
+            (string) ($settings[$key] ?? '{}')
         );
+    }
+
+    /**
+     * کلید ذخیرهٔ تصویر کارت‌ها برای هر نسخه؛ مقدار ناشناخته = دسکتاپ.
+     */
+    private static function homeCategoryCardImagesKey(string $variant): string
+    {
+        return $variant === 'mobile'
+            ? self::HOME_CATEGORY_CARDS_MOBILE_KEY
+            : self::HOME_CATEGORY_CARDS_KEY;
     }
 
     /**
@@ -326,7 +351,7 @@ class StoreSetting extends Model
      *
      * @param array<string, string> $images
      */
-    public static function saveHomeCategoryCardImages(array $images): void
+    public static function saveHomeCategoryCardImages(array $images, string $variant = 'desktop'): void
     {
         $clean = [];
 
@@ -339,7 +364,7 @@ class StoreSetting extends Model
         }
 
         static::setValue(
-            self::HOME_CATEGORY_CARDS_KEY,
+            static::homeCategoryCardImagesKey($variant),
             json_encode($clean, JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)
                 ?: '{}'
         );

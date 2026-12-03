@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   DEFAULT_PRODUCT_CARD_SETTINGS,
   PRODUCT_CARD_LABEL_MAX,
+  normalizeCategoryCardImages,
   normalizeProductCardSettings,
 } from "./storeSettings";
 
@@ -79,5 +80,41 @@ describe("normalizeProductCardSettings", () => {
     });
 
     expect(result.grid.cta_label).toHaveLength(PRODUCT_CARD_LABEL_MAX);
+  });
+});
+
+/**
+ * نقشهٔ تصویر کارت‌های «دسته‌بندی محصولات» صفحهٔ اول.
+ *
+ * دو کلید جدا داریم (`home_category_cards` برای کارت مربع دسکتاپ و
+ * `home_category_cards_mobile` برای کارت عریض موبایل) و هر دو با همین تابع
+ * نرمال می‌شوند؛ مقدار خراب یا کش رشته‌ای قدیمی نباید سایت را بشکند.
+ */
+describe("normalizeCategoryCardImages", () => {
+  it("keeps the slug → path map sent by the server", () => {
+    expect(
+      normalizeCategoryCardImages({
+        bra: "category-cards/a.webp",
+        panties: "",
+      }),
+    ).toEqual({ bra: "category-cards/a.webp" });
+  });
+
+  it("parses the legacy raw JSON string from the localStorage cache", () => {
+    expect(
+      normalizeCategoryCardImages('{"bra":"category-cards/a.webp"}'),
+    ).toEqual({ bra: "category-cards/a.webp" });
+  });
+
+  it("drops missing, malformed, empty and non-string values", () => {
+    expect(normalizeCategoryCardImages(null)).toEqual({});
+    expect(normalizeCategoryCardImages("not-json")).toEqual({});
+    expect(normalizeCategoryCardImages({ bra: 42, panties: "   " })).toEqual({});
+  });
+
+  it("trims whitespace around paths", () => {
+    expect(
+      normalizeCategoryCardImages({ bra: "  category-cards/a.webp  " }),
+    ).toEqual({ bra: "category-cards/a.webp" });
   });
 });

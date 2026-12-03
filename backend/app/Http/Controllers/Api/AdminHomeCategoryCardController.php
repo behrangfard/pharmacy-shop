@@ -18,9 +18,10 @@ use Illuminate\Validation\Rule;
  * کارت‌های این بخش در فرانت ثابت‌اند (پنج کارت سوتین، شورت، ست لباس زیر،
  * لباس خواب و گن) و مدیر فقط تصویر پشت متن هر کارت را از تب «کارت‌های
  * دسته‌بندی» بخش مدیریت محتوا بارگذاری یا حذف می‌کند. مسیر فایل‌ها داخل مقدار
- * کلید `home_category_cards` جدول store_settings (JSON: slug → مسیر) ذخیره
- * می‌شود؛ بنابراین این پوشه در نقشهٔ `media:prune` نیست و فایل قبلی هر کارت
- * هنگام جایگزینی/حذف، خودِ همین کنترلر پاک می‌کند.
+ * کلیدهای `home_category_cards` (کارت مربع دسکتاپ) و `home_category_cards_mobile`
+ * (کارت عریض موبایل/تبلت) جدول store_settings (JSON: slug → مسیر) ذخیره می‌شود؛
+ * بنابراین این پوشه در نقشهٔ `media:prune` نیست و فایل قبلی هر کارت هنگام
+ * جایگزینی/حذف، خودِ همین کنترلر پاک می‌کند.
  */
 class AdminHomeCategoryCardController extends Controller
 {
@@ -31,6 +32,7 @@ class AdminHomeCategoryCardController extends Controller
     public function index(): JsonResponse
     {
         $images = StoreSetting::homeCategoryCardImages();
+        $mobileImages = StoreSetting::homeCategoryCardImages('mobile');
 
         $names = Category::query()
             ->whereIn('slug', StoreSetting::HOME_CATEGORY_CARD_SLUGS)
@@ -47,6 +49,10 @@ class AdminHomeCategoryCardController extends Controller
                 'url' => isset($images[$slug])
                     ? Storage::disk('public')->url($images[$slug])
                     : null,
+                'mobile_image' => $mobileImages[$slug] ?? '',
+                'mobile_url' => isset($mobileImages[$slug])
+                    ? Storage::disk('public')->url($mobileImages[$slug])
+                    : null,
             ];
         }
 
@@ -57,7 +63,7 @@ class AdminHomeCategoryCardController extends Controller
     }
 
     /**
-     * بارگذاری تصویر یک کارت و جایگزینی آن با تصویر قبلی همان کارت.
+     * بارگذاری تصویر یک کارت (دسکتاپ یا موبایل) و جایگزینی همان نسخهٔ قبلی.
      */
     public function uploadImage(Request $request): JsonResponse
     {
@@ -68,6 +74,16 @@ class AdminHomeCategoryCardController extends Controller
                 Rule::in(StoreSetting::HOME_CATEGORY_CARD_SLUGS),
             ],
 
+            /*
+             * نسخهٔ تصویر: `desktop` (کارت مربع دسکتاپ) یا `mobile` (کارت عریض
+             * موبایل/تبلت). نبودنش یعنی دسکتاپ تا کلاینت‌های قدیمی نشکنند.
+             */
+            'variant' => [
+                'nullable',
+                'string',
+                Rule::in(StoreSetting::HOME_CATEGORY_CARD_VARIANTS),
+            ],
+
             'image' => [
                 'required',
                 'image',
@@ -76,9 +92,11 @@ class AdminHomeCategoryCardController extends Controller
             ],
         ], [
             'slug.in' => 'این کارت دسته‌بندی در صفحهٔ اول وجود ندارد.',
+            'variant.in' => 'نسخهٔ تصویر کارت باید desktop یا mobile باشد.',
         ]);
 
         $slug = (string) $data['slug'];
+        $variant = (string) ($data['variant'] ?? 'desktop');
 
         $path = $request->file('image')->store(self::FOLDER, 'public');
 
@@ -92,20 +110,23 @@ class AdminHomeCategoryCardController extends Controller
         // تبدیل به WebP (اگر افزونهٔ تصویر روی سرور فعال باشد؛ وگرنه بی‌اثر).
         $path = WebpConverter::convert($path);
 
-        $images = StoreSetting::homeCategoryCardImages();
+        $images = StoreSetting::homeCategoryCardImages($variant);
         $previous = $images[$slug] ?? '';
 
         $images[$slug] = $path;
-        StoreSetting::saveHomeCategoryCardImages($images);
+        StoreSetting::saveHomeCategoryCardImages($images, $variant);
 
-        // فایل تصویر قبلی همین کارت روی دیسک نمی‌ماند.
+        // فایل تصویر قبلی همین کارت (فقط همین نسخه) روی دیسک نمی‌ماند.
         $this->deleteReplacedImage($previous, $path);
 
         return response()->json([
             'success' => true,
-            'message' => 'تصویر پشت کارت دسته‌بندی ذخیره شد.',
+            'message' => $variant === 'mobile'
+                ? 'تصویر موبایل کارت دسته‌بندی ذخیره شد.'
+                : 'تصویر دسکتاپ کارت دسته‌بندی ذخیره شد.',
             'data' => [
                 'slug' => $slug,
+                'variant' => $variant,
                 'path' => $path,
                 'url' => Storage::disk('public')->url($path),
             ],
@@ -113,9 +134,10 @@ class AdminHomeCategoryCardController extends Controller
     }
 
     /**
-     * حذف تصویر پشت یک کارت؛ کارت به شکل سادهٔ قبلی (بدون عکس) برمی‌گردد.
+     * حذف تصویر یک نسخه از کارت؛ با `?variant=mobile` فقط تصویر موبایل پاک
+     * می‌شود و تصویر دسکتاپ دست‌نخورده می‌ماند (و برعکس).
      */
-    public function destroy(string $slug): JsonResponse
+    public function destroy(Request $request, string $slug): JsonResponse
     {
         if (! in_array($slug, StoreSetting::HOME_CATEGORY_CARD_SLUGS, true)) {
             return response()->json([
@@ -124,17 +146,28 @@ class AdminHomeCategoryCardController extends Controller
             ], 404);
         }
 
-        $images = StoreSetting::homeCategoryCardImages();
+        $variant = (string) $request->query('variant', 'desktop');
+
+        if (! in_array($variant, StoreSetting::HOME_CATEGORY_CARD_VARIANTS, true)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'نسخهٔ تصویر کارت باید desktop یا mobile باشد.',
+            ], 422);
+        }
+
+        $images = StoreSetting::homeCategoryCardImages($variant);
         $previous = $images[$slug] ?? '';
 
         unset($images[$slug]);
-        StoreSetting::saveHomeCategoryCardImages($images);
+        StoreSetting::saveHomeCategoryCardImages($images, $variant);
 
         $this->deleteReplacedImage($previous, '');
 
         return response()->json([
             'success' => true,
-            'message' => 'تصویر کارت دسته‌بندی حذف شد.',
+            'message' => $variant === 'mobile'
+                ? 'تصویر موبایل کارت دسته‌بندی حذف شد.'
+                : 'تصویر دسکتاپ کارت دسته‌بندی حذف شد.',
         ]);
     }
 

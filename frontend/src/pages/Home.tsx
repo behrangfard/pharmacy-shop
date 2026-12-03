@@ -444,6 +444,11 @@ interface CategoryCardProps {
    */
   backgroundImage?: string;
   /**
+   * آدرس تصویر مخصوص موبایل/تبلت (کارت در این اندازه‌ها تمام‌عرض و عریض است).
+   * نبودنش یعنی همان `backgroundImage` در موبایل هم استفاده شود.
+   */
+  mobileBackgroundImage?: string;
+  /**
    * کلاس‌های چیدمان اختصاصی همان کارت (مثلاً `lg:col-span-2 lg:row-span-2`
    * برای کارت بزرگ چیدمان بنتو در دسکتاپ).
    */
@@ -465,9 +470,12 @@ function CategoryCard({
   iconClassName,
   hoverClassName = "",
   backgroundImage,
+  mobileBackgroundImage,
   className = "",
 }: CategoryCardProps) {
-  const hasImage = Boolean(backgroundImage);
+  const desktopImage = backgroundImage ?? "";
+  const mobileImage = mobileBackgroundImage ?? desktopImage;
+  const hasImage = desktopImage !== "" || mobileImage !== "";
 
   return (
     <Link
@@ -484,15 +492,26 @@ function CategoryCard({
         ${className}
       `}
     >
-      {backgroundImage && (
+      {hasImage && (
         <>
-          <img
-            src={backgroundImage}
-            alt=""
-            aria-hidden="true"
-            loading="lazy"
-            className="absolute inset-0 h-full w-full object-cover transition duration-300 group-hover:scale-105"
-          />
+          {/*
+           * دسکتاپ (`lg` +) کارت مربع است و تصویر مخصوص دسکتاپ را نشان می‌دهد؛
+           * موبایل/تبلت کارت عریض است و تصویر مخصوص موبایل. `picture` باعث
+           * می‌شود مرورگر فقط فایل همان اندازه را دانلود کند.
+           */}
+          <picture>
+            {desktopImage !== "" && (
+              <source media="(min-width: 1024px)" srcSet={desktopImage} />
+            )}
+
+            <img
+              src={mobileImage !== "" ? mobileImage : desktopImage}
+              alt=""
+              aria-hidden="true"
+              loading="lazy"
+              className="absolute inset-0 h-full w-full object-cover transition duration-300 group-hover:scale-105"
+            />
+          </picture>
 
           {/* لایهٔ تیرهٔ گرادیانی؛ متن و آیکن روی عکس خوانا می‌مانند. */}
           <span
@@ -865,7 +884,10 @@ function Home() {
    * مدیر از بخش مدیریت محتوا، تب «کارت‌های دسته‌بندی» بارگذاری می‌کند؛
    * اسلاگ بدون تصویر همان کارت سادهٔ قبلی را نشان می‌دهد.
    */
-  const { home_category_cards: categoryCardImages } = useStoreSettings();
+  const {
+    home_category_cards: categoryCardImages,
+    home_category_cards_mobile: categoryCardMobileImages,
+  } = useStoreSettings();
 
   /**
    * نمای فعلی: فقط بخش مربوط به همان نما رندر می‌شود. پیش‌تر هر دو نسخهٔ
@@ -1334,6 +1356,9 @@ function Home() {
               backgroundImage={
                 getStorageUrl(categoryCardImages.bra) ?? undefined
               }
+              mobileBackgroundImage={
+                getStorageUrl(categoryCardMobileImages.bra) ?? undefined
+              }
               title="سوتین"
               description="سوتین‌های سیم‌دار، بدون سیم و ورزشی"
               icon={<Heart size={21} />}
@@ -1347,6 +1372,9 @@ function Home() {
               backgroundImage={
                 getStorageUrl(categoryCardImages.panties) ?? undefined
               }
+              mobileBackgroundImage={
+                getStorageUrl(categoryCardMobileImages.panties) ?? undefined
+              }
               title="شورت"
               description="شورت‌های نخی و بدون درز"
               icon={<Layers size={21} />}
@@ -1358,6 +1386,10 @@ function Home() {
               to="/products?category=lingerie-sets"
               backgroundImage={
                 getStorageUrl(categoryCardImages["lingerie-sets"]) ?? undefined
+              }
+              mobileBackgroundImage={
+                getStorageUrl(categoryCardMobileImages["lingerie-sets"]) ??
+                undefined
               }
               title="ست لباس زیر"
               description="ست‌های هماهنگ سوتین و شورت"
@@ -1371,6 +1403,9 @@ function Home() {
               backgroundImage={
                 getStorageUrl(categoryCardImages.sleepwear) ?? undefined
               }
+              mobileBackgroundImage={
+                getStorageUrl(categoryCardMobileImages.sleepwear) ?? undefined
+              }
               title="لباس خواب"
               description="پیراهن خواب و ست‌های خواب"
               icon={<Moon size={21} />}
@@ -1382,6 +1417,9 @@ function Home() {
               to="/products?category=shapewear"
               backgroundImage={
                 getStorageUrl(categoryCardImages.shapewear) ?? undefined
+              }
+              mobileBackgroundImage={
+                getStorageUrl(categoryCardMobileImages.shapewear) ?? undefined
               }
               title="گن و فرم‌دهنده"
               description="گن، بادی و فرم‌دهنده"

@@ -278,6 +278,12 @@ export interface StorefrontSettings {
    */
   home_category_cards: Record<string, string>;
   /**
+   * تصویر مخصوص موبایل/تبلت همان کارت‌ها (کارت در موبایل و تبلت تمام‌عرض و
+   * عریض است، در دسکتاپ مربع). اسلاگ بدون تصویر موبایل یعنی در موبایل هم
+   * تصویر دسکتاپ استفاده شود.
+   */
+  home_category_cards_mobile: Record<string, string>;
+  /**
    * تنظیمات نمایش اطلاعات کارت محصول به تفکیک محل نمایش. با
    * `normalizeProductCardSettings` پر می‌شود تا کش قدیمی هم بی‌خطر باشد.
    */
@@ -308,6 +314,7 @@ export const DEFAULT_STOREFRONT_SETTINGS: StorefrontSettings = {
   // تا پیش از رسیدن پاسخ سرور، رفتار قبلی (فعال بودن آنلاین) حفظ می‌شود.
   payment_online_enabled: true,
   home_category_cards: {},
+  home_category_cards_mobile: {},
   product_card: DEFAULT_PRODUCT_CARD_SETTINGS,
 };
 
@@ -324,6 +331,40 @@ let inFlightRequest: Promise<StorefrontSettings> | null = null;
 
 const listeners = new Set<(settings: StorefrontSettings) => void>();
 
+/**
+ * نرمال‌سازی نقشهٔ «اسلاگ → مسیر تصویر» کارت‌های دستهٔ صفحهٔ اول.
+ *
+ * سرور نقشه را به‌شکل شیء می‌فرستد، اما کش قدیمیِ localStorage ممکن است همان
+ * JSON خام (رشته) را داشته باشد؛ هر دو حالت پذیرفته می‌شود و کلید نامعتبر
+ * نادیده گرفته می‌شود تا سایت همیشه قابل رندر بماند.
+ */
+export function normalizeCategoryCardImages(
+  value: unknown,
+): Record<string, string> {
+  const images: Record<string, string> = {};
+  let decoded: unknown = value;
+
+  if (typeof value === "string") {
+    try {
+      decoded = JSON.parse(value) as unknown;
+    } catch {
+      decoded = null;
+    }
+  }
+
+  if (decoded && typeof decoded === "object") {
+    for (const [slug, path] of Object.entries(
+      decoded as Record<string, unknown>,
+    )) {
+      if (typeof path === "string" && path.trim() !== "") {
+        images[slug] = path.trim();
+      }
+    }
+  }
+
+  return images;
+}
+
 function normalize(raw: unknown): StorefrontSettings {
   const source = (raw ?? {}) as Partial<Record<keyof StorefrontSettings, unknown>>;
 
@@ -335,33 +376,10 @@ function normalize(raw: unknown): StorefrontSettings {
     return Number.isFinite(parsed) && parsed >= 0 ? parsed : fallback;
   };
 
-  const cardImages: Record<string, string> = {};
-
-  /*
-   * تصویر کارت‌های دستهٔ صفحهٔ اول: سرور نقشه را به‌شکل شیء می‌فرستد، اما کش
-   * قدیمیِ localStorage ممکن است همان JSON خام (رشته) را داشته باشد؛ هر دو
-   * حالت پذیرفته می‌شود و کلید نامعتبر نادیده گرفته می‌شود.
-   */
-  const rawCards: unknown = source.home_category_cards;
-  let decodedCards: unknown = rawCards;
-
-  if (typeof rawCards === "string") {
-    try {
-      decodedCards = JSON.parse(rawCards) as unknown;
-    } catch {
-      decodedCards = null;
-    }
-  }
-
-  if (decodedCards && typeof decodedCards === "object") {
-    for (const [slug, value] of Object.entries(
-      decodedCards as Record<string, unknown>,
-    )) {
-      if (typeof value === "string" && value.trim() !== "") {
-        cardImages[slug] = value.trim();
-      }
-    }
-  }
+  const cardImages = normalizeCategoryCardImages(source.home_category_cards);
+  const mobileCardImages = normalizeCategoryCardImages(
+    source.home_category_cards_mobile,
+  );
 
   return {
     store_name: text(source.store_name, DEFAULT_STOREFRONT_SETTINGS.store_name),
@@ -393,6 +411,7 @@ function normalize(raw: unknown): StorefrontSettings {
     // فقط `false` صریح یعنی خاموش؛ کش قدیمی بدون این کلید رفتار قبلی را دارد.
     payment_online_enabled: source.payment_online_enabled !== false,
     home_category_cards: cardImages,
+    home_category_cards_mobile: mobileCardImages,
     product_card: normalizeProductCardSettings(source.product_card),
   };
 }
