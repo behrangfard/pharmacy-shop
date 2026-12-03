@@ -68,10 +68,7 @@ import {
 } from "../utils/bannerGrid";
 import { getStorageUrl } from "../utils/images";
 import { DEFAULT_DESCRIPTION, SITE_NAME, SITE_TAGLINE } from "../utils/seo";
-import {
-  organizationJsonLd,
-  websiteJsonLd,
-} from "../utils/structuredData";
+import { organizationJsonLd, websiteJsonLd } from "../utils/structuredData";
 
 interface ProductImage {
   id: number;
@@ -93,7 +90,6 @@ interface Product {
   thumbnail?: string | null;
   images?: ProductImage[];
 }
-
 
 const BANNER_AUTOPLAY_MS = 5000;
 
@@ -471,12 +467,12 @@ function CategoryCard({
     <Link
       to={to}
       className={`
-        group relative flex h-full min-w-0 flex-col items-start gap-4
-        overflow-hidden rounded-2xl border border-line bg-surface p-5 text-right
-        transition-all duration-200 hover:shadow-lg active:scale-[0.98]
-        focus-visible:outline-none focus-visible:ring-2
+        group relative flex aspect-[3/4] min-w-0 flex-col items-start
+        justify-between gap-3 overflow-hidden rounded-2xl border border-line
+        bg-surface p-4 text-right transition-all duration-200 hover:shadow-lg
+        active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2
         focus-visible:ring-brand-400 focus-visible:ring-offset-2
-        ${hasImage ? "min-h-[176px] justify-between" : ""}
+        sm:gap-4 sm:p-5
         ${hoverClassName}
       `}
     >
@@ -500,14 +496,14 @@ function CategoryCard({
 
       <span
         aria-hidden="true"
-        className={`relative flex h-11 w-11 shrink-0 items-center justify-center rounded-xl transition ${iconClassName}`}
+        className={`relative flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition sm:h-11 sm:w-11 ${iconClassName}`}
       >
         {icon}
       </span>
 
       <span className="relative block w-full min-w-0">
         <span
-          className={`block break-words font-black leading-7 ${
+          className={`block line-clamp-2 break-words text-[15px] font-black leading-6 sm:text-base sm:leading-7 ${
             hasImage ? "text-white" : "text-ink"
           }`}
         >
@@ -515,7 +511,7 @@ function CategoryCard({
         </span>
 
         <span
-          className={`mt-2 block break-words text-sm font-normal leading-6 ${
+          className={`mt-1.5 block line-clamp-2 break-words text-xs font-normal leading-5 sm:mt-2 sm:text-sm sm:leading-6 ${
             hasImage ? "text-white/85" : "text-muted"
           }`}
         >
@@ -525,7 +521,6 @@ function CategoryCard({
     </Link>
   );
 }
-
 
 /**
  * بخش بنرهای چندستونهٔ صفحهٔ اول (position=home_grid).
@@ -568,7 +563,9 @@ function BannerGrid({
       : 0;
 
   return (
-    <div className={`${className} ${bannerGridContainerClass(layout, viewport)}`}>
+    <div
+      className={`${className} ${bannerGridContainerClass(layout, viewport)}`}
+    >
       {banners.map((banner, index) => {
         const layers = bannerTextLayers(banner);
         const hasLayers = hasBannerTextLayers(banner);
@@ -1123,19 +1120,21 @@ function Home() {
         </section>
       )}
 
-      {!isDesktop && mobileTopSection !== null && mobileTopVisibleBanners.length > 0 && (
-        <section
-          className={`relative pt-4 md:hidden ${BANNER_SECTION_SURFACE_CLASS}`}
-        >
-          <HeroBannerCarousel
-            banners={mobileTopVisibleBanners}
-            view="mobile"
-            section={mobileTopSection}
-            radius={mobileTopRadius}
-            animation="none"
-          />
-        </section>
-      )}
+      {!isDesktop &&
+        mobileTopSection !== null &&
+        mobileTopVisibleBanners.length > 0 && (
+          <section
+            className={`relative pt-4 md:hidden ${BANNER_SECTION_SURFACE_CLASS}`}
+          >
+            <HeroBannerCarousel
+              banners={mobileTopVisibleBanners}
+              view="mobile"
+              section={mobileTopSection}
+              radius={mobileTopRadius}
+              animation="none"
+            />
+          </section>
+        )}
 
       {/* نوار بنرهای کوتاه (home_strip) - مستقل از وجود بنر هیرو */}
       {stripBanners.length > 0 && (
@@ -1207,7 +1206,9 @@ function Home() {
                 <Truck size={25} />
               </div>
               <div className="min-w-0">
-                <h3 className="break-words font-black text-brand-900">ارسال سریع</h3>
+                <h3 className="break-words font-black text-brand-900">
+                  ارسال سریع
+                </h3>
                 <p className="mt-1 break-words text-sm text-muted">
                   ارسال سریع سفارش‌ها
                 </p>
@@ -1219,8 +1220,12 @@ function Home() {
                 <ShieldCheck size={25} />
               </div>
               <div className="min-w-0">
-                <h3 className="break-words font-black text-brand-900">تضمین کیفیت</h3>
-                <p className="mt-1 break-words text-sm text-muted">محصولات باکیفیت</p>
+                <h3 className="break-words font-black text-brand-900">
+                  تضمین کیفیت
+                </h3>
+                <p className="mt-1 break-words text-sm text-muted">
+                  محصولات باکیفیت
+                </p>
               </div>
             </div>
 
@@ -1229,7 +1234,9 @@ function Home() {
                 <Headphones size={25} />
               </div>
               <div className="min-w-0">
-                <h3 className="break-words font-black text-brand-900">پشتیبانی</h3>
+                <h3 className="break-words font-black text-brand-900">
+                  پشتیبانی
+                </h3>
                 <p className="mt-1 break-words text-sm text-muted">
                   پاسخگویی و پشتیبانی
                 </p>
@@ -1241,8 +1248,12 @@ function Home() {
                 <RotateCcw size={25} />
               </div>
               <div className="min-w-0">
-                <h3 className="break-words font-black text-brand-900">ضمانت بازگشت</h3>
-                <p className="mt-1 break-words text-sm text-muted">خرید با خیال راحت</p>
+                <h3 className="break-words font-black text-brand-900">
+                  ضمانت بازگشت
+                </h3>
+                <p className="mt-1 break-words text-sm text-muted">
+                  خرید با خیال راحت
+                </p>
               </div>
             </div>
           </div>
@@ -1266,8 +1277,8 @@ function Home() {
               این لینک نسبت به کل بلوک (شامل خط «استایل زنانه») وسط‌چین می‌شد و
               با تیتر در یک راستا نبود.
             */}
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="min-w-0 break-words text-2xl font-black text-brand-900 sm:text-3xl">
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-0 -mb-5">
+              <h2 className="w-full text-center text-2xl font-black text-brand-900 sm:w-auto sm:text-right sm:text-3xl">
                 دسته‌بندی محصولات
               </h2>
 
@@ -1275,7 +1286,7 @@ function Home() {
                 to="/products"
                 variant="ghost"
                 size="sm"
-                className="hidden shrink-0 text-brand-500 transition hover:text-brand-700 active:scale-95 sm:inline-flex"
+                className="hidden shrink-0 text-brand-500 transition hover:text-brand-700 active:scale-95 lg:inline-flex"
               >
                 همه محصولات
                 <ArrowLeft size={18} />
@@ -1283,24 +1294,14 @@ function Home() {
             </div>
           </div>
 
-          {/* در موبایل این لینک از سرصفحه بیرون می‌آید و به شکل یک ردیف
-              تمام‌عرض، هم‌تراز کارت‌های دسته‌بندی چیده می‌شود. */}
-          <Link
-            to="/products"
-            className="
-              mb-4 flex w-full items-center justify-between gap-3
-              rounded-2xl border border-line bg-surface px-4 py-3
-              text-sm font-black text-brand-600 transition
-              hover:border-brand-300 hover:bg-brand-50
-              focus-visible:outline-none focus-visible:ring-2
-              focus-visible:ring-brand-400 sm:hidden
-            "
-          >
-            همه محصولات
-            <ArrowLeft size={18} aria-hidden="true" />
-          </Link>
-
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+          {/*
+           * کارت‌ها نسبت ثابت ۳:۴ دارند تا برش عکس در موبایل و دسکتاپ یکی
+           * باشد. تعداد ستون‌ها طوری انتخاب شده که با این نسبت ارتفاع کارت در
+           * هر اندازه معقول بماند: ۲ (موبایل) → ۳ (تبلت) → ۵ (دسکتاپ). کاشی
+           * «همهٔ محصولات» از `lg` به بالا پنهان می‌شود چون آنجا پنج کارت
+           * دقیقاً یک ردیف را پر می‌کنند.
+           */}
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5">
             <CategoryCard
               to="/products?category=bra"
               backgroundImage={
@@ -1360,6 +1361,39 @@ function Home() {
               iconClassName="bg-plum-100 text-plum-500 group-hover:bg-plum-200"
               hoverClassName="hover:border-plum-200"
             />
+
+            {/*
+             * کاشی «همهٔ محصولات»: پنج دسته با چیدمان دوستونه در موبایل یک
+             * خانهٔ خالی باقی می‌گذاشت؛ این کاشی همان خانه را پر می‌کند و
+             * مسیر «همهٔ محصولات» را هم داخل خودِ گرید می‌آورد. از `lg` پنهان
+             * است چون آنجا پنج کارت دقیقاً یک ردیف را پر می‌کنند.
+             */}
+            <Link
+              to="/products"
+              className="
+                group flex aspect-[3/4] min-w-0 flex-col items-center justify-center
+                gap-3 overflow-hidden rounded-2xl border border-dashed border-brand-200
+                bg-brand-50/70 p-4 text-center transition-all duration-200
+                hover:border-brand-400 hover:bg-brand-50 active:scale-[0.98]
+                focus-visible:outline-none focus-visible:ring-2
+                focus-visible:ring-brand-400 focus-visible:ring-offset-2 lg:hidden
+              "
+            >
+              <span
+                aria-hidden="true"
+                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-100 text-brand-600 transition group-hover:bg-brand-200 sm:h-11 sm:w-11"
+              >
+                <ArrowLeft size={21} />
+              </span>
+
+              <span className="block text-sm font-black text-brand-700">
+                همهٔ محصولات
+              </span>
+
+              <span className="hidden text-xs text-muted-soft sm:block">
+                همهٔ دسته‌ها یک‌جا
+              </span>
+            </Link>
           </div>
         </div>
       </section>
@@ -1468,9 +1502,7 @@ function Home() {
                   <div className="text-sm">{featuredError}</div>
                 </div>
               ) : (
-                <div className="text-muted">
-                  در حال دریافت محصولات ویژه...
-                </div>
+                <div className="text-muted">در حال دریافت محصولات ویژه...</div>
               )}
             </div>
           )}
