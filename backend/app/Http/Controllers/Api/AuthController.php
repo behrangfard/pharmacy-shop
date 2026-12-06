@@ -32,7 +32,7 @@ class AuthController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
-            'phone' => ['nullable', 'string', 'regex:/^09\d{9}$/'],
+            'phone' => ['nullable', 'string', 'regex:/^09\d{9}$/', 'unique:users,phone'],
             'birth_date' => ['nullable', 'date_format:Y-m-d', 'before:today'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
         ]);
@@ -131,7 +131,13 @@ class AuthController extends Controller
                 'max:255',
                 'unique:users,email,'.$user->id,
             ],
-            'phone' => ['nullable', 'string', 'regex:/^09\d{9}$/'],
+            // شمارهٔ موبایل شناسهٔ ورود پیامکی است، پس باید یکتا بماند.
+            'phone' => [
+                'nullable',
+                'string',
+                'regex:/^09\d{9}$/',
+                'unique:users,phone,'.$user->id,
+            ],
             'birth_date' => ['nullable', 'date_format:Y-m-d', 'before:today'],
             'birthday_greeting_opt_out' => ['nullable', 'boolean'],
         ]);
