@@ -1,6 +1,6 @@
 # راهنمای فنی جامع پروژه «بهرنگ شاپ»
 
-> **نسخهٔ سند:** 1.73
+> **نسخهٔ سند:** 1.74
 > **تاریخ:** ۱۲ آذر ۱۴۰۵ / 2026-12-03
 > **مخاطب:** توسعه‌دهندهٔ جدید، بازبین خارجی، دستیار هوش مصنوعی
 > **دامنه:** کل مونوریپو (`backend/` + `frontend/`)
@@ -275,7 +275,7 @@ npm run dev                   # http://localhost:5173
 | تصاویر | `MEDIA_WEBP` (پیش‌فرض `true`؛ تبدیل خودکار JPG/PNG به WebP در بارگذاری)، `MEDIA_WEBP_QUALITY` (۸۲)، `MEDIA_WEBP_MAX_WIDTH` (۱۹۲۰؛ ۰ = بدون تغییر اندازه) |
 | عمر توکن API | `SANCTUM_EXPIRATION` (دقیقه؛ پیش‌فرض `43200` = ۳۰ روز؛ `0` = بدون انقضا) |
 | CORS | `CORS_ALLOWED_ORIGINS` (پیش‌فرض: `http://localhost:5173,http://localhost:4173`) |
-| پرداخت | `PAYMENT_MODE` (`demo`/`disabled`), `PAYMENT_DEMO_ENABLED`, `COD_MAX_TOTAL` (سقف مبلغ سفارش پرداخت در محل به تومان؛ ۰ = بدون سقف), `COD_FEE` (کارمزد ثابت سفارش پرداخت در محل به تومان؛ ۰ = بدون کارمزد) |
+| پرداخت | `PAYMENT_MODE` (`demo`/`disabled`), `PAYMENT_DEMO_ENABLED`, `COD_MAX_TOTAL` (سقف مبلغ سفارش پرداخت در محل به تومان؛ ۰ = بدون سقف), `COD_FEE` (کارمزد ثابت سفارش پرداخت در محل به تومان؛ ۰ = بدون کارمزد), `PAYMENT_GATEWAY` (درایور پیش‌فرض پرداخت آنلاین؛ پیش‌فرض `manual`), `PAYMENT_MANUAL_ENABLED`, `PAYMENT_CARD_NUMBER` (بدون آن کارت به کارت خاموش است), `PAYMENT_CARD_HOLDER`, `PAYMENT_MANUAL_DEADLINE_MINUTES` (پیش‌فرض ۱۲۰), `PAYMENT_FAKE_ENABLED` (درایور آزمایشی؛ فقط خارج از production) |
 | انبار | `INVENTORY_LOW_STOCK_THRESHOLD` (آستانهٔ پیش‌فرض هشدار موجودی کم؛ پیش‌فرض ۵؛ ۰ = فقط موجودی صفر), `INVENTORY_LOW_STOCK_NOTIFY_COOLDOWN_HOURS` (فاصلهٔ حداقلی اعلان‌های موجودی کم؛ پیش‌فرض ۲۴) |
 | مدیر اولیه | `ADMIN_NAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` |
 | پیام‌رسانی | `MESSAGING_TIMEOUT`, `MESSAGING_AUDIENCE_LIMIT` |
@@ -341,11 +341,15 @@ php artisan view:cache
 ```
 
 - `PAYMENT_MODE` و `PAYMENT_DEMO_ENABLED` در production نادیده گرفته می‌شوند و
-  پرداخت همیشه `disabled` است (`config/payment.php`).
-- **اعلام به چک‌اوت:** `GET /store-settings` فیلد `payment_online_enabled` را
-  برمی‌گرداند (`config('payment.mode') !== 'disabled'`). وقتی `false` باشد،
-  چک‌اوت گزینهٔ «پرداخت آنلاین» را غیرفعال و «پرداخت در محل» را پیش‌فرض می‌کند؛
-  بنابراین در production بدون درگاه واقعی، مشتری به صفحهٔ پرداخت (`403`) نمی‌رسد.
+  حالت آزمایشی همیشه خاموش است (`config/payment.php`). پرداخت آنلاین واقعی با
+  لایهٔ درگاه (`config('payment.gateway')` + `payment.gateways`) کار می‌کند؛
+  درایور `manual` (کارت به کارت) تنها وقتی فعال است که `PAYMENT_CARD_NUMBER`
+  تنظیم شده باشد.
+- **اعلام به چک‌اوت:** `GET /store-settings` فیلد `payment_online_enabled` را از
+  «وجود دست‌کم یک درایور فعال» یا `payment.mode === 'demo'` می‌سازد. وقتی `false`
+  باشد، چک‌اوت گزینهٔ «پرداخت آنلاین» را غیرفعال و «پرداخت در محل» را پیش‌فرض
+  می‌کند؛ بنابراین بدون درگاه/شمارهٔ کارت، مشتری به خطای `403` در صفحهٔ پرداخت
+  نمی‌رسد.
 - `COD_MAX_TOTAL` سقف مبلغ سفارش «پرداخت در محل» است؛ خالی/۰ یعنی بدون سقف.
   همین عدد در `GET /store-settings` هم برگردانده می‌شود و چک‌اوت گزینهٔ COD را
   برای مبالغ بیشتر غیرفعال می‌کند (اعتبارسنجی نهایی سمت سرور).
@@ -535,6 +539,7 @@ php artisan view:cache
 |---|---|
 | `orders` | `user_id` (**nullable** برای سفارش مهمان)، `guest_token` (UUID مرورگر مهمان + یکتایی با `idempotency_key`)، `guest_access_code` (کد پیگیری ۸ کاراکتری یکتا برای بازیابی دسترسی مهمان؛ در پاسخ‌های عادی مخفی است)، `order_number` یکتا، `subtotal/shipping_cost/discount/total`، `cod_fee` (کارمزد ثابت COD، فقط سفارش‌های `cod`؛ ۰ = بدون کارمزد)، `status`، `payment_status`، `payment_method` (`online`/`cod`)، `paid_at`، اطلاعات گیرنده، `notes`، فیلدهای مالیات، `stock_restored_at`، `idempotency_key`، `sales_channel` (پیش‌فرض `other`)، فیلدهای کد تخفیف و حمل‌ونقل |
 | `order_items` | محصول، تنوع، رنگ، تعداد، قیمت واحد، `cost_price`، اطلاعات پک |
+| `payments` | تراکنش پرداخت آنلاین هر سفارش: `gateway` (`manual`/`fake`/درگاه واقعی)، `status` (`pending`/`awaiting_review`/`paid`/`failed`/`cancelled`/`expired`)، `amount`، `ref_id` (کد پیگیری بانکی)، `authority`، `callback_token` (توکن بازگشت از درگاه)، `payer_reference` (پیگیری اعلامی مشتری در کارت به کارت)، `failure_reason`، `payload`، `claimed_at`/`paid_at`؛ ایندکس‌های `order_id+status` و `gateway+authority`. هر سفارش در هر لحظه فقط یک تراکنش باز دارد و `settle` idempotent است |
 | `coupons` | `code` یکتا، `type` (`percent`/`fixed`)، `value`، `min_order_total`، `max_discount`، `usage_limit`/`used_count`، `starts_at`/`expires_at`، `is_active` |
 | `return_requests` | درخواست مرجوعی با وضعیت و دلیل |
 | `addresses` | دفترچهٔ آدرس کاربر + پرچم پیش‌فرض |
@@ -700,7 +705,10 @@ php artisan view:cache
 | `GET/POST /addresses`، `PUT/DELETE /addresses/{id}`، `PATCH /addresses/{id}/default` | دفترچهٔ آدرس |
 | `GET/POST /wishlist`، `DELETE /wishlist/{product}` | علاقه‌مندی |
 | `GET /orders` | فهرست سفارش‌های حساب کاربر (مشاهده/لغو تک‌سفارش برای مهمان هم باز است) |
-| `POST /orders/{orderNumber}/pay` | پرداخت آزمایشی (local) — برای سفارش COD `422` |
+| `POST /orders/{orderNumber}/pay` | شروع/ادامهٔ پرداخت آنلاین: انتقال به درگاه (`payment_url`)، دستور «کارت به کارت» (`instructions`) یا پرداخت آزمایشی محلی؛ سفارش COD و سفارش لغوشده `422` و نبود درگاه فعال `403` (idempotent: تراکنش باز را ادامه می‌دهد) |
+| `POST /orders/{orderNumber}/pay/manual/claim` | اعلام «پرداخت کردم» با `payer_reference`؛ تراکنش به `awaiting_review` می‌رود و اعلان پنل ثبت می‌شود (پس از پایان مهلت `422`) |
+| `GET /payments/callback/{gateway}` | بازگشت از درگاه (عمومی، بدون Sanctum): تایید سمت سرور با `callback_token`، `settle` idempotent و ریدایرکت به `/payment/{orderNumber}?result=success\|failed` |
+| `GET /payments/{payment}/fake/start` | شبیه‌سازی صفحهٔ درگاه آزمایشی برای تست مسیر callback (فقط خارج از production، `404` در production) |
 | `DELETE /orders/{orderNumber}` | حذف سفارش لغوشده توسط صاحب حساب |
 | `POST /orders/{orderNumber}/returns`, `GET /returns` | مرجوعی |
 
@@ -952,9 +960,35 @@ php artisan view:cache
   دیگر با `422` رد می‌شود تا خطای یکتایی `product_id+name` هرگز به‌صورت `500`
   برنگردد. سمت فرانت، `AdminProductForm::syncSavedRowIds` پس از هر ذخیرهٔ
   بدون خروج، شناسهٔ ردیف‌های تازهٔ رنگ/تنوع را از پاسخ سرور به فرم برمی‌گرداند.
-- **پرداخت آنلاین:** فقط آزمایشی. با `POST /orders/{orderNumber}/pay` وضعیت به
-  `payment_status = paid`، `paid_at = now` و `status = processing` تغییر می‌کند.
-  در production این مسیر همیشه `403` می‌دهد.
+- **لایهٔ درگاه پرداخت (`App\Services\Payments`):** `PaymentGateway` قرارداد
+  مشترک است (`key/label/isEnabled/initiate/confirm`) و `PaymentGatewayManager`
+  درایورها را از `config('payment.gateways')` می‌سازد. افزودن درگاه واقعی
+  (زرین‌پال/آیدی‌پی/…) = یک کلاس تازه + ردیف config + envهای آن؛ مسیرها، جدول
+  `payments` و رابط کاربری تغییری لازم ندارند. `PaymentService` تنها جایی است که
+  وضعیت `payments`/`orders` را می‌نویسد: `start` (تراکنش باز را ادامه یا تراکنش
+  تازه می‌سازد)، `claim` (کارت به کارت → `awaiting_review` + اعلان پنل)،
+  `settle` (idempotent: `payment_status=paid`، `paid_at`، `status=processing`،
+  بستن تراکنش‌های باز دیگر) و `fail`. تست: `tests/Feature/PaymentGatewayTest.php`.
+- **کارت به کارت (`manual`):** `POST /orders/{n}/pay` شمارهٔ کارت (از
+  `PAYMENT_CARD_NUMBER`/`PAYMENT_CARD_HOLDER`) و مهلت
+  (`PAYMENT_MANUAL_DEADLINE_MINUTES`) را برمی‌گرداند؛ مشتری با
+  `POST /orders/{n}/pay/manual/claim` اعلام پرداخت می‌کند و تراکنش تا تایید مدیر
+  `awaiting_review` می‌ماند (سفارش هنوز `unpaid` است). تایید/رد همان
+  `PATCH /admin/orders/{orderNumber}/payment` است (`ref_id` اختیاری)؛ ادمین از
+  همان صفحهٔ مدیریت سفارش‌ها دکمهٔ «ثبت دریافت وجه» را برای سفارش آنلاین هم
+  می‌بیند و در صورت نبود تراکنش در انتظار تایید، `422` با پیام روشن می‌گیرد.
+  بعد از پایان مهلت، اعلام پرداخت `422` و تراکنش `expired` می‌شود و شروع دوبارهٔ
+  پرداخت تراکنش تازه می‌سازد.
+- **بازگشت از درگاه:** `GET /payments/callback/{gateway}` عمومی است (درگاه توکن
+  Sanctum ندارد) و امنیتش از `payments.callback_token` + `confirm` سمت سرور
+  درایور می‌آید؛ بازگشت دوباره پرداخت را تکرار نمی‌کند و کاربر به
+  `/payment/{orderNumber}?result=success|failed` برمی‌گردد. درایور `fake` فقط
+  خارج از production فعال می‌شود (`PAYMENT_FAKE_ENABLED`) و مسیر `fake/start`
+  در production `404` است؛ تست: `test_fake_gateway_callback_settles_order_only_once`.
+- **پرداخت آزمایشی محلی:** فقط وقتی `APP_ENV=local` و `PAYMENT_MODE=demo`؛ همان
+  رفتار قبلی (پرداخت فوری بدون تراکنش در `payments`) و در production هرگز اجرا
+  نمی‌شود. اگر هیچ درگاهی فعال نباشد `POST /orders/{n}/pay` مثل قبل `403` با
+  پیام «پرداخت آنلاین فروشگاه فعال نیست.» می‌دهد.
 - **رهگیری عمومی:** `POST /orders/track` با «شماره سفارش + شماره تماس» وضعیت،
   اقلام، مبالغ، اطلاعات مرسوله و رویدادهای آن را برمی‌گرداند. شماره تماس در پاسخ
   ماسک می‌شود (`0912***0000`) و این مسیر هیچ تغییری روی سفارش نمی‌دهد
@@ -976,8 +1010,9 @@ php artisan view:cache
   آن `422` می‌دهد. ادمین می‌تواند بدون تسویه اولیه وضعیت را تا `delivered`
   ببرد و بعد از دریافت وجه با `PATCH /admin/orders/{orderNumber}/payment`
   (`payment_status = paid`) آن را تسویه کند؛ بازگشت به `unpaid` هم برای اصلاح
-  خطا مجاز است. تغییر دستی پرداخت سفارش آنلاین `422` می‌گیرد تا آمار فروش
-  دستکاری‌نشدنی بماند.
+  خطا مجاز است. همین مسیر برای تسویهٔ «کارت به کارت» سفارش آنلاین هم استفاده
+  می‌شود (فقط وقتی تراکنش `awaiting_review` وجود دارد)؛ در غیر این صورت تغییر
+  دستی پرداخت سفارش آنلاین `422` می‌گیرد تا آمار فروش دستکاری‌نشدنی بماند.
 - **سقف مبلغ COD:** `config('payment.cod_max_total')` (از `COD_MAX_TOTAL`)
   بیشترین مبلغ مجاز سفارش پرداخت در محل است؛ ۰ یعنی بدون سقف. بررسی بعد از
   محاسبهٔ نهایی `total` و داخل تراکنش ثبت سفارش انجام می‌شود، پس با رد شدن،
@@ -990,10 +1025,11 @@ php artisan view:cache
   برمی‌گرداند و چک‌اوت ردیف کارمزد و مبلغ قابل پرداخت را نشان می‌دهد؛ بررسی
   سقف `COD_MAX_TOTAL` هم شامل کارمزد است. تست: `CodOrderTest`.
 - **روشن/خاموش بودن پرداخت آنلاین:** `GET /store-settings` فیلد
-  `payment_online_enabled` را از `config('payment.mode') !== 'disabled'` می‌سازد
-  (در production همیشه `false`). چک‌اوت با `false` گزینهٔ آنلاین را غیرفعال،
-  «پرداخت در محل» را پیش‌فرض و علت را نمایش می‌دهد؛ اگر مبلغ سبد از سقف COD هم
-  رد شود، ثبت سفارش در فرانت قفل و پیام «تماس با پشتیبانی» نشان داده می‌شود.
+  `payment_online_enabled` را از «دست‌کم یک درایور فعال» یا `payment.mode ===
+  'demo'` می‌سازد (در production بدون `PAYMENT_CARD_NUMBER` و بدون درگاه واقعی
+  `false` است). چک‌اوت با `false` گزینهٔ آنلاین را غیرفعال، «پرداخت در محل» را
+  پیش‌فرض و علت را نمایش می‌دهد؛ اگر مبلغ سبد از سقف COD هم رد شود، ثبت سفارش در
+  فرانت قفل و پیام «تماس با پشتیبانی» نشان داده می‌شود.
   سرور همچنان مستقل از فرانت `403`/`422` می‌دهد. تست: `AdminStoreSettingTest`.
 - **دفتر گردش موجودی (`stock_movements`):** هر تغییر موجودی محصول/تنوع یک ردیف
   در `App\Services\Inventory\StockLedger::record` می‌سازد و `quantity` همیشه
@@ -1742,7 +1778,7 @@ php artisan view:cache
 | ۴ | عمر توکن | **انجام شد (۱.۱۷):** `sanctum.expiration` از `SANCTUM_EXPIRATION` (پیش‌فرض ۳۰ روز)، اینترسپتور ۴۰۱ نشست را پاک و پیام «نشست منقضی شده» می‌دهد؛ `TokenExpirationTest` + `api.test.ts` | refresh token و CSP همچنان باز است |
 | ۵ | تصاویر روی دیسک محلی | **بخشی انجام شد (۱.۱۹):** ابعاد ذاتی بنر/گالری محصول در دیتابیس ذخیره می‌شود (`ImageDimensions`)، تصویر اصلی کارت `alt` پنل را می‌خواند، آپلود بنر/محصول در صورت فعال بودن `gd`/`imagick` به WebP تبدیل می‌شود (`WebpConverter`) و کامند `images:migrate-legacy` مسیرهای قدیمی `products/` را (با تأیید، `--apply`) به `product-images/{id}/` منتقل می‌کند. در محیط فعلی افزونهٔ GD/Imagick نصب نیست، پس WebP فقط بعد از فعال‌سازی آن روی سرور کار می‌کند | پاک‌سازی نهایی: ۵ فایل باقی‌ماندهٔ `storage/app/public/products/` و ۶ فایل `backend/public/storage-old/` — حذف نیاز به تأیید مالک دارد (قاعدهٔ ۷ AGENTS.md)؛ سپس اجرای `php artisan images:webp --apply` روی سرور با GD فعال |
 | ۶ | کش دستی | **انجام شد (۱.۱۸):** `StorefrontCacheObserver` روی ۱۳ مدل ویترین ثبت شد و `StorefrontCache` کلیدهای دسته/برند/محصول/بنر/فونت/نوار/پاپ‌آپ/استوری/نشان/کانال/تنظیمات را پاک می‌کند؛ کلید فیلترها نسخه‌دار شد | — |
-| ۷ | بدون درگاه واقعی | پرداخت آنلاین فقط demo است (در production بسته) و COD دستی تسویه می‌شود | اتصال درگاه واقعی؛ سقف مبلغ COD در ۱.۱۰ و کارمزد ثابت آن در ۱.۱۸ اضافه شد |
+| ۷ | درگاه بانکی واقعی | **لایه آماده شد (۱.۷۴):** `PaymentGateway` + `PaymentGatewayManager` + جدول `payments` + مسیر عمومی callback + «کارت به کارت» با تایید مدیر + درایور آزمایشی؛ پرداخت آنلاین دیگر فقط demo نیست | مرچنت‌کد/کلید درگاه + کلاس درایور همان درگاه (زرین‌پال/آیدی‌پی/…) + اینماد و HTTPS |
 | ۸ | بدون i18n | متن‌های فارسی در JSX/کنترلرها تکرار شده‌اند | استخراج فرهنگ لغت در صورت نیاز به چند‌زبانه |
 | ۹ | اسکرول صفحهٔ محصولات | پس از بازطراحی فیلتر، لایه‌های اسکرول داخلی حذف شدند و فقط `max-h` سایدبار به‌عنوان محافظ باقی مانده | بررسی دوره‌ای در ارتفاع‌های کم |
 | ۱۰ | لودر شبکهٔ محصولات | **انجام شد (۱.۹):** ۱۲ کارت اسکلتی با `animate-pulse` و `aria-busy` جای `Loader2` در `/products` | — |
@@ -1889,6 +1925,7 @@ node -p "require('./package.json').dependencies.react"
 | 1.61 | 2026-11-29 | **آماده‌سازی استقرار واقعی (Railway) — بخش کد:** `trustProxies(at: '*')` به `backend/bootstrap/app.php` اضافه شد تا پشت پروکسی ابری، اسکیم `https` و IP واقعی کلاینت درست تشخیص داده شود (بدون آن آدرس‌های مطلق http ساخته می‌شد و rate limit همهٔ کاربران را یک IP می‌دید)؛ قفل‌شده با دو تست جدید در `TrustedProxyTest`. اسکریپت `frontend/scripts/generate-sitemap.mjs` اصلاح شد: `robots.txt` و `dist/_redirects` حالا **همیشه** ساخته می‌شوند (قبلاً بدون `VITE_SITE_URL` هیچ‌کدام نوشته نمی‌شد و سایت زنده robots نداشت) و `_redirects` علاوه بر ریدایرکت‌های ۳۰۱ خط fallback اسپا `/*  /index.html  200` را دارد تا رفرش مسیرهای عمیق ۴۰۴ ندهد؛ `sitemap.xml` مثل قبل فقط با `VITE_SITE_URL` ساخته می‌شود و ارجاع `Sitemap:` در robots هم شرطی شد. سند جدید `DEPLOY.md` (دو سرویس API/سایت با Root Directory درست، Volume روی `backend/storage/app/public`، Pre-Deploy شامل `migrate --force` + `storage:link` + `optimize`، Healthcheck `/up`، سرویس Cron برای `schedule:run`، نام متغیرهای هر سرویس، هشدار «`db:seed` فقط یک‌بار»، اسموک تست ۱۰ موردی و جدول عیب‌یابی) + ردیف آن در نقشهٔ `AGENTS.md` و §۴ سند. تولید اسکریپت: `_redirects`=۱ فایل، `robots.txt`=۱ فایل؛ کل تست بک‌اند ۶۰۰ تست/۳۰۲۷ assertion سبز، `npm run build` سبز (2.16s) و `oxlint` ۰ خطا/۲۲۴ فایل |
 | 1.62 | 2026-12-02 | **انتقال «کارت محصول» به بخش محصولات + تفکیک قیمت/صرفه‌جویی/ارزش افزوده + صفحهٔ محصول:** بخش تنظیمات کارت از انتهای «تنظیمات فروشگاه» به صفحهٔ جدید `/admin/product-cards` (`pages/AdminProductCards.tsx`) منتقل شد؛ مسیر با گارد `settings.manage`، آیتم سایدبار «کارت محصول» بعد از «محصولات» (`adminNavItems.ts` + `adminSidebarLayout.ts`، گروه فروشگاه) و دکمهٔ میان‌بر در سرصفحهٔ `AdminProducts`؛ در `AdminSettings` فقط یک لینک راهنما ماند. سه سوییچ مستقل `savings` و `vat` به گروه‌های `grid`/`home`/`rail` بک‌اند (`StoreSetting::PRODUCT_CARD_DEFAULTS` + `AdminProductCardController`) و فرانت (`services/storeSettings.ts`: اینترفیس، پیش‌فرض، نرمال‌سازی) اضافه شد و گروه پنجم `detail` (ردیف قیمت صفحهٔ `/product/{slug}`) با گیت `product_card.detail` در `ProductDetail` اعمال می‌شود؛ `ProductCard` (`GridPrice`/`HomePrice`) پراپ‌های `showSavings`/`showVat` گرفت و ریل با `showVat={card.vat}` کار می‌کند (پیش‌فرض `rail.vat=false` برای حفظ رفتار امروز)؛ پیش‌نمایش زنده تب چهارم «صفحهٔ محصول» با نمای فشردهٔ ردیف قیمت (`DetailPricePreview`) گرفت. تست: ۱ تست جدید بک‌اند در `ProductCardSettingsTest`، ۲ تست جدید `ProductCard.test.tsx` و ۱ تست جدید `AdminProductCardSettings.test.tsx`؛ کل بک‌اند ۶۴۸ پاس (۳۲۰۹ assertion)، فرانت ۱۲۹ تست/۲۱ فایل، `tsc` پاک، `oxlint` ۰ خطا/۲۳۷ فایل، `build` سبز (2.15s) |
 | 1.63 | 2026-12-02 | **پیش‌نمایش واقعی و تمام‌عرض «کارت محصول» (بازخورد مالک):** پیش‌نمایش از ستون ۳۲۰ پیکسلی به **بالای صفحه و تمام‌عرض** منتقل شد و به‌جای یک کارت تک، چند محصول واقعی با همان ظرف‌های سایت رندر می‌شود (شبکهٔ صفحهٔ محصولات `grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-3`، صفحهٔ اصلی `grid-cols-2 … lg:grid-cols-4`، ریل `auto-cols-[70%] sm:auto-cols-[44%] lg:auto-cols-[calc((100%-3rem)/4)]`) تا عرض و ارتفاع دقیقاً اندازهٔ فروشگاه باشد. ردیف قیمت صفحهٔ محصول به کامپوننت مشترک `components/ProductPriceSummary.tsx` استخراج شد و `ProductDetail` و پیش‌نمایش هر دو از آن استفاده می‌کنند (کپی دستی `DetailPricePreview` حذف شد)؛ بخش «دادهٔ آزمایشی کارت» با ویرایش نام/قیمت/قیمت قبل/درصد تخفیف/موجودی/دسته/سایز/توضیح/مشمول‌مالیات و ساخت چهار کارت (تخفیف‌دار، بدون تخفیف، ناموجود، بدون ارزش افزوده) اضافه شد؛ فرم تنظیمات در `xl` دو ستونه شد و دکمهٔ «دیدن پیش‌نمایش» (`#card-preview`) به نوار ذخیرهٔ چسبیده آمد. تست: ۱ کیس جدید در `AdminProductCardSettings.test.tsx`؛ فرانت ۱۳۰ تست/۲۱ فایل، `tsc` پاک، `oxlint` ۰ خطا/۲۳۸ فایل، `build` سبز (2.50s) |
+| 1.74 | 2026-12-06 | **لایهٔ درگاه پرداخت + «کارت به کارت» (پرداخت آنلاین بدون درگاه بانکی):** مهاجرت `2026_12_06_120000_create_payments_table` جدول `payments` (سفارش، `gateway`، `status`، `amount`، `ref_id`، `authority`، `callback_token`، `payer_reference`، `failure_reason`، `payload`، `claimed_at`/`paid_at`) و ستون `orders.payment_gateway` را افزود. قرارداد `App\Services\Payments\PaymentGateway` (`key/label/isEnabled/initiate/confirm`) + `PaymentGatewayManager` (از `config('payment.gateways')`؛ `active()`/`onlineEnabled()`/`enabledOptions()`) + `PaymentService` (`start`/`claim`/`settle`/`fail`/`openPayment`/`cancelOpen`؛ هر سفارش فقط یک تراکنش باز، `settle` idempotent، اعلان پنل هنگام اعلام پرداخت) ساخته شد؛ دو درایور: `ManualGateway` (کارت به کارت با `PAYMENT_CARD_NUMBER`/`PAYMENT_CARD_HOLDER`/`PAYMENT_MANUAL_DEADLINE_MINUTES`؛ تایید با `PATCH /admin/orders/{n}/payment` و `ref_id` اختیاری) و `FakeGateway` (پایهٔ تست بازگشت از درگاه؛ در production هارد-بلاک). `config/payment.php` کلیدهای `gateway`/`gateways` را گرفت. مسیرها: `POST /orders/{n}/pay` حالا `payment_url` (انتقال به درگاه)، `instructions` (کارت به کارت) یا حالت demo محلی را برمی‌گرداند و بدون درگاه فعال همان `403` قبلی با پیام «پرداخت آنلاین فروشگاه فعال نیست.»؛ `POST /orders/{n}/pay/manual/claim` (اعلام «پرداخت کردم»)، `GET /payments/callback/{gateway}` (عمومی، امنیت با `callback_token` + تایید سمت سرور، ریدایرکت به `/payment/{n}?result=success|failed`) و `GET /payments/{payment}/fake/start` (فقط غیر production). `payment_online_enabled` در `GET /store-settings` از «درایور فعال یا `payment.mode=demo`» ساخته می‌شود. `orders:release-abandoned` سفارشی که تراکنش باز دارد را لغو نمی‌کند. فرانت: `services/payments.ts` (`normalizeStartPaymentResponse`/`paymentResultFromQuery`/`paymentErrorMessage`/`startOrderPayment`/`claimManualPayment`)، صفحهٔ `Payment.tsx` با بنر نتیجهٔ درگاه، کارت «پرداخت کارت به کارت» (شمارهٔ کارت، کپی، مبلغ، مهلت، ورودی پیگیری، «پرداخت کردم»، حالت «در انتظار تایید») و `AdminOrders.tsx` دکمهٔ «ثبت دریافت وجه» را برای سفارش آنلاین هم نشان می‌دهد. تست: ۱۱ کیس جدید `tests/Feature/PaymentGatewayTest.php` (شامل idempotency بازگشت دوبار از درگاه و بلاک production) و ۱۰ تست `services/payments.test.ts`؛ کل بک‌اند **۶۸۱ تست/۳۳۷۶ assertion**، فرانت **۲۴ فایل/۱۶۲ تست**، `tsc` پاک، `oxlint` ۰ خطا (۲۴۴ فایل) و `build` سبز (2.99s). مستندات: DEPLOY.md (envهای کارت به کارت + `config:cache`)، SITE_GUIDE (روش تایید کارت به کارت)، APPEARANCE_MAP (کارت پرداخت دستی) و `.env.example` |
 | 1.73 | 2026-12-06 | **ورود و ثبت‌نام با پیامک (OTP) + حفظ ورود با رمز:** مسیرهای عمومی `POST /auth/otp/request` و `POST /auth/otp/verify` با کنترلر جدید `App\Http\Controllers\Api\OtpAuthController` اضافه شد — کد ۶ رقمی تصادفی با TTL ۱۲۰ ثانیه که فقط **هش** آن در کش می‌ماند، حداکثر ۵ تلاش، cooldown ۶۰ ثانیه‌ای، سقف ۱۰ ارسال در شبانه‌روز برای هر شماره، limiter تازهٔ `otp` (۵/دقیقه به ازای شماره) و ارسال با همان `MessagingManager::driver('sms')` (بدون ثبت در `outbound_messages`)؛ `verify` حسابِ همان `users.phone` را وارد می‌کند و اگر نبود حساب تازه (بدون ایمیل/رمز) می‌سازد و `phone_verified_at` را ثبت می‌کند، سپس توکن Sanctum با همان ساختار `{user, token}` ورود معمولی برمی‌گرداند (`registered: true/false`)؛ نبود پیامک فعال = `503` با `sms_unavailable`. مهاجرت `2026_12_06_000000_add_phone_auth_to_users_table` ستون `phone_verified_at` را افزود، `email`/`password` را NULLپذیر کرد و `users.phone` را یکتا کرد (با پاک‌سازی مقدار خالی و مهار خطای دادهٔ تکراری). `AuthController` اکنون از trait مشترک `App\Support\PresentsAuthUser` استفاده می‌کند، `update` ایمیل را اختیاری می‌داند و `changePassword` برای حسابِ بدون رمز «رمز فعلی» نمی‌خواهد. فرانت: `services/otpAuth.ts` (`normalizeMobileInput` با ارقام فارسی/عربی-هندی و پیش‌شمارهٔ `+98`/`0098`، `isValidMobile`، `formatCountdown` با رقم فارسی، `requestOtp`/`verifyOtp`)، صفحهٔ `/login` دو تب «ورود با پیامک» (پیش‌فرض) و «ورود با رمز» با ورودی شماره، ورودی ۶ رقمی `dir=ltr`، شمارش معکوس ارسال مجدد و «تغییر شماره»، و `/register` یک نشانی به ورود پیامکی گرفت. چیدمان بدون پرش: هر دو پنل ورود و هر دو مرحلهٔ پیامک در یک سلول گرید (`grid` + `col-start-1 row-start-1`) روی هم رندر می‌شوند و پنل غیرفعال `invisible pointer-events-none` + `inert` + `aria-hidden` است، پس ارتفاع کارت وسط‌چین با تغییر تب/مرحله ثابت می‌ماند. تست: ۱۰ کیس جدید `tests/Feature/OtpAuthTest.php` و ۱۲ تست `services/otpAuth.test.ts`؛ کل بک‌اند **۶۷۰ تست/۳۳۳۲ assertion** سبز، فرانت **۲۳ فایل/۱۵۲ تست**، `tsc` پاک، `oxlint` ۰ خطا (۲۴۲ فایل) و `npm run build` سبز (2.59s) |
 | 1.72 | 2026-12-06 | **نشانگر مینیمال مراحل خرید (Checkout Progress):** کامپوننت مشترک `components/CheckoutProgress.tsx` با چهار مرحلهٔ «سبد خرید → اطلاعات و ارسال → پرداخت → تأیید سفارش» ساخته شد و در سه صفحهٔ مسیر خرید (`Cart` با `current="cart"`، `Checkout` با `"details"`، `Payment` با `"payment"` و برای سفارش پرداخت‌شده/COD با `"done"`) بالای گرید محتوا و زیر سرصفحه رندر می‌شود. ظاهر مینیمال: دایره‌های ۲۴px با خط مویی ۱px بین آن‌ها — انجام‌شده = دایرهٔ توپر `brand-600` + تیک سفید، جاری = دایرهٔ تورفته با `ring-[3px] ring-brand-100` و برچسب `font-black`، بعدی = `border-line-strong` + متن `muted-soft`؛ همه با `transition-colors duration-300` و فاصله‌های منطقی (`ms-2`/`mx-2 sm:mx-3`) که در RTL درست می‌نشینند (کلاس رنگ/چیدمان از ادعای مالک: فقط با Tailwind موجود، بدون CSS جدید). زیر `sm` برچسب‌ها پنهان می‌شوند و سطر «مرحلهٔ ۲ از ۴» + عنوان همان مرحله با رقم فارسی (`toPersianDigits`) بالای ریل می‌آید تا ریل در موبایل شلوغ نشود. دسترس‌پذیری: `nav[aria-label="مراحل خرید"]`، `aria-current="step"` تنها روی مرحلهٔ جاری، خطوط اتصال `aria-hidden` و متن پنهان `sr-only` «انجام شد» برای مراحل تکمیل‌شده. تست: ۶ کیس جدید در `CheckoutProgress.test.tsx`؛ فرانت ۲۲ فایل/۱۴۰ تست سبز، `tsc` پاک، `oxlint` ۰ خطا (۲۴۰ فایل)، `build` 1.71s و وجود `.ring-[3px]`/`.ms-2`/`.ring-brand-100` در CSS بیلد چک شد. بک‌اند دست‌نخورده |
 | 1.71 | 2026-12-03 | **تصویر جدا برای موبایل و دسکتاپ کارت‌های «دسته‌بندی محصولات» (تکمیل ۱.۷۰):** چون کارت در موبایل/تبلت عریض (~۲:۱) و در دسکتاپ (`lg` +) مربع ۱:۱ رندر می‌شود، یک فایل در هر دو نسبت کادر درستی نمی‌داد. کلید دوم `home_category_cards_mobile` (پیش‌فرض `{}`) به `store_settings` اضافه شد و `StoreSetting::homeCategoryCardImages($variant)`/`saveHomeCategoryCardImages($images, $variant)` نسخه‌دار شدند (`HOME_CATEGORY_CARD_VARIANTS = ['desktop','mobile']`؛ مقدار ناشناخته = دسکتاپ). `POST /admin/content/category-cards/image` فیلد اختیاری `variant` گرفت (نبودن = دسکتاپ) و فایل قبلی فقط همان نسخه پاک می‌شود؛ `DELETE /admin/content/category-cards/{slug}?variant=mobile` تنها تصویر موبایل را حذف می‌کند؛ پاسخ `index` حالا `mobile_image`/`mobile_url` هم دارد و `GET /store-settings` هر دو نقشه را برمی‌گرداند. فرانت: `services/homeCategoryCards.ts` (نوع `HomeCategoryCardVariant`، فیلدهای `mobile_image`/`mobile_url`)، `services/storeSettings.ts` (کلید `home_category_cards_mobile` + تابع صادرشدهٔ `normalizeCategoryCardImages` که هر دو نقشه را — حتی به‌شکل رشتهٔ JSON در کش قدیمی — نرمال می‌کند)، تب «کارت‌های دسته‌بندی» (`AdminHomeCategoryCardsPanel`) برای هر کارت دو کادر پیش‌نمایش/آپلود/حذف جدا شد (دسکتاپ مربع ۱۶۰۰×۱۶۰۰، موبایل عریض ۱۲۰۰×۶۰۰) و `CategoryCard` در `Home.tsx` با `<picture>` + `<source media="(min-width: 1024px)">` فقط فایل همان اندازه را دانلود می‌کند؛ خالی‌بودن نسخهٔ موبایل یعنی همان تصویر دسکتاپ (سازگار با تنظیم فعلی). تست: ۷ تست جدید در `AdminHomeCategoryCardTest`؛ کل بک‌اند ۶۶۰ تست/۳۲۷۷ assertion سبز، فرانت ۱۳۴ تست/۲۱ فایل (۴ تست جدید `normalizeCategoryCardImages`)، `tsc` پاک، `oxlint` ۰ خطا (۲۳۸ فایل)، `build` سبز (2.05s) و وجود `.aspect-[2/1]` در CSS بیلد چک شد |

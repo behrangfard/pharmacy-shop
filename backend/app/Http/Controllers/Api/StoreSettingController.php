@@ -74,7 +74,8 @@ class StoreSettingController extends Controller
                  * محل» را پیش‌فرض می‌کند تا مشتری به خطای 403 در صفحهٔ پرداخت
                  * نخورد. اعتبارسنجی نهایی همیشه سمت سرور است.
                  */
-                'payment_online_enabled' => config('payment.mode') !== 'disabled',
+                'payment_online_enabled' => app(\App\Services\Payments\PaymentGatewayManager::class)->onlineEnabled()
+                    || config('payment.mode') === 'demo',
 
                 /*
                  * تنظیمات «چه اطلاعاتی روی کارت محصول نمایش داده شود»، به

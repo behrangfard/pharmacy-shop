@@ -31,6 +31,7 @@ class Order extends Model
         'status',
         'payment_status',
         'payment_method',
+        'payment_gateway',
         'paid_at',
         'phone',
         'address',
@@ -97,5 +98,13 @@ class Order extends Model
     public function shipments(): HasMany
     {
         return $this->hasMany(Shipment::class);
+    }
+
+    /**
+     * تلاش‌های پرداخت آنلاین این سفارش (درگاه، کارت به کارت، آزمایشی).
+     */
+    public function payments(): HasMany
+    {
+        return $this->hasMany(Payment::class);
     }
 }

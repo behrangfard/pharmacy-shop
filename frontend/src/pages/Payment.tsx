@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import {
   ArrowRight,
   CreditCard,
@@ -12,12 +12,20 @@ import {
   ChevronLeft,
   ReceiptText,
   Wallet,
+  Copy,
 } from "lucide-react";
 
 import Layout from "../components/Layout";
 import CheckoutProgress from "../components/CheckoutProgress";
 import { usePrivatePageMeta } from "../hooks/usePageMeta";
 import api from "../services/api";
+import {
+  claimManualPayment,
+  paymentErrorMessage,
+  paymentResultFromQuery,
+  startOrderPayment,
+} from "../services/payments";
+import type { PaymentInstructions } from "../services/payments";
 import { trackPurchase } from "../utils/analytics";
 
 type OrderData = {
@@ -57,6 +65,25 @@ function Payment() {
   const [paying, setPaying] = useState(false);
   const [error, setError] = useState("");
 
+  /** پیام موفقیت (اعلام پرداخت / بازگشت موفق از درگاه). */
+  const [notice, setNotice] = useState("");
+
+  /** دستور پرداخت «کارت به کارت» که سرور برمی‌گرداند. */
+  const [instructions, setInstructions] = useState<PaymentInstructions | null>(
+    null,
+  );
+
+  /** پرداخت اعلام شده و در انتظار تایید فروشگاه است. */
+  const [awaitingReview, setAwaitingReview] = useState(false);
+  const [payerReference, setPayerReference] = useState("");
+  const [claiming, setClaiming] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  const [searchParams] = useSearchParams();
+
+  /** نتیجهٔ بازگشت از درگاه (`?result=success|failed`). */
+  const gatewayResult = paymentResultFromQuery(searchParams.get("result"));
+
   useEffect(() => {
     if (!orderNumber) {
       setError("شماره سفارش مشخص نیست.");
@@ -77,6 +104,16 @@ function Payment() {
 
         if (active) {
           setOrder(data);
+
+          /*
+           * بازگشت از درگاه: تایید پرداخت سمت سرور انجام شده است؛ فقط نتیجه
+           * به کاربر نشان داده می‌شود (وضعیت سفارش هم دوباره از سرور خوانده شد).
+           */
+          if (gatewayResult === "success") {
+            setNotice("پرداخت شما با موفقیت انجام و تایید شد.");
+          } else if (gatewayResult === "failed") {
+            setError("پرداخت انجام نشد یا لغو شد. می‌توانید دوباره تلاش کنید.");
+          }
         }
       } catch (error: any) {
         console.error("Payment order error:", error);
@@ -99,7 +136,7 @@ function Payment() {
     return () => {
       active = false;
     };
-  }, [orderNumber]);
+  }, [orderNumber, gatewayResult]);
 
   const formatPrice = (value: string | number) => {
     const numericValue = Number(value);
@@ -141,7 +178,32 @@ function Payment() {
     setError("");
 
     try {
-      await api.post(`/orders/${orderNumber}/pay`);
+      const result = await startOrderPayment(orderNumber);
+
+      if (result.alreadyPaid) {
+        navigate(`/account/orders/${orderNumber}`);
+        return;
+      }
+
+      /*
+       * انتقال به درگاه واقعی: مرورگر سایت را ترک می‌کند و پس از پرداخت با
+       * `?result=success|failed` به همین صفحه برمی‌گردد (تایید سمت سرور).
+       */
+      if (result.mode === "redirect" && result.paymentUrl) {
+        window.location.href = result.paymentUrl;
+        return;
+      }
+
+      /*
+       * کارت به کارت: شمارهٔ کارت و مهلت نمایش داده می‌شود؛ تراکنش تا تایید
+       * مدیر «در انتظار بررسی» می‌ماند و سفارش پرداخت‌شده نیست.
+       */
+      if (result.mode === "manual") {
+        setInstructions(result.instructions);
+        setAwaitingReview(result.awaitingReview);
+        setNotice(result.message);
+        return;
+      }
 
       /*
        * GA4: سفارش آنلاین فقط پس از موفقیت پرداخت «خرید» است؛ شمارهٔ سفارش
@@ -174,6 +236,57 @@ function Payment() {
       );
     } finally {
       setPaying(false);
+    }
+  };
+
+  /** اعلام «پرداخت کردم» پس از واریز کارت به کارت. */
+  const handleClaim = async () => {
+    if (!orderNumber || claiming) {
+      return;
+    }
+
+    if (payerReference.trim().length < 2) {
+      setError("شمارهٔ پیگیری یا ۴ رقم آخر کارت را وارد کنید.");
+      return;
+    }
+
+    setClaiming(true);
+    setError("");
+
+    try {
+      const result = await claimManualPayment(orderNumber, payerReference);
+
+      setAwaitingReview(result.awaitingReview);
+      setNotice(result.message);
+    } catch (error: unknown) {
+      console.error("Payment claim error:", error);
+
+      setError(
+        paymentErrorMessage(
+          error,
+          "ثبت اعلام پرداخت با خطا مواجه شد. لطفاً دوباره تلاش کنید.",
+        ),
+      );
+    } finally {
+      setClaiming(false);
+    }
+  };
+
+  /** کپی شمارهٔ کارت برای واریز. */
+  const handleCopyCard = async () => {
+    const cardNumber = instructions?.card_number?.replace(/\s+/g, "") ?? "";
+
+    if (cardNumber === "") {
+      return;
+    }
+
+    try {
+      await navigator.clipboard.writeText(cardNumber);
+
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setError("کپی شمارهٔ کارت ممکن نشد؛ لطفاً دستی یادداشت کنید.");
     }
   };
 
@@ -316,6 +429,13 @@ function Payment() {
                 </div>
               )}
 
+              {notice !== "" && (
+                <div className="mt-5 flex items-start gap-3 rounded-xl bg-brand-50 border border-brand-100 text-stock-700 p-4 text-sm font-bold">
+                  <CheckCircle2 size={19} className="flex-shrink-0 mt-0.5" />
+                  <span>{notice}</span>
+                </div>
+              )}
+
               {alreadyPaid ? (
                 <div className="mt-7 rounded-2xl bg-brand-50 border border-brand-100 p-6 text-center">
                   <div className="w-14 h-14 mx-auto rounded-2xl bg-brand-100 text-stock flex items-center justify-center">
@@ -421,6 +541,110 @@ function Payment() {
                 </div>
               )}
             </section>
+
+            {!alreadyPaid && instructions !== null && (
+              <section className="bg-surface rounded-3xl border border-brand-100 shadow-sm p-5 sm:p-7">
+                <div className="flex items-center gap-3 mb-5">
+                  <div className="w-11 h-11 rounded-xl bg-brand-50 text-brand-600 flex items-center justify-center">
+                    <Wallet size={22} />
+                  </div>
+
+                  <div>
+                    <h2 className="text-lg font-black">پرداخت کارت به کارت</h2>
+                    <p className="text-sm text-muted mt-1">
+                      مبلغ سفارش را به کارت زیر واریز کنید.
+                    </p>
+                  </div>
+                </div>
+
+                <div className="rounded-2xl bg-brand-50 border border-brand-100 p-4 space-y-3">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-xs text-brand-500">شمارهٔ کارت</span>
+
+                    <button
+                      type="button"
+                      onClick={handleCopyCard}
+                      className="inline-flex items-center gap-1.5 text-xs font-bold text-brand-700 hover:text-brand-800 transition-colors"
+                    >
+                      <Copy size={14} />
+                      {copied ? "کپی شد" : "کپی شماره"}
+                    </button>
+                  </div>
+
+                  <p
+                    className="text-xl font-black text-brand-700 tracking-[0.18em]"
+                    dir="ltr"
+                  >
+                    {instructions.card_number}
+                  </p>
+
+                  {instructions.card_holder !== "" && (
+                    <p className="text-sm text-muted">
+                      به نام:{" "}
+                      <span className="font-bold text-ink">
+                        {instructions.card_holder}
+                      </span>
+                    </p>
+                  )}
+
+                  <div className="flex items-center justify-between gap-3 pt-3 border-t border-brand-100 text-sm">
+                    <span className="text-muted">مبلغ واریز</span>
+                    <span className="font-black text-ink">
+                      {formatPrice(instructions.amount)} تومان
+                    </span>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-3 text-sm">
+                    <span className="text-muted">مهلت اعلام پرداخت</span>
+                    <span className="font-bold text-ink">
+                      {formatPrice(instructions.deadline_minutes)} دقیقه
+                    </span>
+                  </div>
+                </div>
+
+                {awaitingReview ? (
+                  <div className="mt-5 flex items-start gap-2 rounded-2xl bg-gold-50 border border-gold-100 text-gold p-4 text-sm font-bold">
+                    <Clock3 size={18} className="flex-shrink-0 mt-0.5" />
+                    <span>
+                      پرداخت شما اعلام شد و در انتظار تایید فروشگاه است. پس از
+                      تایید، وضعیت سفارش در حساب کاربری به‌روزرسانی می‌شود.
+                    </span>
+                  </div>
+                ) : (
+                  <div className="mt-5 space-y-3">
+                    <label
+                      htmlFor="payer-reference"
+                      className="block text-sm font-bold text-ink-soft"
+                    >
+                      شمارهٔ پیگیری یا ۴ رقم آخر کارت شما
+                    </label>
+
+                    <input
+                      id="payer-reference"
+                      value={payerReference}
+                      onChange={(event) => setPayerReference(event.target.value)}
+                      inputMode="numeric"
+                      placeholder="مثلاً ۱۲۳۴"
+                      className="w-full rounded-xl border border-line bg-cream px-4 py-3 text-sm focus:outline-none focus:ring-2 focus:ring-brand-200"
+                    />
+
+                    <button
+                      type="button"
+                      onClick={handleClaim}
+                      disabled={claiming}
+                      className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-stock hover:bg-stock-700 text-white py-3 font-black transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
+                    >
+                      {claiming ? (
+                        <Loader2 size={18} className="animate-spin" />
+                      ) : (
+                        <CheckCircle2 size={18} />
+                      )}
+                      پرداخت کردم
+                    </button>
+                  </div>
+                )}
+              </section>
+            )}
 
             <section className="bg-surface rounded-3xl border border-line shadow-sm p-5 sm:p-7">
               <div className="flex items-center gap-3 mb-5">
@@ -540,7 +764,7 @@ function Payment() {
                 </div>
               </div>
 
-              {!alreadyPaid && !isCod && (
+              {!alreadyPaid && !isCod && !awaitingReview && (
                 <button
                   type="button"
                   onClick={handlePayment}

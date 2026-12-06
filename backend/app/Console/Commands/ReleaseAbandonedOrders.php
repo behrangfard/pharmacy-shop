@@ -8,6 +8,7 @@ use App\Services\Orders\OrderSalesService;
 use App\Services\Orders\OrderStockService;
 use App\Support\OrderStatus;
 use App\Support\PaymentMethod;
+use App\Support\PaymentStatus;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\DB;
 
@@ -49,6 +50,14 @@ class ReleaseAbandonedOrders extends Command
              */
             ->where('payment_method', '!=', PaymentMethod::COD)
             ->whereNull('stock_restored_at')
+            /*
+             * سفارشی که تراکنش پرداخت باز دارد (درگاه یا کارت به کارتِ در
+             * انتظار تایید) نباید وسط پرداخت لغو شود. ابطال تراکنش‌های کهنه
+             * جداگانه انجام می‌شود و این سفارش در اجرای بعدی بررسی می‌شود.
+             */
+            ->whereDoesntHave('payments', function ($query): void {
+                $query->whereIn('status', PaymentStatus::OPEN);
+            })
             ->where('created_at', '<=', $deadline)
             ->orderBy('id')
             ->limit($limit)

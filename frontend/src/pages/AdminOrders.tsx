@@ -716,7 +716,17 @@ function AdminOrders() {
   const recordCodPayment = async () => {
     if (!selectedOrder || updatingPayment) return;
 
-    if (selectedOrder.payment_method !== "cod") return;
+    /*
+     * ثبت دریافت وجه دو حالت دارد: سفارش «پرداخت در محل» و سفارش آنلاینی که
+     * مشتری پرداخت کارت به کارت را اعلام کرده است. اعتبارسنجی نهایی سمت سرور
+     * انجام می‌شود (اگر تراکنشی در انتظار تایید نباشد، پیام خطا برمی‌گردد).
+     */
+    if (
+      selectedOrder.payment_method !== "cod" &&
+      selectedOrder.payment_method !== "online"
+    ) {
+      return;
+    }
 
     try {
       setUpdatingPayment(true);
@@ -1992,7 +2002,8 @@ function AdminOrders() {
               />
             </div>
 
-            {selectedOrder.payment_method === "cod" &&
+            {(selectedOrder.payment_method === "cod" ||
+              selectedOrder.payment_method === "online") &&
               selectedOrder.payment_status !== "paid" &&
               selectedOrder.status !== "cancelled" && (
                 <div
@@ -2012,8 +2023,9 @@ function AdminOrders() {
                   <span
                     style={{ color: "#8a652f", fontSize: 13, fontWeight: 700 }}
                   >
-                    این سفارش «پرداخت در محل» است؛ پس از دریافت وجه، پرداخت را
-                    ثبت کنید.
+                    {selectedOrder.payment_method === "cod"
+                      ? "این سفارش «پرداخت در محل» است؛ پس از دریافت وجه، پرداخت را ثبت کنید."
+                      : "اگر مشتری پرداخت «کارت به کارت» را اعلام کرده است، پس از بررسی واریز، پرداخت را ثبت کنید."}
                   </span>
 
                   <button

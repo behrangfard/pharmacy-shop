@@ -152,7 +152,7 @@ class OrderPaymentTest extends TestCase
             ->assertJsonPath('success', false)
             ->assertJsonPath(
                 'message',
-                'پرداخت آزمایشی غیرفعال است.'
+                'پرداخت آنلاین فروشگاه فعال نیست.'
             );
 
         $this->assertDatabaseHas('orders', [

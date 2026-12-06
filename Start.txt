@@ -4937,3 +4937,25 @@ Nginx/PHP/MySQL، کران `schedule:run`، بکاپ روزانهٔ رمزنگا
   ثابت می‌ماند و تب‌ها جابه‌جا نمی‌شوند. `min-h-6` روی زیرنویس و `min-h-12` روی
   متن راهنمای پایین فرم هم برای یکسان‌ماندن طول متن اضافه شد.
 
+
+## ۱.۷۵ — لایهٔ درگاه پرداخت + «کارت به کارت» (پرداخت آنلاین بدون درگاه بانکی)
+
+- **هدف:** بستن مسیر پرداخت آنلاین بدون داشتن درگاه بانکی، طوری که بعد از گرفتن
+  درگاه فقط یک کلاس درایور اضافه شود و چیزی از دیتابیس/مسیرها/UI عوض نشود.
+- **انجام‌شده:** جدول `payments` + `orders.payment_gateway`؛
+  `App\Services\Payments\{PaymentGateway,PaymentGatewayManager,PaymentService,ManualGateway,FakeGateway}`؛
+  مسیرهای `POST /orders/{n}/pay` (سه حالته: درگاه/کارت به کارت/demo)،
+  `POST /orders/{n}/pay/manual/claim`، `GET /payments/callback/{gateway}` (عمومی،
+  idempotent) و `GET /payments/{payment}/fake/start` (فقط غیر production)؛
+  `payment_online_enabled` بر اساس درایور فعال؛ `orders:release-abandoned` سفارش با
+  تراکنش باز را لغو نمی‌کند؛ تایید/رد کارت به کارت با همان
+  `PATCH /admin/orders/{n}/payment` (+`ref_id`) از صفحهٔ سفارش‌های پنل.
+- **فرانت:** `services/payments.ts`، صفحهٔ `Payment.tsx` (کارت کارت به کارت + بنر
+  نتیجهٔ درگاه + حالت «در انتظار تایید») و دکمهٔ «ثبت دریافت وجه» برای سفارش
+  آنلاین در `AdminOrders.tsx`.
+- **راستی‌آزمایی:** بک‌اند `681 تست/3376 assertion` سبز؛ فرانت `24 فایل/162 تست`،
+  `npx tsc --noEmit` پاک، `npm run lint` ۰ خطا (۲۴۴ فایل)، `npm run build` 2.99s.
+- **باقی‌مانده (تسک بعدی):** نوشتن `ZarinpalGateway`/درایور درگاه واقعی (بعد از
+  مرچنت‌کد + اینماد + HTTPS) — فقط یک کلاس + ردیف config + envها. یادآوری مالک:
+  `PAYMENT_CARD_NUMBER`/`PAYMENT_CARD_HOLDER` + `php artisan config:cache` و
+  `php artisan migrate` در production.

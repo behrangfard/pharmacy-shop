@@ -18,6 +18,8 @@ use App\Services\Orders\OrderSalesService;
 use App\Services\Orders\OrderStockService;
 use App\Support\GuestAccessCode;
 use App\Support\OrderStatus;
+use App\Services\Payments\PaymentGatewayManager;
+use App\Services\Payments\PaymentService;
 use App\Support\PaymentMethod;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
@@ -1011,9 +1013,84 @@ class OrderController extends Controller
     }
 
     /**
-     * پرداخت آزمایشی سفارش
+     * شروع/انجام پرداخت آنلاین سفارش.
+     *
+     * - در محیط local با `PAYMENT_MODE=demo`: همان پرداخت آزمایشی قبلی (بدون درگاه).
+     * - در غیر این صورت: درایور پرداخت فعال (`manual` کارت به کارت به‌صورت
+     *   پیش‌فرض) از مسیر `PaymentService`؛ خروجی یا `payment_url` (انتقال به
+     *   درگاه) است یا `instructions` (شمارهٔ کارت و مهلت).
      */
     public function pay(Request $request, string $orderNumber)
+    {
+        if ($this->demoPaymentEnabled()) {
+            return $this->payDemo($request, $orderNumber);
+        }
+
+        /*
+         * اگر هیچ درگاهی (درگاه واقعی، کارت به کارت یا حالت آزمایشی) فعال
+         * نباشد، همان قرارداد قبلی حفظ می‌شود: 403 با پیام روشن.
+         */
+        if (! app(PaymentGatewayManager::class)->onlineEnabled()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'پرداخت آنلاین فروشگاه فعال نیست.',
+            ], 403);
+        }
+
+        $order = Order::query()
+            ->where('order_number', $orderNumber)
+            ->where('user_id', $request->user()?->id)
+            ->first();
+
+        if ($order === null) {
+            return response()->json([
+                'success' => false,
+                'message' => 'سفارش موردنظر پیدا نشد.',
+            ], 404);
+        }
+
+        $gatewayKey = $request->input('gateway');
+
+        $result = app(PaymentService::class)->start(
+            $order,
+            is_string($gatewayKey) ? $gatewayKey : null
+        );
+
+        if (($result['ok'] ?? false) !== true) {
+            return response()->json([
+                'success' => false,
+                'message' => $result['error'] ?? 'شروع پرداخت ممکن نشد.',
+            ], (int) ($result['status'] ?? 422));
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => $result['message'] ?? 'ادامهٔ پرداخت را انجام دهید.',
+            'data' => [
+                'order' => $order->fresh()->load(
+                    'items.product.images',
+                    'items.variant'
+                ),
+                'payment' => $result['payment'] ?? null,
+                'payment_mode' => $result['payment_mode'] ?? 'redirect',
+                'payment_url' => $result['payment_url'] ?? null,
+                'instructions' => $result['instructions'] ?? null,
+                'awaiting_review' => (bool) ($result['awaiting_review'] ?? false),
+                'already_paid' => (bool) ($result['already_paid'] ?? false),
+            ],
+        ]);
+    }
+
+    /** آیا حالت «پرداخت آزمایشی» محلی فعال است؟ */
+    private function demoPaymentEnabled(): bool
+    {
+        return ! app()->environment('production')
+            && config('payment.mode') === 'demo'
+            && (bool) config('payment.demo_enabled');
+    }
+
+    /** پرداخت آزمایشی محلی (بدون درگاه و فقط خارج از production). */
+    private function payDemo(Request $request, string $orderNumber)
     {
         /*
          * لایه دفاعی دوم: حتی اگر پیکربندی اشتباه باشد،

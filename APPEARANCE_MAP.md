@@ -218,6 +218,9 @@ npm run build        # بیلد واقعی + بررسی حجم چانک
 | دکمهٔ «ثبت سفارش» | کامپوننت `Button` (variant primary) | رنگ از `brand-600` |
 | مراحل تسویه (stepper) | `src/components/CheckoutProgress.tsx` — استفاده در `Cart.tsx`، `Checkout.tsx` و `Payment.tsx` | `aria-current="step"` |
 | اعلان «به سبد اضافه شد» | `src/context/CartContext.tsx` + `components/LiveAnnouncer.tsx` | متن‌ها اینجا؛ رنگ در `Layout` |
+| کارت «پرداخت کارت به کارت» در صفحهٔ پرداخت | `src/pages/Payment.tsx` (بلوک `instructions` — عنوان، شمارهٔ کارت `tracking-[0.18em]`, دکمهٔ کپی، ورودی `payer-reference`, دکمهٔ «پرداخت کردم») | رنگ‌ها از `brand-50/100/500/700`، حالت «در انتظار تایید» با `gold-50/gold-100` |
+| پیام موفقیت/خطای پرداخت | `src/pages/Payment.tsx` (بلوک‌های `error` و `notice`) | `notice` = `bg-brand-50 text-stock-700` |
+| دکمهٔ «ثبت دریافت وجه» برای سفارش آنلاین | `src/pages/AdminOrders.tsx` (~۱۹۹۵، شرط `payment_method` و متن راهنما) | هم برای `cod` و هم برای `online` (کارت به کارت) نمایش داده می‌شود |
 
 ---
 

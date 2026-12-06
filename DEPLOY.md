@@ -126,8 +126,12 @@ Worker با `php artisan queue:work --tries=3` اضافه کنید.
 ۴. `SUPPORT_WEBHOOK_SECRET` تصادفی و طولانی؛ مسیر webhook فقط با HTTPS ثبت شود.
 ۵. رمز مدیر را بعد از اولین ورود از پنل عوض کنید و `ADMIN_PASSWORD` را از
    متغیرها حذف کنید.
-۶. پرداخت آنلاین در production به‌صورت کد بسته است (`config/payment.php`)؛
-   تا اتصال درگاه واقعی فقط «پرداخت در محل» کار می‌کند.
+۶. پرداخت آنلاین با لایهٔ درگاه کار می‌کند (`config/payment.php`). بدون درگاه
+   بانکی، «کارت به کارت» را با `PAYMENT_CARD_NUMBER` و `PAYMENT_CARD_HOLDER`
+   روشن کنید (`PAYMENT_GATEWAY=manual`، مهلت با `PAYMENT_MANUAL_DEADLINE_MINUTES`)
+   و بعد از تغییر env یک‌بار `php artisan config:cache` بزنید. بدون شمارهٔ کارت،
+   گزینهٔ پرداخت آنلاین در چک‌اوت پنهان می‌ماند و فقط «پرداخت در محل» کار می‌کند.
+   درایور آزمایشی (`PAYMENT_FAKE_ENABLED`) در production هرگز فعال نمی‌شود.
 ۷. پیش از اولین انتشار عمومی و بعد از هر تغییر env:
    `php artisan security:check --strict` — خروجی `0` یعنی چکلیست امنیتی
    (debug، کوکی امن، CORS، کلید بکاپ، کانال هشدار و ...) کامل است.

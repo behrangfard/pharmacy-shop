@@ -51,6 +51,7 @@ use App\Http\Controllers\Api\ContactChannelController;
 use App\Http\Controllers\Api\CouponController;
 use App\Http\Controllers\Api\HeaderFooterController;
 use App\Http\Controllers\Api\OrderController;
+use App\Http\Controllers\Api\PaymentController;
 use App\Http\Controllers\Api\OrderTrackingController;
 use App\Http\Controllers\Api\OtpAuthController;
 use App\Http\Controllers\Api\PageController;
@@ -144,6 +145,20 @@ Route::prefix('v1')->group(function () {
     Route::post('/seo/redirects/hit', [SeoController::class, 'hit'])
         ->middleware('throttle:60,1');
 
+    /*
+     * پرداخت آنلاین (عمومی):
+     *
+     * بازگشت از درگاه به سایت نمی‌تواند توکن Sanctum داشته باشد، پس این دو
+     * مسیر بدون احراز هویت ثبت می‌شوند؛ امنیتشان از `payment.callback_token`
+     * (توکن تصادفی هر تراکنش) و تایید سمت سرور درایور می‌آید. مسیر fake فقط
+     * برای تست محلی و خارج از production کار می‌کند.
+     */
+    Route::get('/payments/callback/{gateway}', [PaymentController::class, 'callback'])
+        ->middleware('throttle:60,1');
+
+    Route::get('/payments/{payment}/fake/start', [PaymentController::class, 'fakeStart'])
+        ->middleware('throttle:30,1');
+
     // Authenticated Routes
     Route::middleware('auth:sanctum')->group(function () {
 
@@ -165,6 +180,12 @@ Route::prefix('v1')->group(function () {
             '/orders/{orderNumber}/pay',
             [OrderController::class, 'pay']
         );
+
+        // اعلام «پرداخت کردم» در روش کارت به کارت (نیازمند ورود مشتری)
+        Route::post(
+            '/orders/{orderNumber}/pay/manual/claim',
+            [PaymentController::class, 'claim']
+        )->middleware('throttle:orders');
 
         // Customer Order Returns (مرجوعی)
         Route::get('/returns', [ReturnRequestController::class, 'index']);

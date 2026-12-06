@@ -5,13 +5,16 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\OutboundMessage;
+use App\Models\Payment;
 use App\Models\Product;
 use App\Models\ProductVariant;
 use App\Services\Messaging\OrderStatusMessenger;
 use App\Services\Notifications\AdminNotificationService;
 use App\Services\Orders\OrderCouponService;
 use App\Services\Orders\OrderSalesService;
+use App\Services\Payments\PaymentService;
 use App\Support\PaymentMethod;
+use App\Support\PaymentStatus;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -431,9 +434,12 @@ class AdminOrderController extends Controller
                 'string',
                 Rule::in(['paid', 'unpaid']),
             ],
+
+            // کد پیگیری بانکی برای تایید پرداخت «کارت به کارت» (اختیاری)
+            'ref_id' => ['sometimes', 'nullable', 'string', 'max:120'],
         ]);
 
-        $result = DB::transaction(function () use ($orderNumber, $validated) {
+        $result = DB::transaction(function () use ($orderNumber, $validated, $request) {
             $order = Order::query()
                 ->where('order_number', $orderNumber)
                 ->lockForUpdate()
@@ -446,11 +452,28 @@ class AdminOrderController extends Controller
                 ];
             }
 
+            /*
+             * تسویهٔ دستی دو حالت دارد:
+             * 1) سفارش «پرداخت در محل» (رفتار قبلی)
+             * 2) سفارش آنلاین که مشتری پرداخت «کارت به کارت» را اعلام کرده و
+             *    تراکنشش در انتظار تایید مدیر است.
+             */
+            $manualPayment = null;
+
             if ($order->payment_method !== PaymentMethod::COD) {
-                return [
-                    'error' => 'تغییر دستی وضعیت پرداخت فقط برای سفارش‌های «پرداخت در محل» مجاز است.',
-                    'status' => 422,
-                ];
+                $manualPayment = Payment::query()
+                    ->where('order_id', $order->getKey())
+                    ->where('status', PaymentStatus::AWAITING_REVIEW)
+                    ->orderByDesc('id')
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($manualPayment === null) {
+                    return [
+                        'error' => 'تغییر دستی وضعیت پرداخت فقط برای سفارش‌های «پرداخت در محل» یا پرداخت کارت به کارتِ در انتظار تایید مجاز است.',
+                        'status' => 422,
+                    ];
+                }
             }
 
             if (in_array($order->status, ['cancelled', 'canceled'], true)) {
@@ -467,7 +490,7 @@ class AdminOrderController extends Controller
                 ];
             }
 
-            if ($order->payment_status === $validated['payment_status']) {
+            if ($order->payment_status === $validated['payment_status'] && $manualPayment === null) {
                 return [
                     'order' => $order->load([
                         'items.product.images',
@@ -482,6 +505,27 @@ class AdminOrderController extends Controller
             $order->paid_at = $validated['payment_status'] === 'paid'
                 ? now()
                 : null;
+
+            /*
+             * تراکنش «کارت به کارت» هم باید هم‌زمان بسته شود؛ در تایید،
+             * PaymentService مبلغ/کد پیگیری و وضعیت پرداخت را idempotent
+             * به‌روز می‌کند و در رد، تراکنش را ناموفق ثبت می‌کند.
+             */
+            if ($manualPayment !== null) {
+                $payments = app(PaymentService::class);
+
+                if ($validated['payment_status'] === 'paid') {
+                    $payments->settle($manualPayment, $validated['ref_id'] ?? null, [
+                        'approved_by' => $request->user()?->id,
+                    ]);
+                } else {
+                    $payments->fail(
+                        $manualPayment,
+                        'پرداخت کارت به کارت توسط مدیر تایید نشد.'
+                    );
+                }
+            }
+
             $order->save();
 
             return [
