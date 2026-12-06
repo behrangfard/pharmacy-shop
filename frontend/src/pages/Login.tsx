@@ -208,7 +208,7 @@ function Login() {
               ورود به حساب کاربری
             </h1>
 
-            <p className="text-muted mt-2">
+            <p className="text-muted mt-2 min-h-6">
               {mode === "otp"
                 ? "با شمارهٔ موبایل و کد پیامکی وارد شوید"
                 : "با ایمیل و رمز عبور خود وارد شوید"}
@@ -260,11 +260,23 @@ function Login() {
             </div>
           )}
 
-          {mode === "otp" ? (
-            <form
-              onSubmit={otpStage === "phone" ? handleSendCode : handleVerifyCode}
-              className="space-y-5"
+          {/* هر دو پنل در یک سلول گرید روی هم می‌نشینند تا با عوض‌کردن تب، ارتفاع کارت و جای صفحه نپرد */}
+          <div className="grid">
+            <div
+              aria-hidden={mode !== "otp"}
+              inert={mode !== "otp"}
+              className={
+                mode === "otp"
+                  ? "col-start-1 row-start-1"
+                  : "col-start-1 row-start-1 invisible pointer-events-none"
+              }
             >
+              <form
+                onSubmit={
+                  otpStage === "phone" ? handleSendCode : handleVerifyCode
+                }
+                className="space-y-5"
+              >
               <div>
                 <label
                   htmlFor="login-phone"
@@ -299,8 +311,16 @@ function Login() {
                 </div>
               </div>
 
-              {otpStage === "code" && (
-                <div>
+              <div className="grid">
+                <div
+                  aria-hidden={otpStage !== "code"}
+                  inert={otpStage !== "code"}
+                  className={
+                    otpStage === "code"
+                      ? "col-start-1 row-start-1"
+                      : "col-start-1 row-start-1 invisible pointer-events-none"
+                  }
+                >
                   <div className="mb-2 flex items-center justify-between gap-2">
                     <label
                       htmlFor="login-otp-code"
@@ -359,7 +379,7 @@ function Login() {
                     )}
                   </div>
                 </div>
-              )}
+              </div>
 
               <button
                 type="submit"
@@ -376,17 +396,27 @@ function Login() {
                 {otpStage === "phone" ? "ارسال کد تایید" : "ورود با کد"}
               </button>
 
-              <p className="text-center text-xs leading-6 text-muted">
+              <p className="text-center text-xs leading-6 text-muted min-h-12">
                 {otpStage === "phone"
                   ? "اگر حساب کاربری ندارید، با تایید همین کد برای شما ساخته می‌شود."
                   : "کد را از پیامک خوانده و وارد کنید؛ اعتبار آن ۲ دقیقه است."}
               </p>
-            </form>
-          ) : (
-            <form onSubmit={handleSubmit} className="space-y-5">
-            <div>
-              <label
-                htmlFor="login-email"
+              </form>
+            </div>
+
+            <div
+              aria-hidden={mode !== "password"}
+              inert={mode !== "password"}
+              className={
+                mode === "password"
+                  ? "col-start-1 row-start-1"
+                  : "col-start-1 row-start-1 invisible pointer-events-none"
+              }
+            >
+              <form onSubmit={handleSubmit} className="space-y-5">
+              <div>
+                <label
+                  htmlFor="login-email"
                 className="block text-sm font-bold text-ink-soft mb-2"
               >
                 ایمیل
@@ -447,15 +477,16 @@ function Login() {
               </div>
             </div>
 
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full bg-brand-600 hover:bg-brand-700 text-white rounded-xl p-3.5 font-bold transition disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {loading ? "در حال ورود..." : "ورود به حساب"}
-            </button>
-            </form>
-          )}
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full bg-brand-600 hover:bg-brand-700 text-white rounded-xl p-3.5 font-bold transition disabled:opacity-50 disabled:cursor-not-allowed"
+              >
+                {loading ? "در حال ورود..." : "ورود به حساب"}
+              </button>
+              </form>
+            </div>
+          </div>
 
           <div className="text-center mt-6">
             <span className="text-sm text-muted">

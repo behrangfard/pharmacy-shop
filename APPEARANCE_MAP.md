@@ -225,7 +225,7 @@ npm run build        # بیلد واقعی + بررسی حجم چانک
 
 | می‌خواهم | فایل | نکته |
 |---|---|---|
-| تب‌های «ورود با پیامک» / «ورود با رمز» | `src/pages/Login.tsx` (`role="tablist"` + تابع `tabClass`) | پیش‌فرض = پیامک |
+| تب‌های «ورود با پیامک» / «ورود با رمز» | `src/pages/Login.tsx` (`role="tablist"` + تابع `tabClass`) | پیش‌فرض = پیامک؛ **هر دو پنل در یک سلول گرید (`grid` + `col-start-1 row-start-1`) روی هم رندر می‌شوند** و پنل غیرفعال `invisible pointer-events-none` + `inert` است تا با تغییر تب ارتفاع کارت و «جای صفحه» نپرد |
 | رنگ جعبهٔ «کد پیامک شد» | همان فایل، `bg-brand-50 border-brand-100 text-brand-700` | خطا از `bg-blush-50 text-discount` |
 | ورودی شمارهٔ موبایل و کد ۶ رقمی | همان فایل + `src/services/otpAuth.ts` | هر دو `dir="ltr"`؛ شمارش معکوس `formatCountdown` |
 | نشانی «ورود با کد پیامکی» در ثبت‌نام | `src/pages/Register.tsx` (جعبهٔ `bg-cream`) | متن فارسی، لینک `brand-600` |
