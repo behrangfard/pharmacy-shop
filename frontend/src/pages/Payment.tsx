@@ -111,6 +111,24 @@ function Payment() {
            */
           if (gatewayResult === "success") {
             setNotice("پرداخت شما با موفقیت انجام و تایید شد.");
+
+            /*
+             * GA4: خرید فقط پس از بازگشت موفق از درگاه ثبت می‌شود؛
+             * `transaction_id` = شمارهٔ سفارش جلوی شمارش دوباره را می‌گیرد.
+             */
+            const paidOrder = data as OrderData;
+
+            trackPurchase({
+              orderNumber,
+              totalToman: Number(paidOrder.total ?? 0),
+              shippingToman: Number(paidOrder.shipping_cost ?? 0),
+              items: (paidOrder.items ?? []).map((item) => ({
+                id: item.product_id ?? orderNumber,
+                name: item.product_name ?? "محصول",
+                price: Number(item.unit_price ?? 0),
+                quantity: Number(item.quantity ?? 1),
+              })),
+            });
           } else if (gatewayResult === "failed") {
             setError("پرداخت انجام نشد یا لغو شد. می‌توانید دوباره تلاش کنید.");
           }
