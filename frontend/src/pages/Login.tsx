@@ -1,12 +1,30 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { ArrowRight, Lock, Mail, LogIn } from "lucide-react";
+import {
+  ArrowRight,
+  KeyRound,
+  Loader2,
+  Lock,
+  LogIn,
+  Mail,
+  Smartphone,
+} from "lucide-react";
 
 import Layout from "../components/Layout";
 import { usePrivatePageMeta } from "../hooks/usePageMeta";
 import { useAuth } from "../context/AuthContext";
 import api, { consumeSessionExpiredNotice } from "../services/api";
+import {
+  formatCountdown,
+  isValidMobile,
+  normalizeMobileInput,
+  requestOtp,
+  verifyOtp,
+} from "../services/otpAuth";
 import { STORAGE_KEYS } from "../utils/storageKeys";
+
+/** روش ورود: پیش‌فرض پیامکی (OTP)، مسیر جایگزین رمز عبور. */
+type LoginMode = "otp" | "password";
 
 function Login() {
   usePrivatePageMeta("ورود به حساب", "/login");
@@ -15,8 +33,18 @@ function Login() {
   const location = useLocation();
   const { setUser } = useAuth();
 
+  const [mode, setMode] = useState<LoginMode>("otp");
+
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+
+  /* ورود پیامکی دو مرحله دارد: گرفتن شماره ← وارد کردن کد ۶ رقمی. */
+  const [otpStage, setOtpStage] = useState<"phone" | "code">("phone");
+  const [phone, setPhone] = useState("");
+  const [otpCode, setOtpCode] = useState("");
+  const [resendIn, setResendIn] = useState(0);
+  const [notice, setNotice] = useState("");
+
   const [loading, setLoading] = useState(false);
   /*
    * اگر لایهٔ API با ۴۰۱ نشست را بسته باشد، پیام «نشست منقضی شده» یک‌بار از
@@ -30,6 +58,32 @@ function Login() {
     requestedPath?.startsWith("/") && !requestedPath.startsWith("//")
       ? requestedPath
       : "/";
+
+  /* شمارش معکوس «ارسال مجدد کد»؛ هر ثانیه یک‌بار زمان‌بند تازه می‌شود. */
+  useEffect(() => {
+    if (resendIn <= 0) return;
+
+    const timer = window.setTimeout(() => setResendIn(resendIn - 1), 1000);
+
+    return () => window.clearTimeout(timer);
+  }, [resendIn]);
+
+  /** ذخیرهٔ توکن/کاربر و رفتن به مقصد بعد از ورود (رمز یا پیامک). */
+  const finalizeAuth = (payload: { token?: string; user?: unknown }) => {
+    const token = payload?.token;
+    const user = payload?.user;
+
+    if (!token || !user) {
+      throw new Error("پاسخ ورود معتبر نیست.");
+    }
+
+    localStorage.setItem(STORAGE_KEYS.token, token);
+    localStorage.setItem(STORAGE_KEYS.user, JSON.stringify(user));
+
+    setUser(user as never);
+
+    navigate(redirectPath, { replace: true });
+  };
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -45,19 +99,7 @@ function Login() {
         password,
       });
 
-      const token = response.data?.token;
-      const user = response.data?.user;
-
-      if (!token || !user) {
-        throw new Error("پاسخ ورود معتبر نیست.");
-      }
-
-      localStorage.setItem(STORAGE_KEYS.token, token);
-      localStorage.setItem(STORAGE_KEYS.user, JSON.stringify(user));
-
-      setUser(user);
-
-      navigate(redirectPath, { replace: true });
+      finalizeAuth(response.data ?? {});
     } catch (error: any) {
       setError(
         error?.response?.data?.message ||
@@ -68,6 +110,87 @@ function Login() {
       setLoading(false);
     }
   };
+
+  /** درخواست کد پیامکی (نوبت اول و ارسال مجدد). */
+  const handleSendCode = async (
+    event?: React.FormEvent<HTMLFormElement>,
+  ) => {
+    event?.preventDefault();
+
+    if (loading) return;
+
+    if (!isValidMobile(phone)) {
+      setError("شمارهٔ موبایل را درست وارد کنید (مثلاً ۰۹۱۲۱۲۳۴۵۶۷).");
+      return;
+    }
+
+    setLoading(true);
+    setError("");
+    setNotice("");
+
+    try {
+      const { data } = await requestOtp(phone);
+
+      setOtpStage("code");
+      setOtpCode("");
+      setResendIn(Number(data?.resend_in ?? 60));
+      setNotice(data?.message ?? "کد تایید پیامک شد.");
+    } catch (error: any) {
+      setError(
+        error?.response?.data?.message ||
+          "ارسال کد تایید انجام نشد. دوباره تلاش کنید.",
+      );
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  /** تایید کد؛ اگر حسابی با این شماره نبود، سرور یکی می‌سازد. */
+  const handleVerifyCode = async (
+    event: React.FormEvent<HTMLFormElement>,
+  ) => {
+    event.preventDefault();
+
+    if (loading) return;
+
+    setLoading(true);
+    setError("");
+
+    try {
+      const { data } = await verifyOtp(phone, otpCode);
+
+      finalizeAuth(data ?? {});
+    } catch (error: any) {
+      setError(error?.response?.data?.message || "کد تایید صحیح نیست.");
+      setOtpCode("");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleChangePhone = () => {
+    setOtpStage("phone");
+    setOtpCode("");
+    setResendIn(0);
+    setNotice("");
+    setError("");
+  };
+
+  const switchMode = (next: LoginMode) => {
+    if (next === mode) return;
+
+    setMode(next);
+    setError("");
+    setNotice("");
+  };
+
+  const tabClass = (active: boolean) =>
+    [
+      "rounded-lg px-4 py-2.5 text-sm font-bold transition",
+      active
+        ? "bg-surface text-brand-700 shadow-sm"
+        : "text-muted hover:text-brand-600",
+    ].join(" ");
 
   return (
     <Layout>
@@ -85,7 +208,38 @@ function Login() {
               ورود به حساب کاربری
             </h1>
 
-            <p className="text-muted mt-2">برای ادامه وارد حساب خود شوید</p>
+            <p className="text-muted mt-2">
+              {mode === "otp"
+                ? "با شمارهٔ موبایل و کد پیامکی وارد شوید"
+                : "با ایمیل و رمز عبور خود وارد شوید"}
+            </p>
+          </div>
+
+          {/* تب‌های ورود: پیامکی (پیش‌فرض) یا رمز عبور */}
+          <div
+            role="tablist"
+            aria-label="روش ورود"
+            className="mb-6 grid grid-cols-2 gap-1 rounded-xl bg-cream p-1"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === "otp"}
+              onClick={() => switchMode("otp")}
+              className={tabClass(mode === "otp")}
+            >
+              ورود با پیامک
+            </button>
+
+            <button
+              type="button"
+              role="tab"
+              aria-selected={mode === "password"}
+              onClick={() => switchMode("password")}
+              className={tabClass(mode === "password")}
+            >
+              ورود با رمز
+            </button>
           </div>
 
           {error && (
@@ -97,7 +251,139 @@ function Login() {
             </div>
           )}
 
-          <form onSubmit={handleSubmit} className="space-y-5">
+          {notice && !error && (
+            <div
+              role="status"
+              className="mb-5 p-3 rounded-xl bg-brand-50 border border-brand-100 text-brand-700 text-sm font-bold"
+            >
+              {notice}
+            </div>
+          )}
+
+          {mode === "otp" ? (
+            <form
+              onSubmit={otpStage === "phone" ? handleSendCode : handleVerifyCode}
+              className="space-y-5"
+            >
+              <div>
+                <label
+                  htmlFor="login-phone"
+                  className="block text-sm font-bold text-ink-soft mb-2"
+                >
+                  شمارهٔ موبایل
+                </label>
+
+                <div className="relative">
+                  <input
+                    id="login-phone"
+                    type="tel"
+                    inputMode="numeric"
+                    dir="ltr"
+                    autoComplete="tel"
+                    value={phone}
+                    onChange={(event) => {
+                      setPhone(normalizeMobileInput(event.target.value));
+                      setError("");
+                    }}
+                    placeholder="09xxxxxxxxx"
+                    maxLength={11}
+                    readOnly={otpStage === "code"}
+                    required
+                    className="w-full border border-line rounded-xl py-3 pr-11 pl-4 text-left tracking-wide outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100 read-only:bg-cream read-only:text-muted"
+                  />
+
+                  <Smartphone
+                    size={19}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-soft"
+                  />
+                </div>
+              </div>
+
+              {otpStage === "code" && (
+                <div>
+                  <div className="mb-2 flex items-center justify-between gap-2">
+                    <label
+                      htmlFor="login-otp-code"
+                      className="block text-sm font-bold text-ink-soft"
+                    >
+                      کد ۶ رقمی پیامک‌شده
+                    </label>
+
+                    <button
+                      type="button"
+                      onClick={handleChangePhone}
+                      className="text-xs font-bold text-brand-600 transition hover:text-brand-700"
+                    >
+                      تغییر شماره
+                    </button>
+                  </div>
+
+                  <div className="relative">
+                    <input
+                      id="login-otp-code"
+                      inputMode="numeric"
+                      dir="ltr"
+                      autoComplete="one-time-code"
+                      value={otpCode}
+                      onChange={(event) =>
+                        setOtpCode(
+                          event.target.value.replace(/\D/g, "").slice(0, 6),
+                        )
+                      }
+                      placeholder="------"
+                      maxLength={6}
+                      required
+                      className="w-full border border-line rounded-xl py-3 pr-11 pl-4 text-center text-lg font-black tracking-[0.5em] outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-100"
+                    />
+
+                    <KeyRound
+                      size={19}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-soft"
+                    />
+                  </div>
+
+                  <div className="mt-2 text-left">
+                    {resendIn > 0 ? (
+                      <span className="text-xs text-muted-soft">
+                        ارسال دوباره تا {formatCountdown(resendIn)}
+                      </span>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => handleSendCode()}
+                        disabled={loading}
+                        className="text-xs font-bold text-brand-600 transition hover:text-brand-700 disabled:opacity-50"
+                      >
+                        ارسال مجدد کد
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              <button
+                type="submit"
+                disabled={
+                  loading ||
+                  (otpStage === "phone"
+                    ? !isValidMobile(phone)
+                    : otpCode.length !== 6)
+                }
+                className="w-full bg-brand-600 hover:bg-brand-700 text-white rounded-xl p-3.5 font-bold transition disabled:opacity-50 disabled:cursor-not-allowed inline-flex items-center justify-center gap-2"
+              >
+                {loading && <Loader2 size={18} className="animate-spin" />}
+
+                {otpStage === "phone" ? "ارسال کد تایید" : "ورود با کد"}
+              </button>
+
+              <p className="text-center text-xs leading-6 text-muted">
+                {otpStage === "phone"
+                  ? "اگر حساب کاربری ندارید، با تایید همین کد برای شما ساخته می‌شود."
+                  : "کد را از پیامک خوانده و وارد کنید؛ اعتبار آن ۲ دقیقه است."}
+              </p>
+            </form>
+          ) : (
+            <form onSubmit={handleSubmit} className="space-y-5">
             <div>
               <label
                 htmlFor="login-email"
@@ -168,7 +454,8 @@ function Login() {
             >
               {loading ? "در حال ورود..." : "ورود به حساب"}
             </button>
-          </form>
+            </form>
+          )}
 
           <div className="text-center mt-6">
             <span className="text-sm text-muted">

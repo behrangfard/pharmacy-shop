@@ -113,6 +113,15 @@ class AppServiceProvider extends ServiceProvider
                 ->response($tooMany);
         });
 
+        RateLimiter::for('otp', function (Request $request) use ($tooMany) {
+            // سقف ارسال کد پیامکی: هم شماره و هم IP تا ارسال انبوه گران نشود.
+            $phone = preg_replace('/\D+/', '', (string) $request->input('phone'));
+
+            return Limit::perMinute(5)
+                ->by('otp:'.($phone !== '' ? $phone : 'ip:'.$request->ip()))
+                ->response($tooMany);
+        });
+
         RateLimiter::for('orders', function (Request $request) use ($tooMany) {
             // مسیر ثبت سفارش عمومی است؛ کاربر را از گارد Sanctum می‌خوانیم
             // تا سهمیهٔ هر کاربر (نه فقط IP) برای درخواست‌های دارای توکن اعمال شود.

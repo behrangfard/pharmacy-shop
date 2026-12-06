@@ -169,6 +169,16 @@ function Register() {
             </div>
           )}
 
+          <div className="mb-5 rounded-xl border border-line bg-cream px-4 py-3 text-sm leading-7 text-ink-soft">
+            عجله دارید؟ بدون رمز عبور هم می‌توانید وارد شوید:{" "}
+            <Link
+              to="/login"
+              className="font-black text-brand-600 transition hover:text-brand-700"
+            >
+              ورود با کد پیامکی
+            </Link>
+          </div>
+
           <form onSubmit={handleSubmit} className="space-y-5">
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
             <div>

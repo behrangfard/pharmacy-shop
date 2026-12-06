@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\Messaging\Support\PhoneNumber;
+use App\Support\PresentsAuthUser;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\RateLimiter;
@@ -13,6 +14,8 @@ use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
 {
+    use PresentsAuthUser;
+
     /** حداکثر تلاش ناموفق ورود پیش از قفل موقت حساب. */
     private const MAX_LOGIN_ATTEMPTS = 5;
 
@@ -123,7 +126,7 @@ class AuthController extends Controller
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => [
-                'required',
+                'nullable',
                 'email',
                 'max:255',
                 'unique:users,email,'.$user->id,
@@ -133,10 +136,12 @@ class AuthController extends Controller
             'birthday_greeting_opt_out' => ['nullable', 'boolean'],
         ]);
 
-        $data = [
-            'name' => $validated['name'],
-            'email' => $validated['email'],
-        ];
+        $data = ['name' => $validated['name']];
+
+        // حساب ساخته‌شده با پیامک لازم نیست ایمیل داشته باشد.
+        if (array_key_exists('email', $validated)) {
+            $data['email'] = $validated['email'];
+        }
 
         foreach (['phone', 'birth_date'] as $field) {
             if (array_key_exists($field, $validated)) {
@@ -161,13 +166,16 @@ class AuthController extends Controller
     {
         $user = $request->user();
 
+        // حساب ساخته‌شده با پیامک رمز ندارد؛ اولین رمز بدون «رمز فعلی» ثبت می‌شود.
+        $hasPassword = $user->password !== null;
+
         $validated = $request->validate([
-            'current_password' => ['required', 'string'],
+            'current_password' => [$hasPassword ? 'required' : 'nullable', 'string'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
         ]);
 
-        if (! Hash::check(
-            $validated['current_password'],
+        if ($hasPassword && ! Hash::check(
+            (string) ($validated['current_password'] ?? ''),
             $user->password
         )) {
             throw ValidationException::withMessages([
@@ -198,19 +206,4 @@ class AuthController extends Controller
         ]);
     }
 
-    /**
-     * اطلاعات کاربر برای فرانت‌اند: نقش مدیریتی و فهرست مجوزها.
-     *
-     * پنل ادمین منو و مسیرها را بر اساس همین «permissions» محدود می‌کند.
-     *
-     * @return array<string, mixed>
-     */
-    private function presentUser(User $user): array
-    {
-        return array_merge($user->toArray(), [
-            'admin_role' => $user->adminRole(),
-            'admin_role_label' => $user->adminRoleLabel(),
-            'permissions' => $user->adminPermissions(),
-        ]);
-    }
 }

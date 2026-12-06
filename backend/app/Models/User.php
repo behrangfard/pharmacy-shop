@@ -17,6 +17,7 @@ use Laravel\Sanctum\HasApiTokens;
     'name',
     'email',
     'phone',
+    'phone_verified_at',
     'birth_date',
     'birthday_greeting_opt_out',
     'password',
@@ -124,6 +125,7 @@ class User extends Authenticatable
     {
         return [
             'email_verified_at' => 'datetime',
+            'phone_verified_at' => 'datetime',
             'birth_date' => 'date:Y-m-d',
             'birthday_greeting_opt_out' => 'boolean',
             'password' => 'hashed',

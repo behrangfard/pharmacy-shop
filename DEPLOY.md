@@ -54,6 +54,12 @@
 `INVENTORY_LOW_STOCK_THRESHOLD` · `SUPPORT_WEBHOOK_SECRET` · `SMS_*` ·
 `TELEGRAM_*` · `BALE_*` · `WHATSAPP_*` · `MAIL_*`
 
+> **ورود با پیامک (OTP):** تب پیش‌فرض صفحهٔ ورود پیامک است و بدون تنظیمات پیامک
+> کار نمی‌کند. برای فعال‌شدن `SMS_ENABLED=true` + `SMS_API_KEY` + `SMS_SENDER`
+> (خط خدماتی/OTP کاوهنگار یا SMS.ir با الگوی تأییدشده) لازم است؛ تا آن زمان
+> `POST /auth/otp/request` پاسخ `503` می‌دهد و ورود با رمز عبور مسیر جایگزین است.
+> پس از تغییر env حتماً `php artisan config:cache` را اجرا کنید.
+
 > `trustProxies(at: '*')` در `bootstrap/app.php` اضافه شده تا پشت پروکسی
 > Railway، `https` و IP واقعی کلاینت درست تشخیص داده شود (تست:
 > `TrustedProxyTest`). آن را حذف نکنید.

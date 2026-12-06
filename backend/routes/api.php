@@ -52,6 +52,7 @@ use App\Http\Controllers\Api\CouponController;
 use App\Http\Controllers\Api\HeaderFooterController;
 use App\Http\Controllers\Api\OrderController;
 use App\Http\Controllers\Api\OrderTrackingController;
+use App\Http\Controllers\Api\OtpAuthController;
 use App\Http\Controllers\Api\PageController;
 use App\Http\Controllers\Api\PasswordResetController;
 use App\Http\Controllers\Api\PopupController;
@@ -75,6 +76,15 @@ Route::prefix('v1')->group(function () {
     Route::post('/auth/register', [AuthController::class, 'register'])
         ->middleware('throttle:auth');
     Route::post('/auth/login', [AuthController::class, 'login'])
+        ->middleware('throttle:auth');
+
+    /*
+     * ورود و ثبت‌نام با کد پیامکی (OTP). ارسال کد سقف سخت‌گیرانه‌تری دارد
+     * (به ازای هر شماره) تا هزینهٔ پیامک و حملات ارسال انبوه کنترل شود.
+     */
+    Route::post('/auth/otp/request', [OtpAuthController::class, 'request'])
+        ->middleware('throttle:otp');
+    Route::post('/auth/otp/verify', [OtpAuthController::class, 'verify'])
         ->middleware('throttle:auth');
 
     // Password Reset (بازیابی رمز عبور فراموش‌شده)

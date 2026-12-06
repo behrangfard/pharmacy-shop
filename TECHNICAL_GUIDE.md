@@ -1,6 +1,6 @@
 # راهنمای فنی جامع پروژه «بهرنگ شاپ»
 
-> **نسخهٔ سند:** 1.72
+> **نسخهٔ سند:** 1.73
 > **تاریخ:** ۱۲ آذر ۱۴۰۵ / 2026-12-03
 > **مخاطب:** توسعه‌دهندهٔ جدید، بازبین خارجی، دستیار هوش مصنوعی
 > **دامنه:** کل مونوریپو (`backend/` + `frontend/`)
@@ -111,11 +111,11 @@
 | پورت‌ها | API: `8000`، توسعهٔ فرانت: `5173`، پیش‌نمایش build: `4173` |
 | زبان رابط کاربری | فارسی و RTL؛ هیچ لایهٔ i18n وجود ندارد (متن‌ها inline هستند) |
 | تاریخ شمسی | `backend/app/Support/JalaliDate.php` و `frontend/src/utils/jalali.ts` |
-| تعداد مسیرها | ۲۵۱ (۲۷ گروه) — ۱۹۰ مسیر زیر `/api/v1/admin` |
-| تعداد مایگریشن‌ها | ۷۶ |
+| تعداد مسیرها | ۲۵۳ (۲۷ گروه) — ۱۹۰ مسیر زیر `/api/v1/admin` |
+| تعداد مایگریشن‌ها | ۷۷ |
 | تعداد مدل‌ها | ۴۴ |
-| تعداد کنترلرها (پوشهٔ Api) | ۵۸ |
-| تست‌ها | بک‌اند: ۶۹ فایل Feature (+۱ Unit)، ۵۰۴ تست و ۲۵۲۴ assertion — فرانت: ۱۳ فایل Vitest، ۷۷ تست |
+| تعداد کنترلرها (پوشهٔ Api) | ۵۹ |
+| تست‌ها | بک‌اند: ۷۰ فایل Feature (+۱ Unit)، ۶۷۰ تست و ۳۳۳۲ assertion — فرانت: ۲۴ فایل Vitest، ۱۵۲ تست |
 | حجم کد فرانت | `frontend/src`: ۱۸۸ فایل `.ts/.tsx`، حدود ۸۴٬۷۵۰ خط + ۱۶ فایل CSS با ۶٬۴۳۴ خط (`index.css` ۱۰۵ خط + `styles/` ۱۵ فایل) |
 | حجم کد بک‌اند | `backend/app`: ۱۴۵ فایل، حدود ۲۱٬۹۰۰ خط |
 
@@ -374,8 +374,23 @@ php artisan view:cache
 
 ### مدل احراز هویت
 
-- تنها روش ورود: `POST /api/v1/auth/register` و `POST /api/v1/auth/login`
-  (ایمیل + رمز). خروجی: `{ message, user, token }`.
+- مسیر اصلی ورود: **کد یک‌بارمصرف پیامکی (OTP)** روی شمارهٔ موبایل —
+  `POST /api/v1/auth/otp/request` (ارسال کد) و `POST /api/v1/auth/otp/verify`
+  (تایید کد + صدور توکن). مسیر جایگزین: `POST /auth/register` و
+  `POST /auth/login` (ایمیل + رمز). خروجی هر دو: `{ message, user, token }`.
+- **قواعد OTP** (کلاس `App\Http\Controllers\Api\OtpAuthController`):
+  کد ۶ رقمی تصادفی با TTL **۱۲۰ ثانیه**، فقط **هش** کد در کش می‌ماند (کد خام
+  نه در دیتابیس و نه در تاریخچهٔ پیام‌ها ذخیره نمی‌شود)، حداکثر **۵ تلاش** برای
+  هر کد، فاصلهٔ **۶۰ ثانیه** برای ارسال دوباره، سقف **۱۰ ارسال در شبانه‌روز** به
+  ازای هر شماره (کنترل هزینه) و limiter `otp` (۵ درخواست در دقیقه به ازای هر
+  شماره). اگر کاربری با آن شماره در `users.phone` نباشد، حساب تازه‌ای با نام
+  پیش‌فرض «کاربر بهرنگ شاپ» و بدون ایمیل/رمز ساخته می‌شود و `phone_verified_at`
+  ثبت می‌گردد؛ در غیر این صورت همان حساب وارد می‌شود (پاسخ `registered: false`).
+  کد با همان درایور پیامک پنل (`MessagingManager::driver('sms')`) ارسال می‌شود،
+  بدون ثبت در `outbound_messages`. اگر پیامک تنظیم/فعال نشده باشد پاسخ **۵۰۳**
+  با `sms_unavailable: true` است و UI پیشنهاد ورود با رمز می‌دهد.
+  حسابِ بدون رمز (ساخته‌شده با OTP) می‌تواند در `/account` اولین رمز خود را
+  بدون «رمز فعلی» ثبت کند (`AuthController::changePassword`).
 - توکن‌ها از نوع **Sanctum Personal Access Token** با نام `behrang-shop` هستند و
   فرانت آن را در هدر `Authorization: Bearer <token>` می‌فرستد.
 - `sanctum.expiration` از `SANCTUM_EXPIRATION` می‌آید و پیش‌فرض **۴۳۲۰۰ دقیقه
@@ -421,7 +436,8 @@ php artisan view:cache
 
 | limiter | مسیرها | سقف |
 |---|---|---|
-| `auth` | `POST /auth/register`، `POST /auth/login`، `POST /auth/forgot-password`، `POST /auth/reset-password` | ۱۵ درخواست در دقیقه به ازای هر IP |
+| `auth` | `POST /auth/register`، `POST /auth/login`، `POST /auth/forgot-password`، `POST /auth/reset-password`، `POST /auth/otp/verify` | ۱۵ درخواست در دقیقه به ازای هر IP |
+| `otp` | `POST /auth/otp/request` | ۵ درخواست در دقیقه به ازای هر شمارهٔ موبایل (بدون شماره: هر IP) |
 | `orders` | `POST /orders` | ۲۰ درخواست در دقیقه به ازای هر کاربر (یا IP برای مهمان) |
 | `throttle:10,1` | `POST /orders/track` و `POST /orders/recover` | ۱۰ درخواست در دقیقه به ازای هر IP |
 
@@ -581,7 +597,7 @@ php artisan view:cache
 
 | جدول | نکات کلیدی |
 |---|---|
-| `users` | `role` (`customer`/`admin`)، `admin_role`، `phone`، `birth_date`، `birthday_greeting_opt_out` |
+| `users` | `role` (`customer`/`admin`)، `admin_role`، `phone` (**یکتا**؛ شناسهٔ ورود پیامکی)، `phone_verified_at`، `birth_date`، `birthday_greeting_opt_out`؛ `email` و `password` **NULLپذیر** هستند تا حسابِ ساخته‌شده با کد پیامکی بدون ایمیل/رمز کار کند |
 | `personal_access_tokens` | توکن‌های Sanctum |
 | `password_reset_tokens` | توکن‌های هش‌شدهٔ بازیابی رمز عبور (یک‌بارمصرف، انقضای ۶۰ دقیقه) |
 | `admin_notifications` | اعلان‌های درون‌پنل (سفارش جدید، …) |
@@ -620,7 +636,8 @@ php artisan view:cache
 
 | متد و مسیر | کار |
 |---|---|
-| `POST /auth/register`, `POST /auth/login` | ثبت‌نام / ورود (خروجی: user + token) |
+| `POST /auth/register`, `POST /auth/login` | ثبت‌نام / ورود با ایمیل و رمز (خروجی: user + token) |
+| `POST /auth/otp/request`, `POST /auth/otp/verify` | ورود/ثبت‌نام با کد پیامکی: اولی کد ۶ رقمی می‌فرستد (کد هش‌شده در کش، TTL ۱۲۰s، cooldown ۶۰s، سقف روزانه) و دومی با تایید کد توکن Sanctum می‌دهد (`registered: true` برای حساب تازه)؛ بدون پیامک فعال → `503` |
 | `POST /auth/forgot-password`, `POST /auth/reset-password` | بازیابی رمز عبور با توکن ایمیل (پاسخ forgot همیشه عمومی است) |
 | `POST /orders` | ثبت سفارش کاربر یا مهمان — مهمان باید `X-Guest-Token` بفرستد و فقط `cod` مجاز است؛ بدنه می‌تواند `utm: {source, medium, campaign, content, term, referrer}` اختیاری داشته باشد (انتساب کمپین؛ سرور پاک‌سازی می‌کند) |
 | `POST /orders/track` | رهگیری عمومی سفارش با «شماره سفارش + شماره تماس» |
@@ -1406,7 +1423,7 @@ php artisan view:cache
 | `/pages/:slug` | صفحات ثابت |
 | `/cart`, `/wishlist` | سبد خرید و علاقه‌مندی |
 | `/checkout`, `/payment/:orderNumber` | تسویه (انتخاب پرداخت آنلاین/در محل) و پرداخت آنلاین |
-| `/login`, `/register` | ورود/ثبت‌نام |
+| `/login`, `/register` | ورود/ثبت‌نام — `/login` دو تب دارد: «ورود با پیامک» (پیش‌فرض؛ شماره → کد ۶ رقمی با شمارش معکوس ۶۰ ثانیه) و «ورود با رمز» (ایمیل + رمز) |
 | `/forgot-password`, `/reset-password/:token` | فرم فراموشی رمز و تعیین رمز جدید (لینک ایمیل) |
 | `/track-order` | رهگیری عمومی سفارش (شماره سفارش + تلفن، بدون ورود) |
 | `/account`, `/account/orders/:orderNumber` | حساب کاربری (اطلاعات، آدرس‌ها، تغییر رمز) و جزئیات سفارش |
@@ -1872,6 +1889,7 @@ node -p "require('./package.json').dependencies.react"
 | 1.61 | 2026-11-29 | **آماده‌سازی استقرار واقعی (Railway) — بخش کد:** `trustProxies(at: '*')` به `backend/bootstrap/app.php` اضافه شد تا پشت پروکسی ابری، اسکیم `https` و IP واقعی کلاینت درست تشخیص داده شود (بدون آن آدرس‌های مطلق http ساخته می‌شد و rate limit همهٔ کاربران را یک IP می‌دید)؛ قفل‌شده با دو تست جدید در `TrustedProxyTest`. اسکریپت `frontend/scripts/generate-sitemap.mjs` اصلاح شد: `robots.txt` و `dist/_redirects` حالا **همیشه** ساخته می‌شوند (قبلاً بدون `VITE_SITE_URL` هیچ‌کدام نوشته نمی‌شد و سایت زنده robots نداشت) و `_redirects` علاوه بر ریدایرکت‌های ۳۰۱ خط fallback اسپا `/*  /index.html  200` را دارد تا رفرش مسیرهای عمیق ۴۰۴ ندهد؛ `sitemap.xml` مثل قبل فقط با `VITE_SITE_URL` ساخته می‌شود و ارجاع `Sitemap:` در robots هم شرطی شد. سند جدید `DEPLOY.md` (دو سرویس API/سایت با Root Directory درست، Volume روی `backend/storage/app/public`، Pre-Deploy شامل `migrate --force` + `storage:link` + `optimize`، Healthcheck `/up`، سرویس Cron برای `schedule:run`، نام متغیرهای هر سرویس، هشدار «`db:seed` فقط یک‌بار»، اسموک تست ۱۰ موردی و جدول عیب‌یابی) + ردیف آن در نقشهٔ `AGENTS.md` و §۴ سند. تولید اسکریپت: `_redirects`=۱ فایل، `robots.txt`=۱ فایل؛ کل تست بک‌اند ۶۰۰ تست/۳۰۲۷ assertion سبز، `npm run build` سبز (2.16s) و `oxlint` ۰ خطا/۲۲۴ فایل |
 | 1.62 | 2026-12-02 | **انتقال «کارت محصول» به بخش محصولات + تفکیک قیمت/صرفه‌جویی/ارزش افزوده + صفحهٔ محصول:** بخش تنظیمات کارت از انتهای «تنظیمات فروشگاه» به صفحهٔ جدید `/admin/product-cards` (`pages/AdminProductCards.tsx`) منتقل شد؛ مسیر با گارد `settings.manage`، آیتم سایدبار «کارت محصول» بعد از «محصولات» (`adminNavItems.ts` + `adminSidebarLayout.ts`، گروه فروشگاه) و دکمهٔ میان‌بر در سرصفحهٔ `AdminProducts`؛ در `AdminSettings` فقط یک لینک راهنما ماند. سه سوییچ مستقل `savings` و `vat` به گروه‌های `grid`/`home`/`rail` بک‌اند (`StoreSetting::PRODUCT_CARD_DEFAULTS` + `AdminProductCardController`) و فرانت (`services/storeSettings.ts`: اینترفیس، پیش‌فرض، نرمال‌سازی) اضافه شد و گروه پنجم `detail` (ردیف قیمت صفحهٔ `/product/{slug}`) با گیت `product_card.detail` در `ProductDetail` اعمال می‌شود؛ `ProductCard` (`GridPrice`/`HomePrice`) پراپ‌های `showSavings`/`showVat` گرفت و ریل با `showVat={card.vat}` کار می‌کند (پیش‌فرض `rail.vat=false` برای حفظ رفتار امروز)؛ پیش‌نمایش زنده تب چهارم «صفحهٔ محصول» با نمای فشردهٔ ردیف قیمت (`DetailPricePreview`) گرفت. تست: ۱ تست جدید بک‌اند در `ProductCardSettingsTest`، ۲ تست جدید `ProductCard.test.tsx` و ۱ تست جدید `AdminProductCardSettings.test.tsx`؛ کل بک‌اند ۶۴۸ پاس (۳۲۰۹ assertion)، فرانت ۱۲۹ تست/۲۱ فایل، `tsc` پاک، `oxlint` ۰ خطا/۲۳۷ فایل، `build` سبز (2.15s) |
 | 1.63 | 2026-12-02 | **پیش‌نمایش واقعی و تمام‌عرض «کارت محصول» (بازخورد مالک):** پیش‌نمایش از ستون ۳۲۰ پیکسلی به **بالای صفحه و تمام‌عرض** منتقل شد و به‌جای یک کارت تک، چند محصول واقعی با همان ظرف‌های سایت رندر می‌شود (شبکهٔ صفحهٔ محصولات `grid-cols-2 gap-3 sm:gap-5 xl:grid-cols-3`، صفحهٔ اصلی `grid-cols-2 … lg:grid-cols-4`، ریل `auto-cols-[70%] sm:auto-cols-[44%] lg:auto-cols-[calc((100%-3rem)/4)]`) تا عرض و ارتفاع دقیقاً اندازهٔ فروشگاه باشد. ردیف قیمت صفحهٔ محصول به کامپوننت مشترک `components/ProductPriceSummary.tsx` استخراج شد و `ProductDetail` و پیش‌نمایش هر دو از آن استفاده می‌کنند (کپی دستی `DetailPricePreview` حذف شد)؛ بخش «دادهٔ آزمایشی کارت» با ویرایش نام/قیمت/قیمت قبل/درصد تخفیف/موجودی/دسته/سایز/توضیح/مشمول‌مالیات و ساخت چهار کارت (تخفیف‌دار، بدون تخفیف، ناموجود، بدون ارزش افزوده) اضافه شد؛ فرم تنظیمات در `xl` دو ستونه شد و دکمهٔ «دیدن پیش‌نمایش» (`#card-preview`) به نوار ذخیرهٔ چسبیده آمد. تست: ۱ کیس جدید در `AdminProductCardSettings.test.tsx`؛ فرانت ۱۳۰ تست/۲۱ فایل، `tsc` پاک، `oxlint` ۰ خطا/۲۳۸ فایل، `build` سبز (2.50s) |
+| 1.73 | 2026-12-06 | **ورود و ثبت‌نام با پیامک (OTP) + حفظ ورود با رمز:** مسیرهای عمومی `POST /auth/otp/request` و `POST /auth/otp/verify` با کنترلر جدید `App\Http\Controllers\Api\OtpAuthController` اضافه شد — کد ۶ رقمی تصادفی با TTL ۱۲۰ ثانیه که فقط **هش** آن در کش می‌ماند، حداکثر ۵ تلاش، cooldown ۶۰ ثانیه‌ای، سقف ۱۰ ارسال در شبانه‌روز برای هر شماره، limiter تازهٔ `otp` (۵/دقیقه به ازای شماره) و ارسال با همان `MessagingManager::driver('sms')` (بدون ثبت در `outbound_messages`)؛ `verify` حسابِ همان `users.phone` را وارد می‌کند و اگر نبود حساب تازه (بدون ایمیل/رمز) می‌سازد و `phone_verified_at` را ثبت می‌کند، سپس توکن Sanctum با همان ساختار `{user, token}` ورود معمولی برمی‌گرداند (`registered: true/false`)؛ نبود پیامک فعال = `503` با `sms_unavailable`. مهاجرت `2026_12_06_000000_add_phone_auth_to_users_table` ستون `phone_verified_at` را افزود، `email`/`password` را NULLپذیر کرد و `users.phone` را یکتا کرد (با پاک‌سازی مقدار خالی و مهار خطای دادهٔ تکراری). `AuthController` اکنون از trait مشترک `App\Support\PresentsAuthUser` استفاده می‌کند، `update` ایمیل را اختیاری می‌داند و `changePassword` برای حسابِ بدون رمز «رمز فعلی» نمی‌خواهد. فرانت: `services/otpAuth.ts` (`normalizeMobileInput` با ارقام فارسی/عربی-هندی و پیش‌شمارهٔ `+98`/`0098`، `isValidMobile`، `formatCountdown` با رقم فارسی، `requestOtp`/`verifyOtp`)، صفحهٔ `/login` دو تب «ورود با پیامک» (پیش‌فرض) و «ورود با رمز» با ورودی شماره، ورودی ۶ رقمی `dir=ltr`، شمارش معکوس ارسال مجدد و «تغییر شماره»، و `/register` یک نشانی به ورود پیامکی گرفت. تست: ۱۰ کیس جدید `tests/Feature/OtpAuthTest.php` و ۱۲ تست `services/otpAuth.test.ts`؛ کل بک‌اند **۶۷۰ تست/۳۳۳۲ assertion** سبز، فرانت **۲۳ فایل/۱۵۲ تست**، `tsc` پاک، `oxlint` ۰ خطا (۲۴۲ فایل) و `npm run build` سبز (2.59s) |
 | 1.72 | 2026-12-06 | **نشانگر مینیمال مراحل خرید (Checkout Progress):** کامپوننت مشترک `components/CheckoutProgress.tsx` با چهار مرحلهٔ «سبد خرید → اطلاعات و ارسال → پرداخت → تأیید سفارش» ساخته شد و در سه صفحهٔ مسیر خرید (`Cart` با `current="cart"`، `Checkout` با `"details"`، `Payment` با `"payment"` و برای سفارش پرداخت‌شده/COD با `"done"`) بالای گرید محتوا و زیر سرصفحه رندر می‌شود. ظاهر مینیمال: دایره‌های ۲۴px با خط مویی ۱px بین آن‌ها — انجام‌شده = دایرهٔ توپر `brand-600` + تیک سفید، جاری = دایرهٔ تورفته با `ring-[3px] ring-brand-100` و برچسب `font-black`، بعدی = `border-line-strong` + متن `muted-soft`؛ همه با `transition-colors duration-300` و فاصله‌های منطقی (`ms-2`/`mx-2 sm:mx-3`) که در RTL درست می‌نشینند (کلاس رنگ/چیدمان از ادعای مالک: فقط با Tailwind موجود، بدون CSS جدید). زیر `sm` برچسب‌ها پنهان می‌شوند و سطر «مرحلهٔ ۲ از ۴» + عنوان همان مرحله با رقم فارسی (`toPersianDigits`) بالای ریل می‌آید تا ریل در موبایل شلوغ نشود. دسترس‌پذیری: `nav[aria-label="مراحل خرید"]`، `aria-current="step"` تنها روی مرحلهٔ جاری، خطوط اتصال `aria-hidden` و متن پنهان `sr-only` «انجام شد» برای مراحل تکمیل‌شده. تست: ۶ کیس جدید در `CheckoutProgress.test.tsx`؛ فرانت ۲۲ فایل/۱۴۰ تست سبز، `tsc` پاک، `oxlint` ۰ خطا (۲۴۰ فایل)، `build` 1.71s و وجود `.ring-[3px]`/`.ms-2`/`.ring-brand-100` در CSS بیلد چک شد. بک‌اند دست‌نخورده |
 | 1.71 | 2026-12-03 | **تصویر جدا برای موبایل و دسکتاپ کارت‌های «دسته‌بندی محصولات» (تکمیل ۱.۷۰):** چون کارت در موبایل/تبلت عریض (~۲:۱) و در دسکتاپ (`lg` +) مربع ۱:۱ رندر می‌شود، یک فایل در هر دو نسبت کادر درستی نمی‌داد. کلید دوم `home_category_cards_mobile` (پیش‌فرض `{}`) به `store_settings` اضافه شد و `StoreSetting::homeCategoryCardImages($variant)`/`saveHomeCategoryCardImages($images, $variant)` نسخه‌دار شدند (`HOME_CATEGORY_CARD_VARIANTS = ['desktop','mobile']`؛ مقدار ناشناخته = دسکتاپ). `POST /admin/content/category-cards/image` فیلد اختیاری `variant` گرفت (نبودن = دسکتاپ) و فایل قبلی فقط همان نسخه پاک می‌شود؛ `DELETE /admin/content/category-cards/{slug}?variant=mobile` تنها تصویر موبایل را حذف می‌کند؛ پاسخ `index` حالا `mobile_image`/`mobile_url` هم دارد و `GET /store-settings` هر دو نقشه را برمی‌گرداند. فرانت: `services/homeCategoryCards.ts` (نوع `HomeCategoryCardVariant`، فیلدهای `mobile_image`/`mobile_url`)، `services/storeSettings.ts` (کلید `home_category_cards_mobile` + تابع صادرشدهٔ `normalizeCategoryCardImages` که هر دو نقشه را — حتی به‌شکل رشتهٔ JSON در کش قدیمی — نرمال می‌کند)، تب «کارت‌های دسته‌بندی» (`AdminHomeCategoryCardsPanel`) برای هر کارت دو کادر پیش‌نمایش/آپلود/حذف جدا شد (دسکتاپ مربع ۱۶۰۰×۱۶۰۰، موبایل عریض ۱۲۰۰×۶۰۰) و `CategoryCard` در `Home.tsx` با `<picture>` + `<source media="(min-width: 1024px)">` فقط فایل همان اندازه را دانلود می‌کند؛ خالی‌بودن نسخهٔ موبایل یعنی همان تصویر دسکتاپ (سازگار با تنظیم فعلی). تست: ۷ تست جدید در `AdminHomeCategoryCardTest`؛ کل بک‌اند ۶۶۰ تست/۳۲۷۷ assertion سبز، فرانت ۱۳۴ تست/۲۱ فایل (۴ تست جدید `normalizeCategoryCardImages`)، `tsc` پاک، `oxlint` ۰ خطا (۲۳۸ فایل)، `build` سبز (2.05s) و وجود `.aspect-[2/1]` در CSS بیلد چک شد |
 | 1.70 | 2026-12-03 | **بازنگری ۱.۶۹ به درخواست مالک («موبایل عریض و تمام‌عرض باشد، دسکتاپ طرح دیگری»):** موبایل به حالت قبل برگشت — تک‌ستونه و کل عرض (`grid-cols-1 gap-4`)، کارت‌ها بدون نسبت ثابت و با `min-h-[176px]` (نسبت ≈۲:۱ مثل بنر)، متن/آیکن هم به اندازه‌های قبلی (عنوان `font-black leading-7`، توضیح `text-sm leading-6`، آیکن `h-11 w-11`، پدینگ `p-5`)؛ فقط `line-clamp-2` برای جلوگیری از سرریز ماند. ردیف تمام‌عرض «همه محصولات» موبایل (`sm:hidden`) برگشت و لینک سرصفحه به `sm:inline-flex` (زیر `sm` فقط یک نقطهٔ ورود). کاشی ۳:۴ حذف شد. **دسکتاپ چیدمان «بنتو»:** `lg:grid-cols-4 lg:grid-rows-2` با کارت «سوتین» به‌صورت `lg:col-span-2 lg:row-span-2` (کارت بزرگ) و چهار کارت دیگر `lg:aspect-square`؛ چون ردیف‌ها را مربع‌های ۲۳۲px (۱۰۲۴px) و ۲۹۶px (۱۲۸۰px) می‌سازند، کارت بزرگ هم دقیقاً ۴۸۰×۴۸۰ و ۶۰۸×۶۰۸ می‌شود (یک نسبت ۱:۱ برای همه، دو اندازه). `CategoryCard` برای همین کار پراپ `className` گرفت. تبلت (`sm`) دوستونه با کارت‌های عریض ماند. تأیید: `tsc` پاک، `oxlint` ۰ خطا (۲۳۸ فایل)، ۱۳۰ تست/۲۱ فایل، `build` 2.53s و وجود `aspect-ratio:1`، `grid-template-rows:repeat(2` و `min-height:0` در CSS بیلد چک شد |
