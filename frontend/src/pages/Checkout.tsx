@@ -20,6 +20,7 @@ import {
 
 import Layout from "../components/Layout";
 import AddressMapPicker from "../components/AddressMapPicker";
+import CheckoutProgress from "../components/CheckoutProgress";
 import { usePrivatePageMeta } from "../hooks/usePageMeta";
 import { useAuth } from "../context/AuthContext";
 import { useCart } from "../context/CartContext";
@@ -901,6 +902,8 @@ function Checkout() {
             اطلاعات ارسال سفارش خود را وارد کنید.
           </p>
         </div>
+
+        <CheckoutProgress current="details" className="mb-7" />
 
         {!authLoading && !user && (
           <section

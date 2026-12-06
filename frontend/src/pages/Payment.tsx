@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 
 import Layout from "../components/Layout";
+import CheckoutProgress from "../components/CheckoutProgress";
 import { usePrivatePageMeta } from "../hooks/usePageMeta";
 import api from "../services/api";
 import { trackPurchase } from "../utils/analytics";
@@ -267,6 +268,11 @@ function Payment() {
 
           <p className="text-muted mt-2">تکمیل پرداخت و ثبت نهایی سفارش</p>
         </div>
+
+        <CheckoutProgress
+          current={alreadyPaid || isCod ? "done" : "payment"}
+          className="mb-7"
+        />
 
         <div className="grid lg:grid-cols-3 gap-6">
           <div className="lg:col-span-2 space-y-6">

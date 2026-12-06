@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 
 import Layout from "../components/Layout";
+import CheckoutProgress from "../components/CheckoutProgress";
 import { usePrivatePageMeta } from "../hooks/usePageMeta";
 import { getStorageUrl } from "../utils/images";
 import { useCart } from "../context/CartContext";
@@ -188,6 +189,8 @@ function Cart() {
             </button>
           </div>
         </div>
+
+        <CheckoutProgress current="cart" className="mb-7" />
 
         <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-3">
           {/* Cart Items */}

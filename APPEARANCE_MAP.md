@@ -216,7 +216,7 @@ npm run build        # بیلد واقعی + بررسی حجم چانک
 |---|---|---|
 | کارت خلاصهٔ سفارش (چسبان دسکتاپ) | `src/pages/Cart.tsx` (`lg:sticky`) و `src/pages/Checkout.tsx` (`lg:sticky`) | هر دو با `lg:` — موبایل چسبان نیست |
 | دکمهٔ «ثبت سفارش» | کامپوننت `Button` (variant primary) | رنگ از `brand-600` |
-| مراحل تسویه (stepper) | `src/pages/Checkout.tsx` | کلاس‌های `rounded-full bg-brand-*` |
+| مراحل تسویه (stepper) | `src/components/CheckoutProgress.tsx` — استفاده در `Cart.tsx`، `Checkout.tsx` و `Payment.tsx` | `aria-current="step"` |
 | اعلان «به سبد اضافه شد» | `src/context/CartContext.tsx` + `components/LiveAnnouncer.tsx` | متن‌ها اینجا؛ رنگ در `Layout` |
 
 ---
