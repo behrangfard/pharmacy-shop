@@ -24,13 +24,13 @@ describe("announce", () => {
     const handler = vi.fn();
     window.addEventListener(ANNOUNCEMENT_EVENT, handler);
 
-    announce("  «شامپو» به سبد اضافه شد.  ");
+    announce("  «سوتین» به سبد اضافه شد.  ");
 
     window.removeEventListener(ANNOUNCEMENT_EVENT, handler);
 
     expect(handler).toHaveBeenCalledTimes(1);
     expect((handler.mock.calls[0][0] as CustomEvent).detail).toEqual({
-      message: "«شامپو» به سبد اضافه شد.",
+      message: "«سوتین» به سبد اضافه شد.",
       politeness: "polite",
     });
   });

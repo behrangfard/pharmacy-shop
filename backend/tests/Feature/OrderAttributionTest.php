@@ -78,7 +78,7 @@ class OrderAttributionTest extends TestCase
                 'medium' => 'social',
                 'campaign' => 'spring-sale',
                 'content' => 'story-1',
-                'term' => 'ویتامین',
+                'term' => 'لباس-زیر',
                 'referrer' => 'https://instagram.com/p/abc',
             ],
         ])->assertCreated();
@@ -89,7 +89,7 @@ class OrderAttributionTest extends TestCase
         $this->assertSame('social', $order->utm_medium);
         $this->assertSame('spring-sale', $order->utm_campaign);
         $this->assertSame('story-1', $order->utm_content);
-        $this->assertSame('ویتامین', $order->utm_term);
+        $this->assertSame('لباس-زیر', $order->utm_term);
         $this->assertSame('https://instagram.com/p/abc', $order->referrer);
     }
 

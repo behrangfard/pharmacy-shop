@@ -33,3 +33,9 @@ Thumbs.db
 # پشتیبان‌های محلی تصاویر (نباید در مخزن باشند)
 /storage-backup-products/
 /backend/public/storage-old/
+
+# آرشیو رسانهٔ هاست قبلی (۵۱MB) — فقط با `git add -f` اگر واقعاً لازم شد
+/backend/store-images.zip
+
+# ابزار محلیِ من (push/rename) — جزو سورس پروژه نیست
+/push-to-github.cmd

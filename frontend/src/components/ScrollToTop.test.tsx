@@ -6,6 +6,7 @@ import {
   Route,
   Routes,
   useNavigate,
+  useSearchParams,
 } from "react-router-dom";
 
 import ScrollToTop from "./ScrollToTop";
@@ -114,5 +115,54 @@ describe("ScrollToTop", () => {
       expect(screen.getByRole("link", { name: "serum" })).toBeInTheDocument(),
     );
     expect(window.scrollY).toBe(0);
+  });
+
+  /*
+   * صفحهٔ محصولات فیلترها را با `setSearchParams(..., { replace: true })` در آدرس
+   * همگام می‌کند؛ این بازنویسی ناوبری نیست و نباید کاربر را به بالای صفحه ببرد
+   * (وگرنه با هر کلیک روی فیلتر، صفحه و پنل فیلتر بالا-پایین می‌پرد).
+   */
+  it("keeps the scroll position when only the query string is rewritten", async () => {
+    function FilterPage() {
+      const [params, setSearchParams] = useSearchParams();
+
+      return (
+        <>
+          <button
+            type="button"
+            onClick={() =>
+              setSearchParams({ category: "sotien" }, { replace: true })
+            }
+          >
+            filter
+          </button>
+
+          <p>{params.get("category") ?? "none"}</p>
+        </>
+      );
+    }
+
+    render(
+      <MemoryRouter initialEntries={["/products"]}>
+        <ScrollToTop />
+
+        <Routes>
+          <Route path="/products" element={<FilterPage />} />
+        </Routes>
+      </MemoryRouter>,
+    );
+
+    await userScrollsTo(520);
+    expect(window.scrollY).toBe(520);
+
+    fireEvent.click(screen.getByRole("button", { name: "filter" }));
+
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 60));
+    });
+
+    // موقعیت کاربر دست‌نخورده می‌ماند و آدرس هم تازه شده است.
+    expect(window.scrollY).toBe(520);
+    expect(screen.getByText("sotien")).toBeInTheDocument();
   });
 });

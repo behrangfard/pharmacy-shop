@@ -810,7 +810,7 @@ function AdminBannerTextEditor({
             maxLength={255}
             onChange={(event) => onImageAltChange(event.target.value)}
             disabled={disabled}
-            placeholder="مثل: بنر کمپین مراقبت از پوست"
+            placeholder="مثل: بنر کمپین لباس زیر"
           />
           <span className="admin-help">
             برای سئو و screen reader؛ اگر خالی بماند از عنوان بنر استفاده

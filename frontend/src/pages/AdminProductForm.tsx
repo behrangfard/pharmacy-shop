@@ -2359,7 +2359,7 @@ function AdminProductForm() {
 
               required: true,
 
-              placeholder: "مثلاً قرص ویتامین",
+              placeholder: "مثلاً سوتین بدون درز",
 
             })}
 

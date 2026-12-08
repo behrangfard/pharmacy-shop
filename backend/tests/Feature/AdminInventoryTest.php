@@ -75,11 +75,11 @@ class AdminInventoryTest extends TestCase
         $this->actingAsAdmin();
 
         // زیر آستانهٔ پیش‌فرض (۵): باید بیاید.
-        $low = $this->makeProduct('کرم کم‌موجودی', ['stock' => 3]);
+        $low = $this->makeProduct('لباس کم‌موجودی', ['stock' => 3]);
         // آستانهٔ اختصاصی ۱ و موجودی ۲: نباید بیاید.
-        $this->makeProduct('شامپو سالم', ['stock' => 2, 'low_stock_threshold' => 1]);
+        $this->makeProduct('لباس سالم', ['stock' => 2, 'low_stock_threshold' => 1]);
         // ناموجود: باید بیاید.
-        $this->makeProduct('قرص ناموجود', ['stock' => 0]);
+        $this->makeProduct('لباس ناموجود', ['stock' => 0]);
         // غیرفعال: نباید بیاید.
         $this->makeProduct('کالای غیرفعال', ['stock' => 1, 'is_active' => false]);
 
@@ -107,7 +107,7 @@ class AdminInventoryTest extends TestCase
     public function test_threshold_update_sets_and_clears_value(): void
     {
         $this->actingAsAdmin();
-        $product = $this->makeProduct('مایع ظرفشویی', ['stock' => 30]);
+        $product = $this->makeProduct('شورت نخی', ['stock' => 30]);
 
         $this->patchJson("/api/v1/admin/inventory/product/{$product->id}/threshold", [
             'threshold' => 12,
@@ -130,7 +130,7 @@ class AdminInventoryTest extends TestCase
     public function test_threshold_update_rejects_invalid_values(): void
     {
         $this->actingAsAdmin();
-        $product = $this->makeProduct('دستمال کاغذی');
+        $product = $this->makeProduct('سوتین فومی');
 
         $this->patchJson("/api/v1/admin/inventory/product/{$product->id}/threshold", [
             'threshold' => -1,

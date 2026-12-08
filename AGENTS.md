@@ -15,6 +15,9 @@
 | `SITE_GUIDE.md` | راهنمای رفتاری سایت و پنل برای مدیر فروشگاه |
 | `DEPLOY.md` | چک‌لیست استقرار واقعی روی Railway: دو سرویس، Volume، Pre-Deploy، Cron، envها، Healthcheck و عیب‌یابی |
 | `DEPLOY_IRAN.md` | استقرار روی هاست ایرانی: توصیهٔ VPS (مشخصات/نسخه‌ها)، کانفیگ Nginx/PHP/MySQL، کران، بکاپ offsite، حداقل‌های هاست اشتراکی و چک‌لیست خرید |
+| `HOSTING_PURCHASE_GUIDE.md` | **برگهٔ خرید هاست**: رم/CPU/دیسک با محاسبه، سه پلن، OS و نسخه‌ها، امکانات اجباری قرارداد، ذخیرهٔ عکس/ویدیو (دیسک/S3/CDN)، پهنای باند، سؤال‌های فروشنده و آینده‌نگری |
+| `scripts/vps-install.sh` | نصب یک‌بارهٔ سرور تازهٔ Ubuntu 24.04 (Nginx/PHP 8.4/MySQL/Nginx configs/کران/.env/مایگریشن/SSL) — بخش ۹.۵ `DEPLOY_IRAN.md` |
+| `scripts/vps-update.sh` | آپدیت/دیپلوی نسخهٔ جدید روی VPS (pull، composer، migrate، کش، مجوز، reload، خودآزمایی) |
 | `Start.txt` | تاریخچهٔ کارها و تصمیم‌ها — هر تغییر مهم را اینجا هم ثبت کن |
 
 > ریشهٔ پروژه یک `package.json` قدیمی/بی‌استفاده هم دارد؛ دستورهای فرانت را
@@ -49,7 +52,7 @@ TypeScript نسخهٔ ۷ (نیتیو) API کامپایلر جاوااسکریپ�
 2. تغییر مجوزها **هم‌زمان** در دو فایل: `backend/app/Support/AdminRole.php` و
    `frontend/src/utils/adminPermissions.ts`. یکی بدون دیگری = پنل نیمه‌کاره.
 3. کلیدهای `localStorage` همیشه از `frontend/src/utils/storageKeys.ts` با پیشوند
-   `behrang-shop-` خوانده شوند (مهاجرت از `pharmacy-shop-*` حفظ شود).
+   `behrang-shop-` خوانده شوند.
 4. قیمت، تخفیف، هزینهٔ ارسال و موجودی **فقط سمت سرور** محاسبه/اعتبارسنجی شوند؛
    عدد ارسالی فرانت هرگز مبنای ذخیره نباشد.
 5. ثبت سفارش با هدر `Idempotency-Key` باید idempotent بماند؛ بازگردانی موجودی

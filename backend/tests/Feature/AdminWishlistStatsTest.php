@@ -119,8 +119,8 @@ class AdminWishlistStatsTest extends TestCase
         $firstCustomer = $this->customer('سارا محمدی');
         $secondCustomer = $this->customer('رضا کریمی');
 
-        $popular = $this->product(['name' => 'کرم ضد آفتاب'], 'sunscreen');
-        $outOfStock = $this->product(['name' => 'شامپو گیاهی', 'stock' => 0], 'shampoo');
+        $popular = $this->product(['name' => 'سوتین فومی'], 'foam-bra');
+        $outOfStock = $this->product(['name' => 'شورت نخی', 'stock' => 0], 'cotton-panties');
 
         $this->wishlistItem($firstCustomer, $popular);
         $this->wishlistItem($secondCustomer, $popular);
@@ -187,8 +187,8 @@ class AdminWishlistStatsTest extends TestCase
         $firstCustomer = $this->customer('مشتری اول');
         $secondCustomer = $this->customer('مشتری دوم');
 
-        $popular = $this->product(['name' => 'کرم ضد آفتاب SPF50'], 'sunscreen');
-        $outOfStock = $this->product(['name' => 'شامپو گیاهی', 'stock' => 0], 'shampoo');
+        $popular = $this->product(['name' => 'سوتین فومی درشت'], 'foam-bra');
+        $outOfStock = $this->product(['name' => 'شورت نخی', 'stock' => 0], 'cotton-panties');
 
         $this->wishlistItem($firstCustomer, $popular);
         $this->wishlistItem($secondCustomer, $popular);
@@ -208,7 +208,7 @@ class AdminWishlistStatsTest extends TestCase
             ->assertJsonPath('data.total', 1)
             ->assertJsonPath('data.data.0.id', $outOfStock->id);
 
-        $this->getJson('/api/v1/admin/wishlist/products?search=شامپو')
+        $this->getJson('/api/v1/admin/wishlist/products?search=شورت')
             ->assertOk()
             ->assertJsonPath('data.total', 1)
             ->assertJsonPath('data.data.0.id', $outOfStock->id);

@@ -6,7 +6,6 @@ import CartProvider from "./context/CartContext";
 import AuthProvider from "./context/AuthContext";
 import WishlistProvider from "./context/WishlistContext";
 import { prefetchCategories } from "./services/categories";
-import { migrateLegacyStorage } from "./utils/storageKeys";
 import { initTheme } from "./utils/theme";
 import { initColorMode } from "./utils/colorMode";
 import { registerServiceWorker } from "./pwa";
@@ -39,9 +38,6 @@ initTheme();
 // حالت روشن/تاریک (?mode= یا localStorage یا تنظیم سیستم‌عامل) هم پیش از رندر
 // اعمال می‌شود تا صفحه با رنگ درست نقاشی شود و «فلش سفید» نداشته باشیم.
 initColorMode();
-
-// کلیدهای قدیمی localStorage یک‌بار به کلیدهای جدید منتقل می‌شوند.
-migrateLegacyStorage();
 
 // منوی دسته‌بندی بلافاصله بعد از باز شدن سایت شروع به دریافت می‌کند تا
 // زودتر از درخواست‌های صفحه‌ها به سرور برسد (سرور توسعه تک‌رشته‌ای است).

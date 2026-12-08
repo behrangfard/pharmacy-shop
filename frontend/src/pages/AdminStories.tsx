@@ -462,7 +462,7 @@ function AdminStories() {
                 onChange={(event) => updateField("title", event.target.value)}
                 maxLength={120}
                 required
-                placeholder="مثلاً: بهداشتی"
+                placeholder="مثلاً: تخفیف ویژه"
               />
               <span className="admin-help">زیر دایرهٔ استوری دیده می‌شود.</span>
             </div>

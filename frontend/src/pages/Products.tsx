@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import {
   ArrowLeft,
@@ -17,7 +17,11 @@ import ProductFilterPanel, {
   type FilterFlagKey,
 } from "../components/ProductFilterPanel";
 import { api } from "../services/api";
-import { fetchBrands, getCachedBrands, type StorefrontBrand } from "../services/brands";
+import {
+  fetchBrands,
+  getCachedBrands,
+  type StorefrontBrand,
+} from "../services/brands";
 import { fetchCategories, getCachedCategories } from "../services/categories";
 import {
   fetchProductFilters,
@@ -62,7 +66,6 @@ const SORT_OPTIONS: [string, string][] = [
   ["price-high", "گران‌ترین"],
   ["discount", "بیشترین تخفیف"],
 ];
-
 
 interface ProductImage {
   id: number;
@@ -162,7 +165,13 @@ function TopBannerCard({
 
   if (isExternal) {
     return (
-      <a href={target} target="_blank" rel="noreferrer" className={className} style={radiusStyle}>
+      <a
+        href={target}
+        target="_blank"
+        rel="noreferrer"
+        className={className}
+        style={radiusStyle}
+      >
         {content}
       </a>
     );
@@ -210,7 +219,6 @@ function toggleValue(list: string[], value: string): string[] {
     : [...list, value];
 }
 
-
 function Products() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
@@ -227,6 +235,13 @@ function Products() {
   }, [navigate, searchParams]);
 
   const [products, setProducts] = useState<Product[]>([]);
+
+  /*
+   * آیا فهرست یک‌بار بارگذاری شده است؟ اسکلت کامل فقط برای بار اول می‌آید؛ بعد
+   * از آن، تغییر فیلتر/دسته فهرست فعلی را کم‌رنگ نگه می‌دارد تا ارتفاع صفحه
+   * نپرد و پنل فیلتر (که کنار همین فهرست چسبیده) بالا-پایین جابه‌جا نشود.
+   */
+  const hasLoadedProducts = useRef(false);
   // دسته‌بندی‌ها از کش مشترک (همان کش منوی سایت) خوانده می‌شوند تا در
   // ورود به این صفحه هم درخواست تکراری زده نشود.
   const [categories, setCategories] = useState<Category[]>(
@@ -312,10 +327,27 @@ function Products() {
   const urlSizes = searchParams.get("size") ?? "";
   const urlNewOnly = searchParams.get("new") === "1";
   const urlFeaturedOnly = searchParams.get("featured") === "1";
+  const urlSort = searchParams.get("sort") ?? "newest";
 
   // لینک‌های منو/دسته‌بندی وقتی همین صفحه باز است فقط query string را عوض
   // می‌کنند و کامپوننت دوباره mount نمی‌شود؛ پس باید state را با آدرس همگام
   // کرد تا با کلیک روی دستهٔ دیگر، محتوا هم عوض شود.
+  /*
+   * «state در همین کامیت از آدرس پر شد» را نگه می‌دارد.
+   *
+   * افکت‌های بعدی state را با آدرس همگام می‌کنند، ولی state تازه فقط در رندر
+   * *بعدی* دیده می‌شود؛ بنابراین افکت «state → آدرس» که بعد از آن‌ها اجرا
+   * می‌شود، در همان لحظه مقدار *قبلی* state را می‌بیند و روی آدرس تازه
+   * بازنویسی می‌کند. نتیجه‌اش رفت‌وبرگشت بی‌پایان آدرس بین دو مقدار (مثلاً دو
+   * دستهٔ آخر منو) و پرپر زدن صفحه بود. این پرچم فقط همان یک دور را رد می‌کند
+   * و بلافاصله توسط افکت «state → آدرس» مصرف (صفر) می‌شود.
+   */
+  const urlJustSynced = useRef(false);
+
+  useEffect(() => {
+    urlJustSynced.current = true;
+  }, [searchParams]);
+
   useEffect(() => {
     setSelectedCategory((current) =>
       current === urlCategory ? current : urlCategory,
@@ -323,7 +355,9 @@ function Products() {
   }, [urlCategory]);
 
   useEffect(() => {
-    setSearch((current) => (current.trim() === urlSearch ? current : urlSearch));
+    setSearch((current) =>
+      current.trim() === urlSearch ? current : urlSearch,
+    );
   }, [urlSearch]);
 
   // فیلترهای برند/قیمت/موجودی/تخفیف هم با آدرس همگام می‌شوند تا دکمهٔ
@@ -354,7 +388,9 @@ function Products() {
   }, [urlMaxPrice]);
 
   useEffect(() => {
-    setInStockOnly((current) => (current === urlInStock ? current : urlInStock));
+    setInStockOnly((current) =>
+      current === urlInStock ? current : urlInStock,
+    );
   }, [urlInStock]);
 
   useEffect(() => {
@@ -383,6 +419,15 @@ function Products() {
       current === urlFeaturedOnly ? current : urlFeaturedOnly,
     );
   }, [urlFeaturedOnly]);
+
+  /*
+   * مرتب‌سازی هم از آدرس خوانده می‌شود تا با لینک اشتراکی/بازگشت مرورگر همان
+   * ترتیب قبلی برگردد؛ بدون این، افکت «state → آدرس» مقدار پیش‌فرض state را
+   * روی پارامتر `sort` می‌نوشت و ترتیب انتخابی کاربر از آدرس حذف می‌شد.
+   */
+  useEffect(() => {
+    setSort((current) => (current === urlSort ? current : urlSort));
+  }, [urlSort]);
 
   useEffect(() => {
     let cancelled = false;
@@ -521,9 +566,9 @@ function Products() {
     let cancelled = false;
 
     const loadProducts = async () => {
-      // صفحهٔ اول اسکلت کامل دارد؛ صفحه‌های بعدی فقط محو می‌شوند تا پرش
-      // ارتفاع صفحه آزاردهنده نباشد.
-      if (page === 1) {
+      // اسکلت کامل فقط برای بار اول؛ بعد از آن فهرست فعلی محو می‌شود تا ارتفاع
+      // صفحه نپرد (پرش ارتفاع، پنل فیلتر و کل صفحه را بالا-پایین می‌کرد).
+      if (!hasLoadedProducts.current) {
         setLoading(true);
       } else {
         setPageLoading(true);
@@ -628,6 +673,7 @@ function Products() {
         }
       } finally {
         if (!cancelled) {
+          hasLoadedProducts.current = true;
           setLoading(false);
           setPageLoading(false);
         }
@@ -673,6 +719,16 @@ function Products() {
   ]);
 
   useEffect(() => {
+    /*
+     * آدرس همین حالا state را تازه کرده است؛ نوشتن دوباره در این کامیت، مقدار
+     * قبلی state را روی آدرس برمی‌گرداند و آدرس بین دو مقدار بالا-پایین می‌پرد.
+     */
+    if (urlJustSynced.current) {
+      urlJustSynced.current = false;
+
+      return;
+    }
+
     const params = new URLSearchParams();
 
     if (search.trim()) {
@@ -1043,8 +1099,7 @@ function Products() {
                   <Tag size={14} />
                   کالکشن زنانه و ورزشی
                 </div>
-
-                <h1 className="text-3xl font-black text-ink sm:text-4xl">
+                <h1 className="text-3xl font-black text-ink text-center sm:text-right sm:text-4xl">
                   فروشگاه محصولات
                 </h1>
 
@@ -1054,7 +1109,7 @@ function Products() {
                 </p>
               </div>
 
-              <div className="flex items-center gap-2 text-sm">
+              <div className="flex items-center justify-center gap-2 text-sm">
                 <span className="text-muted-soft">
                   {totalProducts.toLocaleString("fa-IR")}
                 </span>
@@ -1086,7 +1141,18 @@ function Products() {
         <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6">
           <div className="flex flex-col gap-6 lg:flex-row">
             <aside className="hidden w-64 flex-shrink-0 lg:block">
-              <div className="sticky top-6 max-h-[calc(100vh-3rem)] overflow-y-auto overscroll-contain rounded-2xl border border-line bg-surface p-3.5 shadow-sm">
+              {/* پنل فیلتر زیر هدر چسبان می‌ماند: آفست از متغیر
+                  `--sticky-header-offset` می‌آید که Layout از ارتفاع واقعی نوار
+                  اطلاع‌رسانی + هدر می‌سازد؛ با `top-6` قبلی پنل زیر هدر پنهان
+                  می‌شد و هنگام اسکرول/کلیک جابه‌جا به‌نظر می‌رسید. */}
+              <div
+                className="sticky overflow-y-auto overscroll-contain rounded-2xl border border-line bg-surface p-3.5 shadow-sm"
+                style={{
+                  top: "calc(var(--sticky-header-offset, 132px) + 0.75rem)",
+                  maxHeight:
+                    "calc(100vh - var(--sticky-header-offset, 132px) - 1.5rem)",
+                }}
+              >
                 <div className="mb-3 flex items-center gap-2 border-b border-line pb-3">
                   <div className="flex h-8 w-8 flex-none items-center justify-center rounded-lg bg-brand-100 text-brand-550">
                     <SlidersHorizontal size={16} />
@@ -1377,9 +1443,9 @@ function Products() {
                   <p className="text-sm text-muted">
                     نمایش{" "}
                     <span className="font-black text-ink">
-                      {(
-                        (page - 1) * PRODUCTS_PER_PAGE + 1
-                      ).toLocaleString("fa-IR")}
+                      {((page - 1) * PRODUCTS_PER_PAGE + 1).toLocaleString(
+                        "fa-IR",
+                      )}
                     </span>{" "}
                     تا{" "}
                     <span className="font-black text-ink">

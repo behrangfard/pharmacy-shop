@@ -244,6 +244,29 @@ function ScrollToTop() {
     }
 
     /*
+     * بازنویسی آدرس در همان صفحه، وقتی هیچ بازگردانی‌ای در جریان نیست: این کار
+     * ناوبری نیست، فقط «همگام‌سازی رشتهٔ کوئری با فیلترهای فعلی» است (صفحهٔ
+     * محصولات با `setSearchParams(..., { replace: true })`). پرش به بالا در این
+     * حالت یعنی با هر کلیک روی یک فیلتر/دستهٔ دیگر، کاربر از جای خودش کنده شود و
+     * پنل فیلتر بالا-پایین بپرد، پس موقعیت اسکرول دست‌نخورده می‌ماند و همان
+     * موقعیت برای Backهای بعدی به کلید ورودی تازه منتقل می‌شود.
+     */
+    if (samePageReplace && savedEntry === undefined) {
+      restoring.current = false;
+      restoreUntil.current = 0;
+      positions.current.set(entryKey, {
+        y: readScrollY(),
+        height: documentHeight(),
+      });
+
+      if (previousEntryKey && previousEntryKey !== entryKey) {
+        positions.current.delete(previousEntryKey);
+      }
+
+      return;
+    }
+
+    /*
      * گزارش تشخیصی در حالت توسعه: با دیدن این خط در Console مرورگر می‌شود فهمید
      * بازگردانی چرا انجام نشده (نوع ناوبری، کلید ورودی، موقعیت ذخیره‌شده).
      */

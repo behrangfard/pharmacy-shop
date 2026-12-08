@@ -20,7 +20,7 @@ describe("normalizeStartPaymentResponse", () => {
           gateway: "manual",
           gateway_label: "کارت به کارت",
           card_number: "6037 9912 3456 7890",
-          card_holder: "داروخانه",
+          card_holder: "بهرنگ شاپ",
           amount: 250000,
           order_number: "ORD-1",
           deadline_minutes: 120,

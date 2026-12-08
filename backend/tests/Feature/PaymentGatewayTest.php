@@ -291,7 +291,7 @@ class PaymentGatewayTest extends TestCase
             'payment.gateway' => 'manual',
             'payment.gateways.manual.enabled' => true,
             'payment.gateways.manual.card_number' => '6037991234567890',
-            'payment.gateways.manual.card_holder' => 'داروخانه بهرنگ',
+            'payment.gateways.manual.card_holder' => 'فروشگاه بهرنگ',
             'payment.gateways.manual.deadline_minutes' => 120,
         ]);
     }

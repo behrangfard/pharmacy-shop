@@ -143,7 +143,7 @@ export function ButtonLink({
         ${className}
       `}
     >
-      <span className="inline-flex min-w-0 flex-row flex-wrap items-center justify-center gap-2 break-words">
+      <span className="hidden min-w-0 flex-row flex-wrap items-center justify-center gap-2 break-words md:inline-flex">
         {children}
       </span>
 

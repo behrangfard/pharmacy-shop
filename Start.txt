@@ -4,7 +4,7 @@
 پیش‌نیازها: PHP 8.3+ ، Composer ، Node.js 20+ ، MySQL
 
 ترمینال ۱ — بک‌اند:
-  cd C:\Users\Behrang\Desktop\pharmacy-shop\backend
+  cd C:\Users\Behrang\Desktop\behrang-shop\backend
   composer install            (فقط بار اول)
   copy .env.example .env      (فقط بار اول)
   php artisan key:generate    (فقط بار اول)
@@ -13,7 +13,7 @@
   php artisan serve
 
 ترمینال ۲ — فرانت‌اند:
-  cd C:\Users\Behrang\Desktop\pharmacy-shop\frontend
+  cd C:\Users\Behrang\Desktop\behrang-shop\frontend
   npm install                 (فقط بار اول)
   npm run dev
 
@@ -60,12 +60,12 @@
       حساب مدیر را از متغیرهای ADMIN_NAME / ADMIN_EMAIL / ADMIN_PASSWORD
       در فایل .env می‌سازد (پیش‌فرض توسعه: admin@behrang-shop.local / password).
 
-  php artisan catalog:hide-legacy
-      محصولات/دسته‌ها/برندهای خارج از کاتالوگ لباس زیر (بازمانده داروخانه) را
-      با is_active=false از دید مشتری مخفی می‌کند؛ هیچ داده‌ای حذف نمی‌شود.
+  php artisan catalog:purge-legacy --dry-run
+      گزارش می‌دهد چه محصول/دسته/برندی خارج از کاتالوگ پوشاک است (بدون حذف).
 
-  php artisan catalog:hide-legacy --restore
-      همه رکوردها را دوباره فعال می‌کند.
+  php artisan catalog:purge-legacy
+      همان اقلام را برای همیشه حذف می‌کند (تصاویرشان هم پاک می‌شود)؛ محصولی
+      که در سفارش/فاکتور خرید آمده باشد حذف نمی‌شود و فقط غیرفعال می‌ماند.
 
 
 نکته امنیتی:
@@ -1146,7 +1146,7 @@ sitemap.xml و robots.txt (ساخت خودکار در build):
     اجرای دوباره) · رد کردن انصراف‌داده و بدون شماره · فالبک شمارهٔ سفارش.
 
   به‌روزرسانی (رفع خطای MySQL و بهبود تقویم تولد):
-  - روی دیتابیس واقعی (mysql/pharmacy_shop) مایگریشن‌ها اجرا شد:
+  - روی دیتابیس واقعی (mysql/behrang_shop) مایگریشن‌ها اجرا شد:
       php artisan migrate
     خطای «Unknown column 'phone' in 'field list'» هنگام ویرایش پروفایل
     به همین دلیل بود (مایگریشن‌ها Pending مانده بودند).
@@ -1179,7 +1179,7 @@ sitemap.xml و robots.txt (ساخت خودکار در build):
 
 
 انتخاب رنگ محصول و رنگ اجزای پک — انجام شد:
-  - دیتابیس (mysql/pharmacy_shop؛ migrate اجرا شد):
+  - دیتابیس (mysql/behrang_shop؛ migrate اجرا شد):
     migration 2026_11_17_000000_create_product_colors_table
       product_colors: product_id (cascade) · name (60) · hex (9, nullable) ·
       image (nullable) · sort_order · is_active · unique(product_id, name)
@@ -2285,7 +2285,7 @@ sitemap.xml و robots.txt (ساخت خودکار در build):
      - تست: سه تست در CodOrderTest (رد بالای سقف + rollback، مجاز در مرز،
        بی‌اثر بودن سقف روی سفارش آنلاین).
   ۳) نمونهٔ env:
-     - backend/.env.example از SQLite به MySQL (pharmacy_shop) هم‌راستا شد و
+     - backend/.env.example از SQLite به MySQL (behrang_shop) هم‌راستا شد و
        COD_MAX_TOTAL=0 اضافه شد (بدهی فنی ۱۲ بسته شد).
   - بررسی: php artisan test کامل ۴۳۶ تست PASS (۲۲۶۵ assertion)، tsc --noEmit
     و npm run build سبز (بدون تغییر بک‌اند برای build تأیید شد).
@@ -2348,7 +2348,7 @@ sitemap.xml و robots.txt (ساخت خودکار در build):
     • helper مشترک src/utils/guestAccessCode.ts (normalize/format/isComplete) و
       استفاده در TrackOrder: نمایش ABCD-2345، اعتبارسنجی ۸ کاراکتری فرم
       بازیابی و کپی کد قالب‌بندی‌شده.
-    • ۱۷ تست در ۴ فایل: guestAccessCode، storageKeys (مهاجرت pharmacy-shop-*)،
+    • ۱۷ تست در ۴ فایل: guestAccessCode، storageKeys (کلیدهای localStorage)،
       jalali (ارقام فارسی/عربی) و Button/ButtonLink.
   - فرانت (لینت):
     • ESLint نصب نشد: TypeScript 7.0.2 (نیتیو) API کامپایلر جاوااسکریپت ندارد
@@ -2917,7 +2917,7 @@ sitemap.xml و robots.txt (ساخت خودکار در build):
 
 ### ۱۲. موجودی هر رنگ در پالت محصول + ارزش افزودهٔ کارت محصول
 
-- دیتابیس (mysql/pharmacy_shop؛ `php artisan migrate` اجرا شد): مایگریشن
+- دیتابیس (mysql/behrang_shop؛ `php artisan migrate` اجرا شد): مایگریشن
   `2026_11_19_120000_add_stock_to_product_colors_table` — ستون
   `product_colors.stock` از نوع `unsignedInteger` و **nullable**؛ `NULL` یعنی
   «ثبت نشده» (رنگ‌های قبلی به‌غلط «۰ موجود» نمی‌شوند) و `۰` یعنی «تمام شده».
@@ -4442,7 +4442,7 @@ Nginx/PHP/MySQL، کران `schedule:run`، بکاپ روزانهٔ رمزنگا
 ۱.۶۷ — ۱۴۰۵/۰۹/۰۹ — تسک A: بررسی فروشگاه زندهٔ Railway (بخش HTTP، بدون CLI)
 - هدف: اثبات سالم‌بودن سرویس‌های آنلاین قبل از تکمیل داده/محتوا.
 - دامنه‌ها: سایت+پنل `robust-abundance-production-389fe445.up.railway.app`،
-  API `pharmacy-shop-production.up.railway.app` (آدرس API از باندل
+  API `*.up.railway.app` (آدرس API از باندل
   `assets/index-*.js` استخراج شد؛ `VITE_API_URL` همان است).
 - نتایج ✅: سایت ۲۰۰ با عنوان «بهرنگ شاپ»؛ `/admin/login` و مسیر عمیق
   `/products/...` هر دو ۲۰۰ (fallback اسپا برقرار)؛ `robots.txt` ۲۰۰؛
@@ -4460,7 +4460,7 @@ Nginx/PHP/MySQL، کران `schedule:run`، بکاپ روزانهٔ رمزنگا
   (سخت‌گیری: `/assets/*` را از fallback خارج کنیم)؛ تنظیمات فروشگاه هنوز
   نمونه است (`store_name=تاینی` در برابر عنوان «بهرنگ شاپ»، تلفن/ایمیل/شبکه‌ها
   تکراری، `shipping_cost=0`، `free_shipping_enabled=false`)؛ فقط ۹ محصول و یک
-  محصول «دستگاه فشار خون Abbott» (باقی‌ماندهٔ نسخهٔ داروخانه)؛ محصول ۱۵ بدون
+  محصول باقی‌مانده از کاتالوگ قدیمی (غیرپوشاک)؛ محصول ۱۵ بدون
   تصویر (`thumbnail=null`) و یک تصویر ۲٫۱MB PNG (نه WebP) → بهینه‌سازی تصاویر.
 - باقی‌مانده (نیازمند `railway login`): `schedule:list` زنده (باید ۴ تسک بدون
   `backup:run` باشد)، `storage:link`/ماندگاری Volume بعد از redeploy،
@@ -4513,8 +4513,8 @@ Nginx/PHP/MySQL، کران `schedule:run`، بکاپ روزانهٔ رمزنگا
   ندارند** (فقط ۱۹ تصویر دارد؛ ۱۱ و ۱۹ هم‌نام‌اند)؛ **افزونهٔ تصویری (gd با
   webp یا imagick) روی Railway نصب نیست** و `php artisan images:webp` هشدار
   می‌دهد پس آپلودهای جدید به WebP تبدیل نمی‌شوند — برای هاست ایرانی باید
-  `php8.4-gd` (با webp) در تیکت تأیید شود. محصولات غیرفعال داروخانه‌ای
-  (۳ تا ۸) و محصول ۱ (دستگاه فشار خون) باقی‌اند؛ کاربر گفته خودش پاک می‌کند.
+  `php8.4-gd` (با webp) در تیکت تأیید شود. محصولات غیرفعالِ کاتالوگ قدیمی
+  (۳ تا ۸) و محصول ۱ باقی‌ماندند (بعداً با `catalog:purge-legacy` پاک شدند).
   فایل `backend/store-images.zip` (۶۵ فایل: banners/products/stories) نسخهٔ
   رسانهٔ هاست قبلی است و تصویری از محصولات لباس زیر ندارد.
 - **برای ادامه لازم است:** (۱) عکس محصولات (پوشه یا لینک) برای آپلود و
@@ -4545,7 +4545,7 @@ Nginx/PHP/MySQL، کران `schedule:run`، بکاپ روزانهٔ رمزنگا
 - توکن‌های موقت `cline-taskB` و `cline-taskB2` ساخته و **در پایان هر دو باطل
   شدند**؛ فایل‌های موقت محلی (تصاویر و توکن) پاک شدند.
 - **باقی‌مانده:** تصمیم دربارهٔ نام تکراری ۱۱/۱۹ و موجودی صفر ۱۹؛ عکس واقعی
-  محصولات؛ حذف محصولات داروخانه‌ای توسط کاربر؛ build نهایی فرانت با دامنهٔ ایرانی
+  محصولات؛ حذف اقلام کاتالوگ قدیمی؛ build نهایی فرانت با دامنهٔ ایرانی
   (`VITE_SITE_URL`) برای sitemap/canonical؛ و `php8.4-gd` (با webp) در هاست ایرانی.
 - **اصلاح مسیر کار (درخواست کاربر):** تغییرات بالا اول مستقیم روی دیتابیس/Volume
   زنده اعمال شده بود؛ کاربر خواست «اول فایل‌های سیستم، بعد گیت، بعد Railway».
@@ -4739,7 +4739,7 @@ Nginx/PHP/MySQL، کران `schedule:run`، بکاپ روزانهٔ رمزنگا
 
 - **چرا:** مالک گفت «داده رو پر کن». بازرسی دیتابیس نشان داد ۸ محصول فعالِ
   کاتالوگ تقریباً کامل‌اند؛ فقط «بستهٔ سه‌عددی شورت نخی بهرنگ» رنگ نداشت
-  (`StoreSeeder` هرگز رنگ seed نمی‌کرد) و محصولات قدیمی داروخانه‌ای
+  (`StoreSeeder` هرگز رنگ seed نمی‌کرد) و محصولات قدیمی کاتالوگ غیرپوشاک
   (غیرفعال) تصویر/تنوع ندارند که با داده قابل ساخت نیست.
 - **انجام‌شده:**
   - کامند جدید `php artisan products:fill-missing [--all] [--dry-run]` در
@@ -4959,3 +4959,197 @@ Nginx/PHP/MySQL، کران `schedule:run`، بکاپ روزانهٔ رمزنگا
   مرچنت‌کد + اینماد + HTTPS) — فقط یک کلاس + ردیف config + envها. یادآوری مالک:
   `PAYMENT_CARD_NUMBER`/`PAYMENT_CARD_HOLDER` + `php artisan config:cache` و
   `php artisan migrate` در production.
+
+## ۱.۷۶ — برگهٔ خرید هاست + آماده‌سازی پاسخ «عکس‌ها روی Railway نمی‌آید»
+
+- **هدف:** مالک می‌خواهد هاست بخرد؛ یک سند تصمیم‌محور لازم بود (رم/CPU/دیسک/OS/
+  امکانات/ذخیرهٔ رسانه/آینده) که با نیاز واقعی کد هم‌خوان باشد.
+- **انجام‌شده:** سند جدید `HOSTING_PURCHASE_GUIDE.md` (۱۰ بخش): برگهٔ سفارش و
+  جملهٔ آماده برای فروشنده، محاسبهٔ رم (MySQL 1G + ۱۰ وورکر PHP-FPM + peak WebP
+  ≈ ۳GB → ۴GB)، سه پلن (۱/۲/۴ هسته)، ۸۰GB NVMe با جدول تخمین حجم (رسانهٔ فعلی
+  ۹۱ فایل/۵۰٫۶MB)، Ubuntu 24.04 + PHP 8.4 از PPA `ondrej`، ۱۰ امکان اجباری
+  قرارداد + ۱۰ توصیه‌شده، «چه چیزی نخر» (cPanel/Redis/Node/خارج)، مدیریت سایت
+  با پنل خودِ سایت + SSH، ذخیرهٔ عکس/ویدیو (دیسک vs S3 vs CDN + مسیر مهاجرت
+  آماده: `s3` disk و `flysystem-aws-s3-v3` از قبل هست، `getStorageUrl` آدرس
+  مطلق را پاس می‌دهد)، محاسبهٔ پهنای باند (~۱۸۰GB/ماه در ۵٬۰۰۰ بازدید روز)،
+  امنیت/بکاپ سه‌لایه، ۱۴ سؤال فروشنده + علائم خطر، چک‌لیست ۴۸ ساعت اول و جدول
+  آینده‌نگری (درگاه واقعی/پیامک/ویدیو/CDN/Resize).
+- **اتصال سند:** ردیف جدید در نقشهٔ سریع `AGENTS.md` + لینک متقابل در ابتدای
+  `DEPLOY_IRAN.md` (آن سند = «بعد از خرید و نصب»).
+- **تشخیص عکس‌های Railway (برای پاسخ به سؤال قبلی):** کد سالم است؛ مدل‌ها فقط
+  مسیر نسبی می‌فرستند (بدون `$appends` مطلق) و مسیر `GET /storage/{path}` در
+  `routes/web.php` هست. علت‌ها به ترتیب: (۱) نبود Volume یا mount نسبی
+  (`/app/backend/storage/app/public` باید مطلق باشد) → فایل‌ها ۴۰۴، (۲)
+  `VITE_API_URL` در زمان **build** ست نشده → آدرس لوکال، (۳) مسیرهای مطلق قدیمی
+  در دیتابیس (`images:migrate-legacy --apply`). کامیت‌کردن عکس‌ها در گیت فقط
+  وقتی جواب می‌دهد که Volume روی همان مسیر نباشد؛ راه مقاوم‌تر = Volume یا
+  `media:sync` (پیاده‌نشده) یا S3.
+- **راستی‌آزمایی:** فقط مستندات (بدون تغییر کد)؛ `git status` برای اطمینان از
+  نبود فایل ناخواسته بررسی شد.
+
+## ۱.۷۷ — اسکریپت نصب و آپدیت VPS (پاسخ به «نصب روی هاست راحت است؟»)
+
+- **هدف:** مالک پرسید «خودمان می‌توانیم نصب کنیم؟ اسکریپت نصب چیست؟» → مسیر نصب
+  دستی (بخش ۳–۹ `DEPLOY_IRAN.md`) به دو اسکریپت تک‌دستوری تبدیل شد.
+- **انجام‌شده:**
+  - `scripts/vps-install.sh` (۳۷۰ خط): نصب بسته‌ها از جمله PHP 8.4 از PPA
+    `ondrej`، لینک `/usr/local/bin/php` برای Composer، `php.ini` (آپلود ۱۲MB)،
+    تیون `www.conf` و `innodb_buffer_pool_size` بر اساس رم واقعی سرور، ساخت
+    دیتابیس/کاربر (+گرنت `<db>_restore_%` برای `backup:verify`)، دو کانفیگ Nginx
+    (SPA با `try_files` و `/sw.js` بدون کش؛ API با `alias /storage/`)، صفحهٔ
+    موقت تا آپلود `dist`، کران هر دقیقه در `/etc/cron.d/behrang`، ufw + fail2ban،
+    `.env` تولید (APP/DB/SESSION/CORS/ADMIN/MEDIA_WEBP)، `backup:key` خودکار،
+    `composer install --no-dev` → `optimize:clear` → `key:generate` →
+    `migrate --force` → `storage:link` → `pages:legal` → `AdminUserSeeder` →
+    کش تولید → `security:check` → SSL اختیاری.
+  - `scripts/vps-update.sh` (۷۴ خط): pull → composer → migrate → کش → مجوز →
+    reload → `security:check` + تست سلامت API با `curl`.
+  - `.gitattributes`: `*.sh text eol=lf` (وگرنه «bad interpreter» روی لینوکس).
+- **امنیت:** رمزها با `read -s` پرسیده می‌شوند، در خط فرمان/فایل موقت نمی‌نشینند
+  و فقط در `.env` سرور ذخیره می‌شوند؛ MySQL با `sudo mysql` (auth_socket) بدون
+  رمز در فرمان؛ `set_env` بدون `sed` نوشته شد تا `&`/`|`/`'` در رمزها خراب نشود.
+- **راستی‌آزمایی:** بدون bash/WSL/Docker روی این ویندوز، `bash -n` ممکن نبود؛
+  بنابراین ساختار به‌صورت ایستا سنجیده شد (۱۳ `if` = ۱۳ `fi`، ۸ heredoc با ۸
+  ترمینیتور، CR=0 و BOM=false در هر دو فایل، shebang درست) و همهٔ نام‌های
+  دستور/env با کد تطبیق داده شد (`pages:legal`، `backup:key`، `security:check`،
+  `CORS_ALLOWED_ORIGINS`، `SESSION_SECURE_COOKIE`، `MEDIA_WEBP`،
+  `payment.mode` در production خودکار `disabled` است). اجرای واقعی اولین‌بار روی
+  سرور انجام می‌شود.
+- **مستندات:** `DEPLOY_IRAN.md` §۹.۵ (نصب/آپدیت خودکار + رفع CRLF) و ردیف
+  اسکریپت‌ها در نقشهٔ سریع `AGENTS.md`.
+- **باقی‌مانده:** تست واقعی اسکریپت روی یک VPS تازه (پس از خرید هاست) و اصلاح
+  هر ناسازگاری نسخهٔ پکیج‌ها در همان اجرا.
+
+## ۱.۷۸ — بازبینی و سخت‌سازی `scripts/vps-install.sh` قبل از اولین اجرا
+
+- **هدف:** مالک ۱۰ ایراد مشخص را قبل از نصب واقعی روی سرور خواست؛ ساختار نصب
+  اولیه حفظ شد و `scripts/vps-update.sh` هم هم‌راستا شد.
+- **اصلاح‌ها:**
+  1. `artisan backup:key` (و هر artisan دیگر) بعد از `composer install` و
+     `key:generate` منتقل شد؛ قبلاً artisan بدون `vendor/` اجرا می‌شد.
+  2. اجرای دوباره: اگر `BACKEND_DIR/.env` موجود باشد اسکریپت **متوقف** می‌شود؛
+     فقط با `--force` ادامه می‌دهد، `.env` را `cp` به `.env.bak-تاریخ` می‌کند و
+     `key:generate` فقط وقتی `APP_KEY` خالی است اجرا می‌شود (کلید قبلی هرگز
+     عوض نمی‌شود). `--help` اضافه شد.
+  3. اعتبارسنجی ورودی: `valid_domain`، `valid_ident` (`^[A-Za-z0-9_]{1,60}$`)،
+     `valid_email`، رد نام‌های رزرو MySQL، حذف `"`/`\`/`'` از رمزها و حداقل طول
+     (DB ۱۲، ادمین ۸) با حلقهٔ `ask_valid` تا مقدار معتبر گرفته شود.
+  4. `.env` با `chown root:www-data` و `chmod 640` (فقط PHP-FPM می‌خواند)،
+     `.env.bak-*` مود `600`.
+  5. Composer صریحاً `"$PHP_BIN" "$COMPOSER_BIN" install` اجرا می‌شود + symlink
+     `/usr/local/bin/php` اگر `php` مسیر پیش‌فرض 8.4 نبود + بررسی
+     `PHP_VERSION_ID >= 80400` قبل از composer.
+  6. کاربر MySQL برای **هر دو** `localhost` و `127.0.0.1` ساخته/`ALTER` می‌شود
+     (با `DB_HOST=127.0.0.1` هم‌خوان) و اتصال با `--defaults-extra-file` (فایل موقت
+     600، بدون رمز در خط فرمان) تست می‌شود.
+  7. Queue بررسی شد: در کل کد `ShouldQueue`/`dispatch`/`Queue::` وجود ندارد →
+     worker نصب نشد و همین در هدر اسکریپت و `DEPLOY_IRAN.md` مستند شد.
+  8. UFW: پورت‌های SSH از `sshd -T` + `/etc/ssh/sshd_config*` + `SSH_CONNECTION`
+     خوانده و باز می‌شوند؛ بعد از `ufw enable` وجودشان تأیید می‌شود و اگر نبود
+     اسکریپت `die` می‌کند (اتصال مدیر قطع نمی‌شود).
+  9. MySQL: `innodb_flush_log_at_trx_commit=1`، `sync_binlog=1`،
+     `innodb_doublewrite=1`، `innodb_flush_method=O_DIRECT`،
+     `binlog_expire_logs_seconds=604800` (پایداری سفارش/تراکنش + جلوگیری از پر شدن
+     دیسک با باین‌لاگ) و `slow_query_log` برای عیب‌یابی.
+  10. `logrotate` برای `/var/log/behrang-cron.log` (هفتگی، ۸ نسخه، compress،
+      `copytruncate`) و در `.env` مقدار `LOG_STACK=daily`/`LOG_DAILY_DAYS=14` تا
+      لاگ لاراول هم بچرخد.
+- **هم‌راستاسازی:** `vps-update.sh` هم composer با `php8.4`، بررسی وجود `.env`،
+  بازگرداندن مود `640` روی `.env` و `touch/chown` لاگ کران را انجام می‌دهد.
+- **بدون کلید ساختگی:** همهٔ ۲۴ کلیدی که اسکریپت در `.env` می‌نویسد در
+  `.env.example` بررسی شد؛ فقط `SESSION_SECURE_COOKIE` و `LOG_DAILY_DAYS` که
+  `config/session.php` و `config/logging.php` می‌خوانند ولی در نمونه نبودند به
+  `.env.example` اضافه شدند.
+- **تست‌ها:** Bash واقعی پیدا شد (`C:\Program Files\Git\bin\bash.exe`، 5.3.9) →
+  `bash -n` هر دو اسکریپت OK؛ شمارش ساختاری (۱۱ if=۱۱ fi، ۵ for=۵ done، ۱۱
+  heredoc جفت)؛ تست رفتاری با `eval` گرفتن همان توابع از فایل واقعی: ۱۹/۱۹
+  (اعتبارسنجی دامنه/ایمیل/نام + حذف کوتیشن از رمز + `set_env` با `& | / '`
+  بدون تکرار کلید و بدون خرابی بقیهٔ خطوط)؛ تست بلوک SSH با `sshd` قلابی
+  (`[22 2222]` و fallback `22`). CR=0 و بدون BOM در هر دو فایل تأیید شد.
+- **باقی‌مانده (فقط روی سرور واقعی قابل آزمون):** نصب PPA و نسخهٔ پکیج‌ها،
+  اعمال واقعی `zz-behrang.cnf`/pool، کارکرد `certbot --nginx`، احراز هویت
+  `auth_socket` برای `mysql` روت، مجوز `640` در برابر FPM، و اینکه `sshd -T` روی
+  نسخهٔ اوبونتو میزبان همان پورت‌ها را بدهد.
+
+## ۱.۷۹ — اصلاح پرش منو/فیلتر صفحهٔ محصولات (اسکرول + چسبندگی پنل)
+
+- **مشکل گزارش‌شده:** در پنل «فیلتر محصولات»، کلیک روی یک دسته و بعد دستهٔ دیگر
+  باعث می‌شد صفحه/منو بالا-پایین بپرد («پر پر» بزند) و پنل فیلتر ثابت نماند.
+- **ریشهٔ ۱ — پرش به بالا:** صفحهٔ محصولات فیلترها را با
+  `setSearchParams(..., { replace: true })` در آدرس همگام می‌کند و
+  `components/ScrollToTop` هر REPLACE در همان مسیر را ناوبری می‌شمرد و
+  `jumpTo(0)` می‌زد. حالا REPLACE در همان مسیر (بدون بازگردانی در جریان)
+  موقعیت اسکرول را حفظ می‌کند و همان موقعیت به کلید ورودی تازه منتقل می‌شود تا
+  Backِ بعدی هم درست باشد.
+- **ریشهٔ ۲ — پرش ارتفاع:** در `pages/Products.tsx` هر بار که `page === 1`
+  می‌شد (یعنی هر تغییر فیلتر) کل فهرست با ۱۲ کارت اسکلت جای‌گزین می‌شد و ارتفاع
+  صفحه می‌پرید. حالا اسکلت فقط بار اول می‌آید (`hasLoadedProducts`) و بعد از آن
+  فهرست فعلی کم‌رنگ (`pageLoading`) می‌ماند.
+- **ثابت‌ماندن پنل فیلتر:** wrapper چسبان پنل از `sticky top-6` به آفست
+  `calc(var(--sticky-header-offset, 132px) + 0.75rem)` و `maxHeight` بر همان
+  مبنا تغییر کرد (متغیر را `Layout` از ارتفاع واقعی نوار اطلاع‌رسانی + هدر
+  می‌سازد)؛ قبلاً بالای پنل زیر هدر پنهان می‌شد و «جابه‌جا شدن» به‌نظر می‌رسید.
+- **مستند:** `APPEARANCE_MAP.md` بخش ۹ دو ردیف تازه گرفت (آفست چسبندگی پنل و
+  اسکلت فقط بار اول).
+- **راستی‌آزمایی:** تست تازهٔ `ScrollToTop` («حفظ موقعیت با بازنویسی فقط رشتهٔ
+  کوئری») → ۴/۴ در همان فایل؛ کل فرانت ۲۴ فایل / ۱۶۳ تست OK، `oxlint` ۰ خطا،
+  `npx tsc --noEmit` و `npm run build` هر دو OK.
+
+
+### اصلاح تکمیلی — ریشهٔ اصلی «پرپر زدن»: حلقهٔ state ↔ آدرس
+
+- **علامت:** بعد از کلیک روی دو آیتم منوی دسته‌بندی، صفحه/آدرس بین همان دو
+  دستهٔ آخر سریع رفت‌وبرگشت می‌کرد (نه پرش اسکرول).
+- **علت:** افکت‌های «آدرس → state» و افکت «state → آدرس» در `Products.tsx` در
+  یک کامیت اجرا می‌شدند و state تازه فقط در رندر بعدی دیده می‌شود؛ پس افکت
+  نوشتن، مقدار *قبلی* را روی آدرس تازه می‌نوشت و دو طرف بی‌نهایت همدیگر را
+  بازنویسی می‌کردند.
+- **رفع:** پرچم `urlJustSynced` (dependency روی `searchParams`) که همان کامیت
+  توسط افکت «state → آدرس» مصرف می‌شود؛ یک دور نوشتنِ اشتباه حذف می‌شود و Back
+  مرورگر هم دیگر بلافاصله «لغو» نمی‌شود.
+- **تکمیل همگام‌سازی:** `sort` هم از آدرس خوانده می‌شود (قبلاً فقط نوشته
+  می‌شد و ترتیب انتخابی از آدرس حذف می‌شد).
+- **تست:** فایل تازهٔ `frontend/src/pages/Products.urlSync.test.tsx` (۲ تست).
+  صحت تست با خنثی‌کردن موقت گارد تأیید شد: بدون گارد تست تمام نمی‌شد (حلقهٔ
+  واقعی)، با گارد پاس می‌شود.
+- **تأیید نهایی:** ۲۵ فایل / ۱۶۵ تست OK، `oxlint` ۰ خطا، `npx tsc --noEmit` و
+  `npm run build` OK.
+
+
+### ۱.۸۱ — پاک‌سازی کامل ردّ «داروخانه/کالای پزشکی» از پروژه (فقط پوشاک)
+
+- **درخواست مالک:** هیچ اثری از نام داروخانه/دارو/کالای پزشکی در سایت، پنل،
+  دیتابیس، کد و مستندات نماند؛ فقط کاتالوگ پوشاک بماند. نام پوشهٔ پروژه هم
+  `behrang-shop` شد.
+- **بک‌اند:** کامند `catalog:hide-legacy` (مخفی‌کردن) با `catalog:purge-legacy`
+  جایگزین شد: اقلام خارج از کاتالوگ پوشاک **برای همیشه حذف** می‌شوند (پوشهٔ
+  `product-images/{id}` و تصویر شاخص هم پاک می‌شود)، `--dry-run` فقط گزارش
+  می‌دهد. محصولی که در سفارش/فاکتور خرید آمده باشد حذف نمی‌شود (کلید خارجی)،
+  بلکه بی‌نام/بی‌تصویر می‌شود و به دستهٔ مخفی `retired-catalog` منتقل می‌گردد تا
+  تاریخچهٔ سفارش و دفاتر مالی سالم بماند (نام اصلی در `order_items.product_name`
+  ذخیره است). فایل‌های `HideLegacyCatalog(.php|Test.php)` حذف و
+  `PurgeLegacyCatalogTest` با ۴ تست جای آن آمد (حذف، هم‌خوانی با `StoreSeeder`،
+  مسیر سابقهٔ سفارش، `--dry-run`).
+- **دادهٔ محلی (MySQL):** اجرای واقعی: ۶ محصول + ۶ دسته + ۵ برند حذف، ۲ محصول
+  دارای سابقه بی‌نام/بازنشسته، دسته‌های `medical-equipment` و `skin-care` پاک؛
+  سپس `StoreSeeder` (idempotent) اجرا شد تا هر ۸ محصول کاتالوگ پوشاک موجود
+  باشد. دیتابیس هم از `pharmacy_shop` به `behrang_shop` منتقل شد (دامپ/ریاستور
+  با `--result-file`، مقایسهٔ ۵۶ جدول و تعداد محصول‌ها، به‌روزرسانی `.env`،
+  حذف دیتابیس قدیمی).
+- **فرانت:** تابع `migrateLegacyStorage` و نگاشت کلیدهای قدیمی از
+  `utils/storageKeys.ts` و فراخوانی‌اش در `main.tsx` حذف شد (تست‌هایش هم)؛
+  نمونه‌های غیرپوشاک در فرم‌ها، قالب اکسل ورود محصول و تست‌ها (قرص/شامپو/کرم/
+  ویتامین/«بهداشتی»/«مراقبت از پوست») با نمونه‌های پوشاک عوض شد؛ متن صفحهٔ
+  محصول «این کالا بهداشتی است…» به «این کالا به دلیل مسائل بهداشتی مرجوعی
+  ندارد.» تغییر کرد؛ متن سیاست مرجوعی در `LegalPages` بازنویسی شد.
+- **مستندات:** `AGENTS.md` (قاعدهٔ ۳)، `TECHNICAL_GUIDE.md` (§۲ نام دیتابیس،
+  §۵ دستورها، §۹ قاعدهٔ کاتالوگ، §۱۰ کلیدهای localStorage، جدول تغییرات)،
+  `SITE_GUIDE.md` و همین فایل پاک‌سازی شدند. `backend/.env.example` روی
+  `DB_DATABASE=behrang_shop` رفت.
+- **راستی‌آزمایی:** `php artisan test` = ۶۸۲ تست سبز؛ `npx tsc --noEmit`،
+  `npm run lint` (۰ خطا)، `npm run test` (۲۵ فایل) و `npm run build` سبز.
+- **باقی‌مانده (تصمیم مالک):** نام ریپوی GitHub (`origin` =
+  `behrangfard/pharmacy-shop.git`) را باید در خود گیت‌هاب تغییر دهد و ریموت را
+  به‌روز کند؛ فایل `backend/store-images.zip` آرشیو رسانهٔ هاست قدیمی است و
+  تصویری از کاتالوگ پوشاک ندارد — اگر لازم نیست، خودش پاک کند.
+

@@ -260,7 +260,7 @@ class FillMissingProductData extends Command
     /** آیا این دسته از کاتالوگ لباس زیر است؟ (رنگ و سایز فقط برای همین‌ها ساخته می‌شود) */
     private function isApparelCategory(Category $category): bool
     {
-        return in_array($category->slug, HideLegacyCatalog::CATEGORY_SLUGS, true);
+        return in_array($category->slug, PurgeLegacyCatalog::CATEGORY_SLUGS, true);
     }
 
     /** برند را از نام محصول حدس می‌زند (فقط برندهای موجود و فعال). */

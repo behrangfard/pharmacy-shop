@@ -36,31 +36,31 @@ class StoryTest extends TestCase
         $this->getJson('/api/v1/stories')->assertOk()->assertJsonCount(0, 'data');
 
         $this->postJson('/api/v1/admin/stories', [
-            'title' => 'بهداشتی',
+            'title' => 'تخفیف ویژه',
             'cover_image' => 'stories/cover.jpg',
             'slides' => [
                 [
-                    'image' => 'stories/health-1.jpg',
-                    'caption' => 'جدیدترین محصولات بهداشتی',
-                    'link' => '/products?category=health',
+                    'image' => 'stories/sale-1.jpg',
+                    'caption' => 'جدیدترین محصولات لباس زیر',
+                    'link' => '/products?category=bra',
                 ],
                 [
-                    'image' => 'stories/health-2.jpg',
+                    'image' => 'stories/sale-2.jpg',
                 ],
             ],
             'sort_order' => 1,
             'is_active' => true,
         ])
             ->assertCreated()
-            ->assertJsonPath('data.title', 'بهداشتی');
+            ->assertJsonPath('data.title', 'تخفیف ویژه');
 
         $this->getJson('/api/v1/stories')
             ->assertOk()
             ->assertJsonCount(1, 'data')
-            ->assertJsonPath('data.0.title', 'بهداشتی')
+            ->assertJsonPath('data.0.title', 'تخفیف ویژه')
             ->assertJsonPath('data.0.cover_image', 'stories/cover.jpg')
-            ->assertJsonPath('data.0.slides.0.caption', 'جدیدترین محصولات بهداشتی')
-            ->assertJsonPath('data.0.slides.0.link', '/products?category=health')
+            ->assertJsonPath('data.0.slides.0.caption', 'جدیدترین محصولات لباس زیر')
+            ->assertJsonPath('data.0.slides.0.link', '/products?category=bra')
             ->assertJsonPath('data.0.slides.1.caption', null);
     }
 

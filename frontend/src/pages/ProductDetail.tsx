@@ -1842,7 +1842,7 @@ function ProductDetail() {
                     className="mt-0.5 shrink-0"
                     aria-hidden="true"
                   />
-                  این کالا بهداشتی است و امکان مرجوعی ندارد.
+                  این کالا به دلیل مسائل بهداشتی مرجوعی ندارد.
                 </p>
               )}
 

@@ -19,7 +19,7 @@ return new class extends Migration
         Schema::create('stories', function (Blueprint $table) {
             $table->id();
 
-            /** برچسب کوتاه زیر دایرهٔ استوری (مثلاً «بهداشتی»). */
+            /** برچسب کوتاه زیر دایرهٔ استوری (مثلاً «تخفیف ویژه»). */
             $table->string('title', 120);
 
             /**

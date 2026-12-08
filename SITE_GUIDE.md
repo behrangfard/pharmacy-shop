@@ -12,7 +12,7 @@
 ## ۱) نقشهٔ کلی پروژه
 
 ```
-pharmacy-shop/
+behrang-shop/
 ├─ frontend/   → سایت و پنل مدیریت (React + Vite + Tailwind، فارسی و RTL)
 └─ backend/    → API فروشگاه (Laravel 13، PHP 8.3)
 ```

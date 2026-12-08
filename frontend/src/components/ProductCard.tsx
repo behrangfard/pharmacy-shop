@@ -14,7 +14,10 @@ import type {
   ProductCardSettings,
 } from "../services/storeSettings";
 import { getStorageUrl } from "../utils/images";
-import { productCardSubtitle, productCardTitle } from "../utils/productCardText";
+import {
+  productCardSubtitle,
+  productCardTitle,
+} from "../utils/productCardText";
 import { calculateProductPrice, calculateVatAmount } from "../utils/price";
 
 /**
@@ -293,13 +296,7 @@ function WishlistButton({
 }
 
 /** چیپ سایزهای موجود روی کارت محصول (فقط وقتی محصول تنوع سایز دارد). */
-function SizeChips({
-  chips,
-  extra,
-}: {
-  chips: CardSizeChip[];
-  extra: number;
-}) {
+function SizeChips({ chips, extra }: { chips: CardSizeChip[]; extra: number }) {
   if (chips.length === 0) {
     return null;
   }
@@ -637,12 +634,13 @@ function GridCard({
                 imageClassName="absolute inset-0 h-full w-full object-contain p-2 transition-[opacity,transform] duration-500 ease-out group-hover/image:scale-[1.03] motion-reduce:transition-none sm:p-3"
               />
 
-              {card.discount_badge && Number(product.discount_percent ?? 0) > 0 && (
-                <div className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-lg bg-discount px-2 py-1 text-[10px] font-black text-white shadow-sm sm:right-3 sm:top-3 sm:gap-1.5 sm:px-3 sm:py-1.5 sm:text-xs">
-                  <Tag size={12} />
-                  {Number(product.discount_percent)}٪ تخفیف
-                </div>
-              )}
+              {card.discount_badge &&
+                Number(product.discount_percent ?? 0) > 0 && (
+                  <div className="absolute right-2 top-2 inline-flex items-center gap-1 rounded-lg bg-discount px-2 py-1 text-[10px] font-black text-white shadow-sm sm:right-3 sm:top-3 sm:gap-1.5 sm:px-3 sm:py-1.5 sm:text-xs">
+                    <Tag size={12} />
+                    {Number(product.discount_percent)}٪ تخفیف
+                  </div>
+                )}
 
               {product.stock <= 0 && (
                 <div className="absolute inset-0 flex items-center justify-center bg-surface/60 backdrop-blur-[1px]">
@@ -654,76 +652,76 @@ function GridCard({
             </div>
           </div>
 
-        <div className="flex flex-1 flex-col px-1 pt-2 sm:pt-3">
-          {/* بلوک‌های اختیاری فقط وقتی محتوا دارند رندر می‌شوند؛ ارتفاع‌های
+          <div className="flex flex-1 flex-col px-1 pt-2 sm:pt-3">
+            {/* بلوک‌های اختیاری فقط وقتی محتوا دارند رندر می‌شوند؛ ارتفاع‌های
               رزروشدهٔ قبلی روی کارت‌های بدون توضیح/سایز/تخفیف فضای خالی
               می‌ساختند. هم‌ترازی دکمهٔ پایین کارت‌ها با `mt-auto` و
               `h-full` حفظ می‌شود. */}
-          {card.category && product.category?.name && (
-            <div className="mb-1 line-clamp-1 text-[10px] font-bold text-brand-600 sm:text-xs">
-              {product.category.name}
-            </div>
-          )}
+            {card.category && product.category?.name && (
+              <div className="mb-1 line-clamp-1 text-[10px] font-bold text-brand-600 sm:text-xs">
+                {product.category.name}
+              </div>
+            )}
 
-          {/* ارتفاع حداقل دو خط برای نام، تا کارت‌های تک‌خطی و دوخطی هم‌تراز
+            {/* ارتفاع حداقل دو خط برای نام، تا کارت‌های تک‌خطی و دوخطی هم‌تراز
               بمانند (با فاصله‌گذاری بزرگ‌تر متن هم متن روی بلوک بعد نمی‌افتد). */}
-          <h3 className="line-clamp-2 min-h-10 text-sm font-black leading-5 text-ink transition-colors group-hover:text-brand-700 sm:min-h-12 sm:text-base sm:leading-6">
-            {productCardTitle(product)}
-          </h3>
+            <h3 className="line-clamp-2 min-h-10 text-sm font-black leading-5 text-ink transition-colors group-hover:text-brand-700 sm:min-h-12 sm:text-base sm:leading-6">
+              {productCardTitle(product)}
+            </h3>
 
-          {card.description && productCardSubtitle(product) && (
-            <p className="mt-1 line-clamp-2 text-[10px] leading-4 text-muted sm:text-xs sm:leading-5">
-              {productCardSubtitle(product)}
-            </p>
-          )}
+            {card.description && productCardSubtitle(product) && (
+              <p className="mt-1 line-clamp-2 text-[10px] leading-4 text-muted sm:text-xs sm:leading-5">
+                {productCardSubtitle(product)}
+              </p>
+            )}
 
-          {card.sizes && sizeChips.chips.length > 0 && (
-            <div className="mt-1 flex items-center">
-              <SizeChips chips={sizeChips.chips} extra={sizeChips.extra} />
-            </div>
-          )}
+            {card.sizes && sizeChips.chips.length > 0 && (
+              <div className="mt-1 flex items-center">
+                <SizeChips chips={sizeChips.chips} extra={sizeChips.extra} />
+              </div>
+            )}
 
-          {card.price && (
-            <div className="pt-1.5">
-              <GridPrice
-                product={product}
-                vatPercent={vatPercent}
-                showSavings={card.savings}
-                showVat={card.vat}
-              />
-            </div>
-          )}
+            {card.price && (
+              <div className="pt-1.5">
+                <GridPrice
+                  product={product}
+                  vatPercent={vatPercent}
+                  showSavings={card.savings}
+                  showVat={card.vat}
+                />
+              </div>
+            )}
 
-          {card.stock && (
-            <div className="mt-1.5 flex min-h-4 shrink-0 flex-wrap items-center justify-between gap-1 text-[10px] sm:text-xs">
-              {product.stock > 0 ? (
-                <>
-                  <span className="font-bold text-stock">موجود در انبار</span>
-                  {card.stock_count && (
-                    <span className="text-muted-soft">
-                      {product.stock.toLocaleString("fa-IR")} عدد
-                    </span>
-                  )}
-                </>
-              ) : (
-                <span className="font-bold text-discount">فعلاً ناموجود</span>
-              )}
-            </div>
-          )}
+            {card.stock && (
+              <div className="mt-1.5 flex min-h-4 shrink-0 flex-wrap items-center justify-between gap-1 text-[10px] sm:text-xs">
+                {product.stock > 0 ? (
+                  <>
+                    <span className="font-bold text-stock">موجود در انبار</span>
+                    {card.stock_count && (
+                      <span className="text-muted-soft">
+                        {product.stock.toLocaleString("fa-IR")} عدد
+                      </span>
+                    )}
+                  </>
+                ) : (
+                  <span className="font-bold text-discount">فعلاً ناموجود</span>
+                )}
+              </div>
+            )}
 
-          <div className="mt-auto pt-2">
-            <div className="group/button flex min-h-11 items-center justify-between gap-2 rounded-xl bg-brand-100 px-2 py-1.5 transition-colors hover:bg-brand-600 sm:min-h-10 sm:px-3 sm:py-2">
-              <span className="text-xs font-bold text-brand-700 transition-colors group-hover/button:text-white sm:text-sm">
-                {card.cta_label}
-              </span>
-              <ArrowLeft
-                size={15}
-                className="shrink-0 text-brand-500 transition-all group-hover/button:-translate-x-1 group-hover/button:text-white sm:size-[16px]"
-              />
+            <div className="mt-auto pt-2">
+              <div className="group/button flex min-h-11 items-center justify-between gap-2 rounded-xl bg-brand-100 px-2 py-1.5 transition-colors hover:bg-brand-600 sm:min-h-10 sm:px-3 sm:py-2">
+                <span className="text-xs font-bold text-brand-700 transition-colors group-hover/button:text-white sm:text-sm">
+                  {card.cta_label}
+                </span>
+                <ArrowLeft
+                  size={15}
+                  className="shrink-0 text-brand-500 transition-all group-hover/button:-translate-x-1 group-hover/button:text-white sm:size-[16px]"
+                />
+              </div>
             </div>
           </div>
         </div>
-      </div>
       </Link>
 
       {showWishlistButton && card.wishlist && (
@@ -741,7 +739,7 @@ function GridCard({
           onClick={onQuickView}
           aria-label={`نمایش سریع ${product.name}`}
           title="نمایش سریع"
-          className="absolute left-2.5 top-[54px] z-10 flex h-8 w-8 items-center justify-center rounded-lg border border-white bg-surface/90 text-muted-soft backdrop-blur-sm transition-all after:absolute after:-inset-1.5 after:content-[''] hover:border-brand-300 hover:text-brand-600 sm:left-3 sm:top-14"
+          className="absolute left-2.5 top-[50px] z-10 flex h-8 w-8 items-center justify-center rounded-lg border border-white bg-surface/90 text-muted-soft backdrop-blur-sm transition-all after:absolute after:-inset-1.5 after:content-[''] hover:border-brand-300 hover:text-brand-600 sm:left-3 sm:top-[52px]"
         >
           <Eye size={14} />
         </button>
@@ -826,7 +824,7 @@ function HomeCard({
             onClick={onQuickView}
             aria-label={`نمایش سریع ${product.name}`}
             title="نمایش سریع"
-            className="absolute left-2 top-[52px] z-10 flex h-8 w-8 items-center justify-center rounded-lg border border-white bg-surface/90 text-muted-soft backdrop-blur-sm transition-all after:absolute after:-inset-1.5 after:content-[''] hover:border-brand-300 hover:text-brand-600"
+            className="absolute left-2 top-12 z-10 flex h-8 w-8 items-center justify-center rounded-lg border border-white bg-surface/90 text-muted-soft backdrop-blur-sm transition-all after:absolute after:-inset-1.5 after:content-[''] hover:border-brand-300 hover:text-brand-600"
           >
             <Eye size={13} />
           </button>
@@ -989,7 +987,7 @@ function RailCard({
           onClick={onQuickView}
           aria-label={`نمایش سریع ${product.name}`}
           title="نمایش سریع"
-          className="absolute left-2 top-[52px] z-10 flex h-8 w-8 items-center justify-center rounded-lg border border-white bg-surface/90 text-muted-soft backdrop-blur-sm transition-all after:absolute after:-inset-1.5 after:content-[''] hover:border-brand-300 hover:text-brand-600"
+          className="absolute left-2 top-12 z-10 flex h-8 w-8 items-center justify-center rounded-lg border border-white bg-surface/90 text-muted-soft backdrop-blur-sm transition-all after:absolute after:-inset-1.5 after:content-[''] hover:border-brand-300 hover:text-brand-600"
         >
           <Eye size={13} />
         </button>
@@ -1117,5 +1115,3 @@ export default function ProductCard({
     </>
   );
 }
-
-

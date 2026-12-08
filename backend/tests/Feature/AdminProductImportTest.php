@@ -84,8 +84,8 @@ class AdminProductImportTest extends TestCase
 
         $file = $this->spreadsheet([
             $this->productHeader(),
-            ['شامپو ضد ریزش', 'SH-1001', 'مراقبت از مو', 'نمونه', '185,000', 12, 'بله', 'خیر'],
-            ['کرم مرطوب‌کننده', 'CR-2001', 'مراقبت از پوست', '', '۳۲۰۰۰۰', 5, 'بله', 'بله'],
+            ['سوتین بدون درز', 'SH-1001', 'سوتین', 'نمونه', '185,000', 12, 'بله', 'خیر'],
+            ['شورت نخی', 'CR-2001', 'شورت', '', '۳۲۰۰۰۰', 5, 'بله', 'بله'],
         ]);
 
         $response = $this->post('/api/v1/admin/products/import', [
@@ -109,11 +109,11 @@ class AdminProductImportTest extends TestCase
         $file = $this->spreadsheet(
             [
                 $this->productHeader(),
-                ['شامپو ضد ریزش', 'SH-1001', 'مراقبت از مو', 'نمونه', '185,000', 12, 'بله', 'خیر'],
+                ['سوتین بدون درز', 'SH-1001', 'سوتین', 'نمونه', '185,000', 12, 'بله', 'خیر'],
             ],
             [
                 ['کد محصول', 'کد تنوع', 'نام تنوع', 'سایز', 'قیمت', 'موجودی', 'فعال'],
-                ['SH-1001', 'SH-1001-400', 'شامپو ۴۰۰ میلی‌لیتر', '400', '195000', 7, 'بله'],
+                ['SH-1001', 'SH-1001-400', 'سوتین سایز ۸۰', '400', '195000', 7, 'بله'],
             ]
         );
 
@@ -130,13 +130,13 @@ class AdminProductImportTest extends TestCase
 
         $product = Product::query()->where('sku', 'SH-1001')->firstOrFail();
 
-        $this->assertSame('شامپو ضد ریزش', $product->name);
+        $this->assertSame('سوتین بدون درز', $product->name);
         $this->assertEquals(185000, (float) $product->price);
         $this->assertSame(12, (int) $product->stock);
         $this->assertTrue((bool) $product->is_active);
         $this->assertFalse((bool) $product->is_featured);
 
-        $category = Category::query()->where('name', 'مراقبت از مو')->firstOrFail();
+        $category = Category::query()->where('name', 'سوتین')->firstOrFail();
         $this->assertSame($category->id, $product->category_id);
 
         $variant = ProductVariant::query()->where('sku', 'SH-1001-400')->firstOrFail();
@@ -151,7 +151,7 @@ class AdminProductImportTest extends TestCase
 
         $file = fn (string $price) => $this->spreadsheet([
             $this->productHeader(),
-            ['شامپو ضد ریزش', 'SH-1001', 'مراقبت از مو', '', $price, 3, 'بله', 'خیر'],
+            ['سوتین بدون درز', 'SH-1001', 'سوتین', '', $price, 3, 'بله', 'خیر'],
         ]);
 
         $this->post('/api/v1/admin/products/import', [

@@ -207,6 +207,8 @@ npm run build        # بیلد واقعی + بررسی حجم چانک
 | اسکلتون بارگذاری | `src/pages/Products.tsx:1291-1309` | `aspect-square animate-pulse bg-brand-50` |
 | پنل فیلترها | `src/components/ProductFilterPanel.tsx` | ارتفاع دکمه‌ها `h-8/h-9` — برای لمس ۴۴px نگه دار |
 | مرتب‌سازی/چیدمان بالای لیست | `src/pages/Products.tsx` | `flex … justify-between` |
+| ثابت‌ماندن پنل فیلتر زیر هدر (چسبان) | `src/pages/Products.tsx:1108-1119` | `top: calc(var(--sticky-header-offset, 132px) + 0.75rem)` + `maxHeight`؛ آفست از ارتفاع واقعی هدر می‌آید — جای `top-6` قبلی |
+| اسکلت بارگذاری فقط بار اول | `src/pages/Products.tsx` (`hasLoadedProducts`) | بعد از بار اول فهرست فعلی کم‌رنگ می‌شود (`pageLoading`) تا ارتفاع صفحه نپرد |
 
 ---
 
